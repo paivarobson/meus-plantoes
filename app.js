@@ -13,7 +13,7 @@ import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
 
-const VERSAO = "1.0.20261218.2214";
+const VERSAO = "1.0.20261218.2226";
 const appEl = document.getElementById("app");
 
 const estado = {

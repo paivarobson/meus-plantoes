@@ -315,3 +315,53 @@ details.secao summary{font-size:20px;font-weight:800;cursor:pointer;padding:4px 
   text-align: center;
   margin: 0.4rem 0;
 }
+
+/* Celular sem corte horizontal: nada vaza da largura da tela.
+   E-mail longo, código e botão lado a lado quebram em vez de
+   empurrar o cartão para fora, como no print da administração. */
+html, body { max-width: 100%; overflow-x: clip; }
+body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.topo, .coluna, .cartao, .folha, .faixa-hoje { min-width: 0; max-width: 100%; }
+.coluna > *, .cartao > *, #folha-conteudo > * { min-width: 0; max-width: 100%; }
+p, h2, h3, label, span, strong, small, td, th { overflow-wrap: anywhere; }
+.feriado-linha, .item-conta, .tempo-dia, .interruptor, .perfil,
+.linha-botoes, .cal-cabecalho, .links { flex-wrap: wrap; }
+.feriado-linha .info, .item-conta .grow, .tempo-dia .detalhe,
+.cal-cabecalho .mes, .resumo .item { min-width: 0; flex: 1 1 auto; }
+.feriado-linha .botao, .item-conta .botao { flex: none; max-width: 100%; }
+.grade { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.dia { min-width: 0; overflow: hidden; }
+.dia .rotulo { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.grade-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tabs button, .abas button, .visao button, .linha-botoes .botao { min-width: 0; }
+.resumo { flex-wrap: wrap; }
+table.valores { table-layout: fixed; }
+.codigo-convite { overflow-wrap: anywhere; }
+img, svg { max-width: 100%; }
+
+@media (max-width: 480px) {
+  body { font-size: 15px; }
+  .topo { padding: 16px 14px 0; font-size: 16px; }
+  .marca { width: 32px; height: 32px; }
+  .coluna { padding: 14px 12px 44px; gap: 12px; }
+  .cartao, .cartao.entrada { padding: 18px 16px; border-radius: 16px; }
+  .cartao h2 { font-size: 20px; }
+  .cartao h3 { font-size: 15px; }
+  details.secao summary { font-size: 18px; }
+  .cal-cabecalho .mes { font-size: 19px; }
+  .botao { min-height: 48px; padding: 11px 14px; }
+  input, select, textarea { min-height: 48px; font-size: 16px; }
+  .grade { gap: 4px; }
+  .dia { min-height: 54px; padding: 4px 1px; border-radius: 10px; }
+  .dia .numero { font-size: 15px; }
+  .dia .rotulo { font-size: 9px; }
+  .dia .rotulo.horario { font-size: 10px; }
+  .grade-campos { grid-template-columns: minmax(0, 1fr); }
+  .resumo .valor { font-size: 18px; }
+  table.valores { font-size: 14px; }
+  .folha { padding: 18px 16px 24px; }
+  .codigo-convite { font-size: 1.35rem; letter-spacing: 0.08em; }
+  .feriado-linha { gap: 8px; }
+  .feriado-linha .info { flex-basis: 160px; }
+}
