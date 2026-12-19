@@ -13,7 +13,7 @@ import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
 
-const VERSAO = "1.0.20261218.2236";
+const VERSAO = "1.0.20261218.2237";
 const appEl = document.getElementById("app");
 
 const estado = {
@@ -650,7 +650,7 @@ function telaPrimeiroUso() {
           <input type="text" id="pu-nome" autocomplete="name" value="${esc(a.nome)}">
         </label>
         <label class="campo">Sua cidade
-          <select id="pu-capital" required>${opcoesCapitais(a.capitalUf)}</select>
+          <select id="pu-capital">${opcoesCapitais(a.capitalUf)}</select>
         </label>
         <div class="grade-campos">
           <label class="campo">Plantão diurno começa
@@ -689,17 +689,33 @@ function telaPrimeiroUso() {
     <section class="cartao">
       <h2>Primeiro uso</h2>
       <div class="progress" aria-hidden="true">${[1,2,3].map((i) => `<i class="${i <= passo ? "on" : ""}"></i>`).join("")}</div>
-      <p class="suave">Passo ${passo} de 3</p>
+      <p class="suave">Passo ${passo} de 3 · tudo opcional</p>
       <form id="form-primeiro-uso" class="form-compacto">
         ${corpo}
         <div class="linha-botoes">
           ${passo > 1 ? `<button class="botao" id="pu-voltar" type="button">Voltar</button>` : ""}
+          <button class="botao" id="pu-pular" type="button">Pular</button>
           <button class="botao principal" type="submit">${passo === 3 ? "Concluir" : "Continuar"}</button>
         </div>
+        <button class="link-botao" id="pu-pular-tudo" type="button">Pular tudo e ir para o calendário</button>
       </form>
     </section>`;
+  const concluirPrimeiroUso = () => {
+    estado.dados.primeiroUsoFeito = true;
+    estado.passoPrimeiroUso = 1;
+    salvar();
+    estado.tela = "principal";
+    render();
+  };
   const voltar = document.getElementById("pu-voltar");
   if (voltar) voltar.addEventListener("click", () => { estado.passoPrimeiroUso = passo - 1; render(); });
+  // Pular não grava o passo: ficam os padrões (7h–19h, limite 3,
+  // descanso 3 seguidos e 2 de folga, valores em branco, janela 21–20).
+  document.getElementById("pu-pular").addEventListener("click", () => {
+    if (passo < 3) { estado.passoPrimeiroUso = passo + 1; render(); return; }
+    concluirPrimeiroUso();
+  });
+  document.getElementById("pu-pular-tudo").addEventListener("click", concluirPrimeiroUso);
   document.getElementById("form-primeiro-uso").addEventListener("submit", (e) => {
     e.preventDefault();
     const dados = { ...estado.dados.ajustes };
