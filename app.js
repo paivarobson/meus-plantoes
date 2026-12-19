@@ -13,7 +13,7 @@ import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
 
-const VERSAO = "1.0.20261218.2210";
+const VERSAO = "1.0.20261218.2214";
 const appEl = document.getElementById("app");
 
 const estado = {
@@ -226,6 +226,16 @@ async function tentarCodigoGuardado() {
   }
 }
 
+// O link de confirmação volta para o próprio aplicativo ao continuar,
+// em vez de deixar a pessoa numa página solta do Firebase.
+async function enviarLinkVerificacao(usuario) {
+  const { authMod } = estado.fb;
+  await authMod.sendEmailVerification(usuario, {
+    url: `${location.origin}${location.pathname}`,
+    handleCodeInApp: false,
+  });
+}
+
 async function entrarNaConta() {
   const { fsMod, db } = estado.fb;
   const usuario = estado.usuario;
@@ -234,6 +244,10 @@ async function entrarNaConta() {
     render();
     return;
   }
+  // Depois de confirmar o e-mail, o token antigo ainda diz
+  // email_verified=false e o Firestore recusa tudo em silêncio.
+  // Renovar o token antes de qualquer leitura/gravação.
+  await usuario.getIdToken(true);
   const email = (usuario.email || "").toLowerCase();
   const agora = new Date().toISOString();
 
@@ -448,7 +462,7 @@ function telaEntrar() {
       const { authMod, auth } = estado.fb;
       if (criar) {
         const cred = await authMod.createUserWithEmailAndPassword(auth, email, senha);
-        await authMod.sendEmailVerification(cred.user);
+        await enviarLinkVerificacao(cred.user);
       } else {
         await authMod.signInWithEmailAndPassword(auth, email, senha);
       }
@@ -474,15 +488,33 @@ function telaVerificarEmail() {
       <button class="botao" id="btn-reenviar" type="button">Reenviar link</button>
       <button class="link-botao" id="btn-sair" type="button">Sair</button>
     </section>`;
-  document.getElementById("btn-ja-confirmei").addEventListener("click", async () => {
-    await estado.usuario.reload();
-    estado.usuario = estado.fb.auth.currentUser;
-    if (estado.usuario.emailVerified) entrarNaConta();
-    else aviso("Ainda não apareceu a confirmação. Confira o e-mail e tente de novo.");
+  document.getElementById("btn-ja-confirmei").addEventListener("click", async (evento) => {
+    const botao = evento.currentTarget;
+    botao.disabled = true;
+    botao.textContent = "Verificando…";
+    try {
+      await estado.usuario.reload();
+      estado.usuario = estado.fb.auth.currentUser;
+      if (!estado.usuario?.emailVerified) {
+        aviso("Ainda não apareceu a confirmação. Confira o e-mail e tente de novo.");
+        return;
+      }
+      // Token novo com email_verified=true; sem isso o Firestore
+      // recusa e o botão parece não fazer nada.
+      await estado.usuario.getIdToken(true);
+      await entrarNaConta();
+    } catch (e) {
+      aviso(mensagemErro(e));
+    } finally {
+      if (document.body.contains(botao)) {
+        botao.disabled = false;
+        botao.textContent = "Já confirmei, continuar";
+      }
+    }
   });
   document.getElementById("btn-reenviar").addEventListener("click", async () => {
     try {
-      await estado.fb.authMod.sendEmailVerification(estado.usuario);
+      await enviarLinkVerificacao(estado.usuario);
       aviso("Link reenviado.");
     } catch (e) { aviso(mensagemErro(e)); }
   });
