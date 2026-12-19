@@ -1,0 +1,166 @@
+rules_version = '2';
+
+// Meus Plantões (versão pública) — convite, aprovação e isolamento
+// impostos no servidor, não só escondidos na tela.
+//
+// Coleções:
+// - admins/{uid}      quem é administrador. Criado só pelo console do
+//                     Firebase (passos no README); o aplicativo nunca
+//                     escreve aqui, nem para outro administrador.
+// - profiles/{uid}    cadastro da pessoa: { email, nome, role, status }.
+//                     role: "admin" | "usuaria".
+//                     status: "pending" | "approved" | "disabled".
+//                     A pessoa cria o próprio perfil sempre como
+//                     usuaria/pending; só o administrador aprova,
+//                     desativa e reativa. Com convite por e-mail, a
+//                     própria pessoa resgata o convite (pending ->
+//                     approved) ao entrar.
+// - invites/{email}   convite por e-mail (id = e-mail em minúsculas),
+//                     criado pelo administrador ou pelo console.
+// - waitlist/{email}  lista de espera: a pessoa cria e lê só o próprio
+//                     pedido; o administrador aprova ou recusa.
+// - users/{uid}       documento único de dados (originais,
+//                     movimentações e ajustes). SÓ a própria pessoa,
+//                     com perfil aprovado. O administrador NÃO lê nem
+//                     escreve plantões de ninguém: administra cadastro
+//                     e aprovação, nunca o conteúdo. Conta desativada
+//                     perde o acesso aos próprios dados.
+//
+// Exigir e-mail confirmado impede que alguém crie conta com senha
+// usando o e-mail convidado de outra pessoa antes dela. Conta Google
+// já vem com e-mail confirmado.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function email() {
+      return request.auth.token.email;
+    }
+
+    function emailConfirmado() {
+      return autenticado()
+        && email() != null
+        && request.auth.token.email_verified == true;
+    }
+
+    function ehAdmin() {
+      return autenticado()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function dono(uid) {
+      return autenticado() && request.auth.uid == uid;
+    }
+
+    function perfilAprovado(uid) {
+      return exists(/databases/$(database)/documents/profiles/$(uid))
+        && get(/databases/$(database)/documents/profiles/$(uid)).data.status == 'approved';
+    }
+
+    function temConvite() {
+      return emailConfirmado()
+        && exists(/databases/$(database)/documents/invites/$(email().lower()));
+    }
+
+    // Administradores: leitura do próprio registro (para a tela saber
+    // se mostra a administração) ou de qualquer um pelo administrador.
+    // Escrita: nenhuma pelo aplicativo; só pelo console.
+    match /admins/{uid} {
+      allow get: if dono(uid) || ehAdmin();
+      allow list: if ehAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Cadastro e aprovação.
+    match /profiles/{uid} {
+      allow get: if dono(uid) || ehAdmin();
+      allow list: if ehAdmin();
+      // Nasce sempre usuaria e pendente: ninguém se aprova nem se
+      // promove ao criar o perfil.
+      allow create: if dono(uid) && emailConfirmado()
+        && request.resource.data.keys().hasOnly(
+             ['email', 'nome', 'role', 'status', 'criadoEm', 'atualizadoEm'])
+        && request.resource.data.email == email().lower()
+        && request.resource.data.role == 'usuaria'
+        && request.resource.data.status == 'pending';
+      allow update: if
+        // Administrador aprova, recusa (volta a pending), desativa,
+        // reativa e ajusta papel, sem trocar o e-mail do cadastro.
+        (ehAdmin()
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.role in ['admin', 'usuaria']
+          && request.resource.data.status in ['pending', 'approved', 'disabled'])
+        // A própria pessoa só muda o nome...
+        || (dono(uid)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['nome', 'atualizadoEm']))
+        // ...ou resgata um convite por e-mail: pending -> approved,
+        // sem mudar papel nem e-mail. Conta desativada não resgata.
+        || (dono(uid) && temConvite()
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'approved'
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email);
+      allow delete: if false;
+    }
+
+    // Convites por e-mail: administrador convida e remove; a pessoa
+    // convidada só lê o próprio convite para resgatar.
+    match /invites/{emailConvidado} {
+      allow get: if ehAdmin()
+        || (emailConfirmado() && email().lower() == emailConvidado);
+      allow list: if ehAdmin();
+      allow create, update: if ehAdmin()
+        && request.resource.data.keys().hasOnly(['email', 'criadoEm', 'criadoPor'])
+        && request.resource.data.email == emailConvidado;
+      allow delete: if ehAdmin();
+    }
+
+    // Lista de espera: a pessoa cria e lê só o próprio pedido;
+    // o administrador lista, aprova e recusa.
+    match /waitlist/{emailPedido} {
+      allow get: if ehAdmin()
+        || (emailConfirmado() && email().lower() == emailPedido);
+      allow list: if ehAdmin();
+      allow create: if emailConfirmado()
+        && email().lower() == emailPedido
+        && request.resource.data.keys().hasOnly(['email', 'nome', 'criadoEm', 'status'])
+        && request.resource.data.email == email().lower()
+        && request.resource.data.status == 'aguardando';
+      allow update: if ehAdmin()
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.status in ['aguardando', 'aprovado', 'recusado'];
+      allow delete: if ehAdmin();
+    }
+
+    // Plantões: só a própria pessoa com perfil aprovado.
+    // Nem o administrador entra aqui, em nenhuma operação de leitura
+    // ou escrita de conteúdo.
+    match /users/{uid} {
+      allow get: if dono(uid) && emailConfirmado() && perfilAprovado(uid);
+      allow create, update: if dono(uid) && emailConfirmado() && perfilAprovado(uid)
+        && request.resource.data.keys().hasOnly(
+             ['schemaVersion', 'primeiroUsoFeito', 'originais',
+              'movimentacoes', 'ajustes', 'atualizadoEm'])
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.originais is list
+        && request.resource.data.originais.size() <= 10000
+        && request.resource.data.movimentacoes is list
+        && request.resource.data.movimentacoes.size() <= 10000
+        && request.resource.data.ajustes is map;
+      // Apagar os próprios dados continua permitido mesmo desativada:
+      // é remoção, não leitura de conteúdo.
+      allow delete: if dono(uid);
+      allow list: if false;
+    }
+
+    // Qualquer outra coleção: fechado.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

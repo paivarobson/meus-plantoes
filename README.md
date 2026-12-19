@@ -1,0 +1,152 @@
+# Meus Plantões — versão pública
+
+PWA estático (HTML, CSS e JavaScript, sem etapa de build) para acompanhar
+plantões, extras, trocas e dias cedidos sem perder a escala original.
+Feito para publicar no GitHub Pages, com contas e sincronização no
+Firebase (plano gratuito Spark). Alcance inicial: Brasil, feriados das
+capitais com lista editável.
+
+Fluxo de quem usa: entrar (Google ou e-mail e senha) → aguardar convite
+ou aprovação na lista de espera → primeiro uso uma vez (nome, capital,
+horário, limite) → calendário (Mês e Linha do tempo), Valores e Ajustes.
+
+## Como funciona
+
+- **Dados por pessoa**: documento único `users/{uid}` no Firestore
+  (originais, movimentações e ajustes), com cache offline persistente:
+  abre e registra sem internet e sincroniza quando a conexão volta.
+- **Convite imposto no servidor**: as regras em `firestore.rules` só
+  deixam acessar os plantões quem tem perfil aprovado. Esconder botão na
+  tela não é a proteção; a regra é.
+- **Administração sem acesso a conteúdo**: o administrador aprova e
+  recusa a lista de espera, convida por e-mail e desativa/reativa contas
+  pela aba Administração. As regras **não** deixam o administrador ler
+  nem gravar plantões de ninguém — só cadastro (`profiles`), convites
+  (`invites`) e lista de espera (`waitlist`).
+- **Conta desativada** perde o acesso aos próprios dados na hora; os
+  dados ficam guardados e voltam ao reativar.
+- **Regras da escala**: original rosa e nunca apagada por movimentação,
+  extra azul com origem (vaga aberta, cedido por colega, a confirmar),
+  troca roxa, dia cedido tracejado, folga verde. Limite mensal padrão 3
+  contando só troca e dia cedido; descanso alerta, nunca impede.
+- **Feriados**: nacionais + estaduais e municipais das 27 capitais (base
+  inicial com os conhecidos), lista editável nos Ajustes (ocultar da base,
+  adicionar próprio). Valor: nacional e estadual como fim de semana,
+  municipal como dia de semana, configurável por camada.
+- **Previsão de valores**: taxas brutas por hora e janela da folha
+  (padrão 21 a 20) configuráveis, nascendo em branco. Sem taxa, a tela
+  mostra só as horas.
+- **Backup**: exportar/importar JSON versionado com prévia e confirmação
+  (aceita também o backup do aplicativo privado atual, convertendo a
+  estrutura), e enviar backup para o Google Drive da própria pessoa
+  (escopo `drive.file`: o app só enxerga os arquivos que ele criou).
+
+## Publicar: passo a passo
+
+### 1. Firebase
+
+1. Crie um projeto em <https://console.firebase.google.com> no plano
+   gratuito **Spark**.
+2. Em **Authentication → Sign-in method**, ligue **Google** e
+   **E-mail/senha**.
+3. Em **Firestore Database**, crie o banco (modo produção).
+4. Em **Configurações do projeto → Seus aplicativos**, registre um
+   aplicativo **Web** e copie o objeto de configuração para
+   `firebase-config.js`, substituindo todos os `PREENCHER`. Enquanto
+   houver `PREENCHER`, o site mostra a tela de configuração pendente.
+   A configuração Web não é segredo: quem protege os dados são as regras.
+5. Publique as regras: cole o conteúdo de `firestore.rules` em
+   **Firestore Database → Regras** e publique (ou use
+   `npx firebase deploy --only firestore:rules` com o `firebase.json`
+   deste repositório).
+6. Em **Authentication → Settings → Authorized domains**, adicione o
+   domínio do GitHub Pages (ex.: `seu-usuario.github.io`).
+
+### 2. Tornar o Robson administrador
+
+Administrador é quem tem um documento em `admins/{uid}`. Esse documento
+só nasce pelo console — nem o administrador cria outro pelo aplicativo.
+
+1. Publique o site (passo 4) e entre uma vez com a conta do Robson
+   (Google ou e-mail e senha, confirmando o e-mail). A conta nasce
+   pendente, na tela de convite; isso é esperado.
+2. No console do Firebase, em **Authentication → Users**, copie o
+   **UID** da conta dele.
+3. Em **Firestore Database**, crie a coleção `admins` com um documento
+   cujo **ID é esse UID** (pode ter um campo qualquer, ex.:
+   `criadoEm` com a data).
+4. Saia e entre de novo no aplicativo: o cadastro dele vira
+   administrador aprovado automaticamente e a aba **Administração**
+   aparece, com lista de espera (aprovar/recusar), convidar por e-mail,
+   contas (aprovar, desativar, reativar) e convites ativos.
+
+Para convidar a primeira usuária: na aba Administração, **Convidar por
+e-mail**. Ela entra com aquele e-mail (Google ou conta nova com senha,
+confirmando o e-mail) e a entrada libera na hora; no primeiro uso, ela
+pode importar o backup completo do aplicativo atual, conferindo a prévia
+antes de gravar. As demais pessoas pedem entrada na lista de espera e o
+administrador aprova uma a uma — é também o que mantém o uso dentro dos
+limites do plano gratuito.
+
+### 3. Backup no Drive (opcional, recomendado)
+
+1. No Google Cloud do mesmo projeto, em **APIs e serviços → Tela de
+   consentimento OAuth**, configure o aplicativo e adicione o escopo
+   `https://www.googleapis.com/auth/drive.file`.
+2. Em **Credenciais**, crie um **ID do cliente OAuth** do tipo
+   **Aplicativo da Web**, com a origem JavaScript autorizada do site
+   (ex.: `https://seu-usuario.github.io`).
+3. Cole o Client ID em `DRIVE_CLIENT_ID` no `firebase-config.js`.
+   Enquanto estiver `PREENCHER`, os Ajustes explicam que o Drive não
+   está configurado e o backup por arquivo continua funcionando.
+
+### 4. GitHub Pages
+
+1. Crie um repositório novo e limpo só para esta versão pública e envie
+   estes arquivos para a raiz dele.
+2. Em **Settings → Pages**, publique a partir da branch principal, pasta
+   raiz. O endereço sai como `https://seu-usuario.github.io/repositorio/`.
+3. Confira: sem `firebase-config.js` preenchido, o endereço mostra a tela
+   de configuração pendente; preenchido, mostra a tela de entrar.
+
+## Testes
+
+```bash
+npm test
+```
+
+Regras de negócio, feriados, backup e conferência estática das regras do
+Firestore. O teste executável de isolamento (incluindo administrador sem
+acesso a plantões e conta desativada) roda no emulador; passo a passo em
+[`tests/README.md`](tests/README.md). Para conferir localmente:
+`npm run servir` e abrir <http://localhost:8000>.
+
+## Estrutura
+
+| Arquivo | O que é |
+|---|---|
+| `index.html`, `styles.css` | Página única, uma coluna, topo só com o nome |
+| `app.js` | Telas e fluxo: entrar, convite/espera, primeiro uso, calendário, valores, ajustes, administração |
+| `regras.js` | Regras puras: agenda efetiva, limite, descanso, categoria do dia, janela e previsão |
+| `feriados.js` | Feriados nacionais e das capitais por camada, lista editável |
+| `backup.js` | Exportar/importar JSON versionado e conversão do backup atual |
+| `drive.js` | Backup no Drive da pessoa (Google Identity Services, `drive.file`) |
+| `firebase-config.js` | Configuração a preencher antes de publicar |
+| `firestore.rules` | Convite, aprovação, isolamento e admin sem acesso a conteúdo |
+| `manifest.webmanifest`, `sw.js`, `icons/` | PWA instalável e offline |
+| `tests/` | Testes locais e de isolamento no emulador |
+
+## Limitações conhecidas
+
+- Documento único por pessoa no Firestore (limite de 1 MB por documento):
+  folga grande para anos de escala, mas é um teto a conhecer.
+- A base de feriados das capitais é inicial, com os conhecidos; feriado
+  local muda por lei, por isso a lista é editável e deve ser conferida
+  por quem usa. Carnaval (ponto facultativo na maior parte do país) não
+  entra como feriado; quem tiver folga nele adiciona nos Ajustes.
+- Plano gratuito do Firebase tem limites de leitura, escrita e contas;
+  a lista de espera com aprovação é o controle de crescimento.
+- Sem servidor próprio: e-mail de confirmação e de troca de senha são os
+  padrão do Firebase.
+- Nenhum dado pessoal, nome de colega ou valor de contrato nasce no
+  código: taxas e ajustes começam em branco para cada conta.

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Meus Plantões</title>
+  <meta name="description" content="Sua escala de plantões, trocas e extras, sem perder a escala original.">
+  <meta name="theme-color" content="#177e7a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Meus Plantões</h1>
+  </header>
+
+  <main id="app" class="coluna" aria-live="polite">
+    <p class="carregando">Carregando…</p>
+  </main>
+
+  <div id="folha" class="folha-fundo" hidden>
+    <div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
+      <div id="folha-conteudo"></div>
+    </div>
+  </div>
+
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

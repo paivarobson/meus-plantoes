@@ -1,0 +1,11 @@
+{
+  "name": "meus-plantoes-publico",
+  "version": "1.0.20261218.2114",
+  "private": true,
+  "type": "module",
+  "description": "Meus Plantões, versão pública: PWA estático com Firebase Auth e Firestore.",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "servir": "python3 -m http.server 8000"
+  }
+}
