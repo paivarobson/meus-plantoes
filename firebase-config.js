@@ -13,12 +13,12 @@
 // são as regras em firestore.rules (convite + isolamento por conta).
 
 export const FIREBASE_CONFIG = {
-  apiKey: "PREENCHER",
-  authDomain: "PREENCHER.firebaseapp.com",
-  projectId: "PREENCHER",
-  storageBucket: "PREENCHER.firebasestorage.app",
-  messagingSenderId: "PREENCHER",
-  appId: "PREENCHER",
+  apiKey: "AIzaSyAeewETYCs7puy4B1gKldSougQ7RHSoMaI",
+  authDomain: "meus-plantoes-1bd29.firebaseapp.com",
+  projectId: "meus-plantoes-1bd29",
+  storageBucket: "meus-plantoes-1bd29.firebasestorage.app",
+  messagingSenderId: "278150783801",
+  appId: "1:278150783801:web:9437aa994f5c456a393ee8",
 };
 
 export const DRIVE_CLIENT_ID = "PREENCHER.apps.googleusercontent.com";
