@@ -17,8 +17,9 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.1.20261218.2242";
+const VERSAO = "1.2.20261218.2247";
 const appEl = document.getElementById("app");
+document.getElementById("versao-app").textContent = VERSAO;
 
 const estado = {
   tela: "carregando", // config | entrar | verificar-email | sem-convite | desativada | primeiro-uso | principal
