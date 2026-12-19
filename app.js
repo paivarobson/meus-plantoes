@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.2.20261218.2247";
+const VERSAO = "1.2.20261218.2252";
 const appEl = document.getElementById("app");
 document.getElementById("versao-app").textContent = VERSAO;
 
@@ -429,13 +429,17 @@ async function entrarNaConta() {
 }
 
 function atualizarEstadoSync() {
+  // Tela principal enxuta: sem texto de sincronização no estado normal
+  // (isso fica em Conta). Só aparece aviso discreto se houver
+  // gravação pendente sem conexão.
   const el = document.getElementById("estado-sync");
-  if (el) {
-    el.textContent = estado.sincronizando
-      ? "Salvando… (sem internet, fica no aparelho e sincroniza depois)"
-      : "Tudo salvo na sua conta.";
-  }
+  if (!el) return;
+  const problema = estado.sincronizando && !navigator.onLine;
+  el.hidden = !problema;
+  el.textContent = problema ? "Sem conexão. Salva ao voltar." : "";
 }
+window.addEventListener("online", atualizarEstadoSync);
+window.addEventListener("offline", atualizarEstadoSync);
 
 function state_dados_vazio() {
   estado.dados = { primeiroUsoFeito: false, originais: [], movimentacoes: [], ajustes: {}, auditoria: [] };
@@ -803,7 +807,7 @@ function telaPrimeiroUso() {
 function telaPrincipal() {
   appEl.innerHTML = `
     <div id="conteudo-aba" style="display:flex;flex-direction:column;gap:14px"></div>
-    <p class="estado-sync" id="estado-sync"></p>`;
+    <p class="estado-sync" id="estado-sync" hidden></p>`;
   atualizarEstadoSync();
   const alvo = document.getElementById("conteudo-aba");
   if (estado.aba === "valores") renderValores(alvo);
