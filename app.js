@@ -13,7 +13,7 @@ import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
 
-const VERSAO = "1.0.20261218.2226";
+const VERSAO = "1.0.20261218.2236";
 const appEl = document.getElementById("app");
 
 const estado = {
@@ -190,27 +190,70 @@ function mensagemErro(e) {
 async function resgatarCodigoConvite(codigoBruto) {
   const codigo = normalizarCodigo(codigoBruto);
   if (!codigo) throw new Error("Escreva o código do convite.");
+  if (codigo.length !== 10) {
+    throw new Error("Código incompleto: são 10 letras e números, no formato XXXX-XXXX-XX.");
+  }
   const { fsMod, db } = estado.fb;
+  // E-mail confirmado em outra aba/aparelho: recarrega e renova o token,
+  // senão as regras enxergam email_verified=false e recusam o resgate.
+  await estado.usuario.reload();
+  estado.usuario = estado.fb.auth.currentUser;
   const usuario = estado.usuario;
+  if (!usuario.emailVerified) {
+    throw new Error("Confirme seu e-mail pelo link enviado e tente o código de novo.");
+  }
+  await usuario.getIdToken(true);
   const email = (usuario.email || "").toLowerCase();
   const conviteRef = fsMod.doc(db, "inviteCodes", codigo);
+  const perfilRef = fsMod.doc(db, "profiles", usuario.uid);
+  // Leitura do servidor, sem cache: código recém-gerado ou já usado
+  // precisa refletir o estado real, não o guardado no aparelho.
+  const lerServidor = fsMod.getDocFromServer
+    ? (ref) => fsMod.getDocFromServer(ref)
+    : (ref) => fsMod.getDoc(ref);
   let convite = null;
   try {
-    convite = await fsMod.getDoc(conviteRef);
+    convite = await lerServidor(conviteRef);
   } catch {
     convite = null; // regra negou: código não é deste e-mail
   }
-  if (!convite || !convite.exists() || convite.data().email !== email
-      || convite.data().status !== "ativo") {
-    throw new Error("Código não confere para este e-mail.");
+  if (!convite || !convite.exists() || convite.data().email !== email) {
+    throw new Error(
+      `Código não confere para ${email}. Confira se o código foi gerado para este e-mail e se digitou igual ao recebido.`);
   }
+  if (convite.data().status !== "ativo") {
+    throw new Error("Este código já foi usado. Peça um código novo.");
+  }
+  // A gravação em lote atualiza o perfil: ele precisa existir no servidor.
   const agora = new Date().toISOString();
+  let perfilSnap = null;
+  try { perfilSnap = await lerServidor(perfilRef); } catch { perfilSnap = null; }
+  if (!perfilSnap || !perfilSnap.exists()) {
+    await fsMod.setDoc(perfilRef, {
+      email, nome: usuario.displayName || "", role: "usuaria",
+      status: "pending", criadoEm: agora, atualizadoEm: agora,
+    });
+  } else if (perfilSnap.data().status === "approved") {
+    localStorage.removeItem("mp-convite-codigo");
+    estado.perfil = perfilSnap.data();
+    return;
+  } else if (perfilSnap.data().status === "disabled") {
+    throw new Error("Conta desativada. Fale com quem administra o aplicativo.");
+  }
   const lote = fsMod.writeBatch(db);
-  lote.update(fsMod.doc(db, "profiles", usuario.uid),
+  lote.update(perfilRef,
     { status: "approved", conviteCodigo: codigo, atualizadoEm: agora });
   lote.update(conviteRef,
     { status: "usado", usadoPor: usuario.uid, usadoEm: agora });
-  await lote.commit();
+  try {
+    await lote.commit();
+  } catch (e) {
+    if (e?.code === "permission-denied") {
+      throw new Error(
+        `O servidor recusou o código para ${email}. Confira se entrou com o mesmo e-mail do convite e se o e-mail está confirmado.`);
+    }
+    throw new Error(mensagemErro(e));
+  }
   localStorage.removeItem("mp-convite-codigo");
   estado.perfil = { ...estado.perfil, status: "approved", conviteCodigo: codigo };
 }
@@ -292,9 +335,19 @@ async function entrarNaConta() {
     } catch {
       convite = null;
     }
+    let aprovadoPorEmail = false;
     if (convite && convite.exists()) {
-      await fsMod.updateDoc(perfilRef, { status: "approved", atualizadoEm: agora });
-      estado.perfil = { ...estado.perfil, status: "approved" };
+      try {
+        await fsMod.updateDoc(perfilRef, { status: "approved", atualizadoEm: agora });
+        estado.perfil = { ...estado.perfil, status: "approved" };
+        aprovadoPorEmail = true;
+      } catch {
+        // Convite por e-mail recusado não pode travar o código digitado.
+        aprovadoPorEmail = false;
+      }
+    }
+    if (aprovadoPorEmail) {
+      // aprovado pelo convite antigo só por e-mail
     } else if (codigoGuardado() && await tentarCodigoGuardado()) {
       // aprovado pelo código digitado ao criar a conta
     } else {
