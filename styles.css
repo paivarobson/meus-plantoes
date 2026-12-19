@@ -382,3 +382,6 @@ img, svg { max-width: 100%; }
 .rodape-feedback{font-size:inherit;color:inherit;text-decoration:underline;padding:2px;min-height:0}
 
 .hoje-btn{flex:none;min-height:38px;padding:6px 12px;border:1px solid var(--borda);border-radius:11px;background:var(--cartao);color:var(--destaque);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+
+.voltar-topo{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--borda);border-radius:50%;background:var(--destaque);color:var(--destaque-texto);box-shadow:0 4px 14px rgba(0,0,0,.22);font:inherit;font-size:20px;font-weight:700;line-height:1;cursor:pointer}
+.voltar-topo[hidden]{display:none}

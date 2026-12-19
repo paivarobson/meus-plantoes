@@ -17,11 +17,23 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.6.20261218.2306";
+const VERSAO = "1.6.20261218.2308";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
 document.getElementById("versao-app").textContent = VERSAO;
+
+// Botão flutuante discreto: só aparece depois de rolar a página.
+const btnVoltarTopo = document.getElementById("btn-voltar-topo");
+function atualizarVoltarTopo() {
+  btnVoltarTopo.hidden = window.scrollY <= 600;
+}
+window.addEventListener("scroll", atualizarVoltarTopo, { passive: true });
+atualizarVoltarTopo();
+btnVoltarTopo.addEventListener("click", () => {
+  const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
+});
 
 const estado = {
   tela: "carregando", // config | entrar | verificar-email | sem-convite | desativada | primeiro-uso | principal
