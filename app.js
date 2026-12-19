@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.6.20261218.2305";
+const VERSAO = "1.6.20261218.2306";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1105,8 +1105,8 @@ function renderCalendario(alvo) {
       <div class="cal-cabecalho">
         <button class="mes" id="mes-titulo" type="button">${tituloMes(mes)}</button>
         <button class="seta" id="mes-anterior" type="button" aria-label="Mês anterior">‹</button>
-        <button class="seta" id="mes-seguinte" type="button" aria-label="Próximo mês">›</button>
         <button class="hoje-btn" id="btn-hoje" type="button">Hoje</button>
+        <button class="seta" id="mes-seguinte" type="button" aria-label="Próximo mês">›</button>
         <div class="visao" role="group" aria-label="Visão do calendário">
           <button type="button" data-visao="mes" class="${a.visaoCalendario !== "linha_do_tempo" ? "ativa" : ""}">Mês</button>
           <button type="button" data-visao="linha_do_tempo" class="${a.visaoCalendario === "linha_do_tempo" ? "ativa" : ""}">Lista</button>
