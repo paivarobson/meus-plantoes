@@ -6,20 +6,27 @@ Feito para publicar no GitHub Pages, com contas e sincronização no
 Firebase (plano gratuito Spark). Alcance inicial: Brasil, feriados das
 capitais com lista editável.
 
-Fluxo de quem usa: entrar (Google ou e-mail e senha) → aguardar convite
-ou aprovação na lista de espera → primeiro uso uma vez (nome, capital,
-horário, limite) → calendário (Mês e Linha do tempo), Valores e Ajustes.
+Fluxo de quem usa: entrar (Google ou e-mail e senha) → com código de
+convite, digitar o código em “Tenho convite” ao criar a conta; sem
+código, lista de espera com aprovação → primeiro uso uma vez (nome,
+capital, horário, limite) → calendário (Mês e Linha do tempo), Valores
+e Ajustes.
 
 ## Como funciona
 
 - **Dados por pessoa**: documento único `users/{uid}` no Firestore
   (originais, movimentações e ajustes), com cache offline persistente:
   abre e registra sem internet e sincroniza quando a conexão volta.
-- **Convite imposto no servidor**: as regras em `firestore.rules` só
-  deixam acessar os plantões quem tem perfil aprovado. Esconder botão na
-  tela não é a proteção; a regra é.
+- **Convite com código, imposto no servidor**: o administrador gera um
+  código ligado ao e-mail da pessoa (`inviteCodes/{codigo}`) e passa o
+  código para ela. Ela digita em “Tenho convite” ao criar a conta. As
+  regras em `firestore.rules` só aceitam o código para aquele e-mail
+  confirmado, uma única vez, e só deixam acessar os plantões quem tem
+  perfil aprovado. Convite antigo só por e-mail (`invites/{email}`),
+  criado antes do código, continua válido. Esconder botão na tela não é
+  a proteção; a regra é.
 - **Administração sem acesso a conteúdo**: o administrador aprova e
-  recusa a lista de espera, convida por e-mail e desativa/reativa contas
+  recusa a lista de espera, gera código de convite e desativa/reativa contas
   pela aba Administração. As regras **não** deixam o administrador ler
   nem gravar plantões de ninguém — só cadastro (`profiles`), convites
   (`invites`) e lista de espera (`waitlist`).

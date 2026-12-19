@@ -22,7 +22,7 @@ function bloco(match) {
 
 test("regras: estrutura de coleções e fechamento padrão", () => {
   for (const colecao of ["admins/{uid}", "profiles/{uid}", "invites/{emailConvidado}",
-    "waitlist/{emailPedido}", "users/{uid}"]) {
+    "inviteCodes/{codigo}", "waitlist/{emailPedido}", "users/{uid}"]) {
     assert.ok(regras.includes(`match /${colecao}`), colecao);
   }
   assert.ok(regras.includes("match /{document=**}"));
@@ -43,6 +43,8 @@ test("regras: perfil nasce pendente e ninguém se promove", () => {
   // Resgate de convite só de pending para approved.
   assert.ok(profiles.includes("resource.data.status == 'pending'"));
   assert.ok(profiles.includes("temConvite()"));
+  // Resgate com código: código gravado no cadastro e válido p/ o e-mail.
+  assert.ok(profiles.includes("codigoValido(request.resource.data.conviteCodigo)"));
 });
 
 test("regras: admin administra cadastro, convite e espera; admins só no console", () => {
@@ -50,6 +52,15 @@ test("regras: admin administra cadastro, convite e espera; admins só no console
   assert.ok(bloco("match /invites/{emailConvidado}").includes("allow delete: if ehAdmin()"));
   assert.ok(bloco("match /waitlist/{emailPedido}").includes("allow list: if ehAdmin()"));
   assert.ok(bloco("match /admins/{uid}").includes("allow create, update, delete: if false"));
+});
+
+test("regras: código de convite só do admin, só p/ o e-mail certo, uso único", () => {
+  const codigos = bloco("match /inviteCodes/{codigo}");
+  assert.ok(codigos.includes("allow list: if ehAdmin()"));
+  assert.ok(codigos.includes("resource.data.email == email().lower()"));
+  assert.ok(codigos.includes("request.resource.data.status == 'usado'"));
+  assert.ok(codigos.includes("allow delete: if ehAdmin()"));
+  assert.ok(regras.includes("function codigoValido(codigo)"));
 });
 
 test("regras: lista de espera só cria o próprio pedido", () => {
@@ -100,6 +111,11 @@ test("isolamento no emulador: contas, convite, admin e desativada",
           { email: "convidada@exemplo.com", nome: "C", role: "usuaria", status: "pending" });
         await setDoc(doc(db, "invites/convidada@exemplo.com"),
           { email: "convidada@exemplo.com", criadoEm: "x", criadoPor: "admin@exemplo.com" });
+        await setDoc(doc(db, "profiles/comcodigo1"),
+          { email: "comcodigo@exemplo.com", nome: "CC", role: "usuaria", status: "pending" });
+        await setDoc(doc(db, "inviteCodes/ABCD2345EF"),
+          { email: "comcodigo@exemplo.com", codigo: "ABCD2345EF", criadoEm: "x",
+            criadoPor: "admin@exemplo.com", status: "ativo" });
         await setDoc(doc(db, "users/aprovada1"), docDados);
         await setDoc(doc(db, "users/desativada1"), docDados);
         await setDoc(doc(db, "waitlist/pendente@exemplo.com"),
@@ -115,6 +131,7 @@ test("isolamento no emulador: contas, convite, admin e desativada",
       const pendente = como("pendente1", "pendente@exemplo.com");
       const desativada = como("desativada1", "desativada@exemplo.com");
       const convidada = como("convidada1", "convidada@exemplo.com");
+      const comCodigo = como("comcodigo1", "comcodigo@exemplo.com");
       const anonimo = ambiente.unauthenticatedContext().firestore();
 
       // Aprovada lê e grava os próprios plantões; outra conta, não.
@@ -138,6 +155,23 @@ test("isolamento no emulador: contas, convite, admin e desativada",
       await assertFails(updateDoc(doc(pendente, "profiles/pendente1"), { status: "approved" }));
       await assertSucceeds(updateDoc(doc(convidada, "profiles/convidada1"), { status: "approved" }));
       await assertSucceeds(setDoc(doc(convidada, "users/convidada1"), docDados));
+
+      // Código de convite: sem código ou com código errado, não aprova;
+      // código de outra pessoa nem é legível; com o código certo,
+      // aprova e o código fica usado (não resgata de novo).
+      await assertFails(updateDoc(doc(comCodigo, "profiles/comcodigo1"),
+        { status: "approved", conviteCodigo: "ERRADO1234" }));
+      await assertFails(getDoc(doc(pendente, "inviteCodes/ABCD2345EF")));
+      await assertSucceeds(getDoc(doc(comCodigo, "inviteCodes/ABCD2345EF")));
+      const { writeBatch } = await import("firebase/firestore");
+      const lote = writeBatch(comCodigo);
+      lote.update(doc(comCodigo, "profiles/comcodigo1"),
+        { status: "approved", conviteCodigo: "ABCD2345EF", atualizadoEm: "x" });
+      lote.update(doc(comCodigo, "inviteCodes/ABCD2345EF"),
+        { status: "usado", usadoPor: "comcodigo1", usadoEm: "x" });
+      await assertSucceeds(lote.commit());
+      await assertFails(updateDoc(doc(comCodigo, "inviteCodes/ABCD2345EF"),
+        { status: "ativo" }));
 
       // Perfil novo não nasce aprovado nem admin.
       const nova = como("nova1", "nova@exemplo.com");

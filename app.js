@@ -13,7 +13,7 @@ import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
 
-const VERSAO = "1.0.20261218.2206";
+const VERSAO = "1.0.20261218.2210";
 const appEl = document.getElementById("app");
 
 const estado = {
@@ -30,6 +30,8 @@ const estado = {
   passoPrimeiroUso: 1,
   erroEntrar: "",
   esperaStatus: "", // "" | aguardando | aprovado | recusado
+  erroConvite: "",
+  ultimoCodigoGerado: null, // { email, codigo } para o administrador copiar
   sincronizando: false,
   fb: null, // módulos e referências do Firebase
   ultimoJson: "",
@@ -73,6 +75,31 @@ function somarMes(mes, n) {
 }
 function novoId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+// Convite com código, como no protótipo aprovado: o administrador gera
+// um código ligado ao e-mail da pessoa; ela digita o código ao criar a
+// conta. As regras do Firestore só aceitam o código para aquele e-mail
+// confirmado, uma única vez. O convite antigo só por e-mail (sem
+// código) continua válido para quem já foi convidado assim.
+function normalizarCodigo(texto) {
+  return String(texto || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+function formatarCodigo(codigo) {
+  return normalizarCodigo(codigo).replace(/(.{4})(?=.)/g, "$1-");
+}
+function gerarCodigoConvite() {
+  const alfabeto = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // sem letras/números que confundem
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => alfabeto[b % alfabeto.length]).join("");
+}
+function guardarCodigoDigitado(codigo) {
+  const limpo = normalizarCodigo(codigo);
+  if (limpo) localStorage.setItem("mp-convite-codigo", limpo);
+  return limpo;
+}
+function codigoGuardado() {
+  return normalizarCodigo(localStorage.getItem("mp-convite-codigo") || "");
 }
 function ajustes() { return ajustesComPadrao(estado.dados?.ajustes); }
 function rotuloTurno(turno) {
@@ -157,6 +184,48 @@ function mensagemErro(e) {
   return mapa[codigo] || e?.message || "Algo não deu certo. Tente de novo.";
 }
 
+// Resgata o código de convite: aprova o cadastro e marca o código como
+// usado, na mesma gravação. As regras conferem código + e-mail
+// confirmado + uso único; código de outra pessoa não passa.
+async function resgatarCodigoConvite(codigoBruto) {
+  const codigo = normalizarCodigo(codigoBruto);
+  if (!codigo) throw new Error("Escreva o código do convite.");
+  const { fsMod, db } = estado.fb;
+  const usuario = estado.usuario;
+  const email = (usuario.email || "").toLowerCase();
+  const conviteRef = fsMod.doc(db, "inviteCodes", codigo);
+  let convite = null;
+  try {
+    convite = await fsMod.getDoc(conviteRef);
+  } catch {
+    convite = null; // regra negou: código não é deste e-mail
+  }
+  if (!convite || !convite.exists() || convite.data().email !== email
+      || convite.data().status !== "ativo") {
+    throw new Error("Código não confere para este e-mail.");
+  }
+  const agora = new Date().toISOString();
+  const lote = fsMod.writeBatch(db);
+  lote.update(fsMod.doc(db, "profiles", usuario.uid),
+    { status: "approved", conviteCodigo: codigo, atualizadoEm: agora });
+  lote.update(conviteRef,
+    { status: "usado", usadoPor: usuario.uid, usadoEm: agora });
+  await lote.commit();
+  localStorage.removeItem("mp-convite-codigo");
+  estado.perfil = { ...estado.perfil, status: "approved", conviteCodigo: codigo };
+}
+
+async function tentarCodigoGuardado() {
+  try {
+    await resgatarCodigoConvite(codigoGuardado());
+    estado.erroConvite = "";
+    return true;
+  } catch (e) {
+    estado.erroConvite = e.message;
+    return false;
+  }
+}
+
 async function entrarNaConta() {
   const { fsMod, db } = estado.fb;
   const usuario = estado.usuario;
@@ -212,6 +281,8 @@ async function entrarNaConta() {
     if (convite && convite.exists()) {
       await fsMod.updateDoc(perfilRef, { status: "approved", atualizadoEm: agora });
       estado.perfil = { ...estado.perfil, status: "approved" };
+    } else if (codigoGuardado() && await tentarCodigoGuardado()) {
+      // aprovado pelo código digitado ao criar a conta
     } else {
       try {
         const pedido = await fsMod.getDoc(fsMod.doc(db, "waitlist", email));
@@ -332,6 +403,8 @@ function telaEntrar() {
       <form id="form-entrar" class="form-compacto">
         ${espera ? `<label class="campo">Nome
           <input type="text" id="campo-nome" autocomplete="name" placeholder="Seu nome" required>
+        </label>` : criar ? `<label class="campo">Código do convite
+          <input type="text" id="campo-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XX" value="${esc(formatarCodigo(codigoGuardado()))}" required>
         </label>` : ""}
         <label class="campo">E-mail
           <input type="email" id="campo-email" autocomplete="email" placeholder="voce@exemplo.com" required>
@@ -348,6 +421,8 @@ function telaEntrar() {
       </div>`}
     </section>`;
   document.getElementById("btn-google").addEventListener("click", async () => {
+    const campoCodigo = document.getElementById("campo-codigo");
+    if (campoCodigo) guardarCodigoDigitado(campoCodigo.value);
     try {
       const { authMod, auth } = estado.fb;
       await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
@@ -365,6 +440,10 @@ function telaEntrar() {
     e.preventDefault();
     const email = document.getElementById("campo-email").value.trim();
     const senha = document.getElementById("campo-senha").value;
+    const campoCodigo = document.getElementById("campo-codigo");
+    if (campoCodigo && !guardarCodigoDigitado(campoCodigo.value)) {
+      estado.erroEntrar = "Escreva o código do convite."; render(); return;
+    }
     try {
       const { authMod, auth } = estado.fb;
       if (criar) {
@@ -415,6 +494,11 @@ function telaSemConvite() {
     <section class="cartao">
       <h2>Entrada por convite</h2>
       <p>A conta <strong>${esc(estado.usuario.email)}</strong> ainda não tem convite.</p>
+      <label class="campo">Código do convite
+        <input type="text" id="campo-codigo-convite" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XX" value="${esc(formatarCodigo(codigoGuardado()))}">
+      </label>
+      ${estado.erroConvite ? `<p class="erro">${esc(estado.erroConvite)}</p>` : ""}
+      <button class="botao principal" id="btn-usar-codigo" type="button">Usar código</button>
       ${estado.esperaStatus === "aguardando"
         ? `<p>Você já está na lista de espera.</p>`
         : estado.esperaStatus === "recusado"
@@ -427,6 +511,16 @@ function telaSemConvite() {
       <button class="link-botao" id="btn-sair" type="button">Sair</button>
     </section>`;
   document.getElementById("btn-sair").addEventListener("click", sair);
+  document.getElementById("btn-usar-codigo").addEventListener("click", async () => {
+    const codigo = guardarCodigoDigitado(
+      document.getElementById("campo-codigo-convite").value);
+    if (!codigo) { estado.erroConvite = "Escreva o código do convite."; render(); return; }
+    try {
+      await resgatarCodigoConvite(codigo);
+      estado.erroConvite = "";
+      entrarNaConta();
+    } catch (e) { estado.erroConvite = e.message; render(); }
+  });
   const btn = document.getElementById("btn-lista-espera");
   if (btn) btn.addEventListener("click", async () => {
     const email = (estado.usuario.email || "").toLowerCase();
@@ -1260,16 +1354,18 @@ async function renderAdministracao(alvo) {
   alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
     <p class="suave">Carregando cadastros…</p></section>`;
   const { fsMod, db } = estado.fb;
-  let espera = [], perfis = [], convites = [];
+  let espera = [], perfis = [], convites = [], codigos = [];
   try {
-    const [sEspera, sPerfis, sConvites] = await Promise.all([
+    const [sEspera, sPerfis, sConvites, sCodigos] = await Promise.all([
       fsMod.getDocs(fsMod.collection(db, "waitlist")),
       fsMod.getDocs(fsMod.collection(db, "profiles")),
       fsMod.getDocs(fsMod.collection(db, "invites")),
+      fsMod.getDocs(fsMod.collection(db, "inviteCodes")),
     ]);
     espera = sEspera.docs.map((d) => ({ id: d.id, ...d.data() }));
     perfis = sPerfis.docs.map((d) => ({ id: d.id, ...d.data() }));
     convites = sConvites.docs.map((d) => ({ id: d.id, ...d.data() }));
+    codigos = sCodigos.docs.map((d) => ({ id: d.id, ...d.data() }));
   } catch (e) {
     alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
       <p class="erro">${esc(mensagemErro(e))}</p></section>`;
@@ -1292,13 +1388,21 @@ async function renderAdministracao(alvo) {
     </section>
 
     <section class="cartao">
-      <h2>Convidar por e-mail</h2>
-      
+      <h2>Convidar com código</h2>
       <label class="campo">E-mail da pessoa
         <input type="email" id="admin-convite-email" autocomplete="off">
       </label>
-      <button class="botao principal" id="admin-convidar" type="button">Criar convite</button>
-      ${convites.length ? `<h3>Convites ativos</h3>` + convites.map((c) => `
+      <button class="botao principal" id="admin-convidar" type="button">Gerar código de convite</button>
+      ${estado.ultimoCodigoGerado ? `<p>Código para <strong>${esc(estado.ultimoCodigoGerado.email)}</strong>:</p>
+        <p class="codigo-convite">${esc(formatarCodigo(estado.ultimoCodigoGerado.codigo))}</p>
+        <p class="suave">Passe esse código para a pessoa. Ela digita em “Tenho convite” ao criar a conta, com esse mesmo e-mail.</p>` : ""}
+      ${codigos.length ? `<h3>Códigos de convite</h3>` + codigos.map((c) => `
+        <div class="feriado-linha">
+          <span class="info"><strong>${esc(formatarCodigo(c.id))}</strong><br>
+            <span class="suave">${esc(c.email)} · ${c.status === "usado" ? "usado" : "ativo"}</span></span>
+          <button class="botao botao-pequeno perigo" type="button" data-remover-codigo="${esc(c.id)}">Remover</button>
+        </div>`).join("") : ""}
+      ${convites.length ? `<h3>Convite por e-mail, sem código</h3>` + convites.map((c) => `
         <div class="feriado-linha">
           <span class="info">${esc(c.email)}</span>
           <button class="botao botao-pequeno perigo" type="button" data-remover-convite="${esc(c.email)}">Remover</button>
@@ -1325,14 +1429,24 @@ async function renderAdministracao(alvo) {
 
   const agora = () => new Date().toISOString();
   const recarregar = () => render();
-  const aprovarEmail = async (email) => {
-    await fsMod.setDoc(fsMod.doc(db, "invites", email), {
-      email, criadoEm: agora(), criadoPor: estado.usuario.email,
+  // Gera o código de convite ligado ao e-mail. Não cria convite só por
+  // e-mail: sem o código, a pessoa não entra.
+  const gerarConvite = async (email) => {
+    const codigo = gerarCodigoConvite();
+    await fsMod.setDoc(fsMod.doc(db, "inviteCodes", codigo), {
+      email, codigo, criadoEm: agora(),
+      criadoPor: estado.usuario.email, status: "ativo",
     });
+    estado.ultimoCodigoGerado = { email, codigo };
+    return codigo;
+  };
+  const aprovarEmail = async (email) => {
     const perfil = perfis.find((x) => x.email === email);
     if (perfil && perfil.status === "pending") {
       await fsMod.updateDoc(fsMod.doc(db, "profiles", perfil.id),
         { status: "approved", atualizadoEm: agora() });
+    } else if (!perfil) {
+      await gerarConvite(email);
     }
   };
 
@@ -1360,11 +1474,22 @@ async function renderAdministracao(alvo) {
     const email = document.getElementById("admin-convite-email").value.trim().toLowerCase();
     if (!email || !email.includes("@")) { aviso("Escreva um e-mail válido."); return; }
     try {
-      await aprovarEmail(email);
-      aviso("Convite criado para " + email + ".");
+      await gerarConvite(email);
+      aviso("Código de convite gerado para " + email + ".");
       recarregar();
     } catch (e) { aviso(mensagemErro(e)); }
   });
+  alvo.querySelectorAll("[data-remover-codigo]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      try {
+        await fsMod.deleteDoc(fsMod.doc(db, "inviteCodes", b.dataset.removerCodigo));
+        if (estado.ultimoCodigoGerado?.codigo === b.dataset.removerCodigo) {
+          estado.ultimoCodigoGerado = null;
+        }
+        aviso("Código removido.");
+        recarregar();
+      } catch (e) { aviso(mensagemErro(e)); }
+    }));
   alvo.querySelectorAll("[data-remover-convite]").forEach((b) =>
     b.addEventListener("click", async () => {
       try {
