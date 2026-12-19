@@ -214,6 +214,24 @@ service cloud.firestore {
       allow list: if false;
     }
 
+    // Feedback: pessoa aprovada envia o próprio; só o administrador
+    // lê e remove. Nome e e-mail conferem com a conta.
+    match /feedback/{id} {
+      allow create: if emailConfirmado() && perfilAprovado(request.auth.uid)
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'nome', 'email', 'texto', 'versao', 'criadoEm', 'status'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == email().lower()
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() <= 120
+        && request.resource.data.texto is string
+        && request.resource.data.texto.size() > 0
+        && request.resource.data.texto.size() <= 2000
+        && request.resource.data.status == 'novo';
+      allow get, list, delete: if ehAdmin();
+      allow update: if false;
+    }
+
     // Qualquer outra coleção: fechado.
     match /{document=**} {
       allow read, write: if false;

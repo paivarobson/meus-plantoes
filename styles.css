@@ -378,3 +378,5 @@ img, svg { max-width: 100%; }
 .dia.selecionado { outline: 3px solid var(--accent, #0f766e); outline-offset: -3px; }
 .alerta.verde { background: #e6f4ea; color: #14532d; }
 @media (prefers-color-scheme: dark) { .alerta.verde { background: #123524; color: #bbf7d0; } }
+
+.rodape-feedback{font-size:inherit;color:inherit;text-decoration:underline;padding:2px;min-height:0}

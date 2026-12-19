@@ -17,7 +17,8 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.2.20261218.2252";
+const VERSAO = "1.3.20261218.2257";
+const EMAIL_FEEDBACK = "paivawork@hotmail.com";
 const appEl = document.getElementById("app");
 document.getElementById("versao-app").textContent = VERSAO;
 
@@ -141,6 +142,62 @@ function fecharFolha() {
 document.getElementById("folha").addEventListener("click", (e) => {
   if (e.target.id === "folha") fecharFolha();
 });
+
+// Feedback simples: nome e e-mail vêm da conta; a pessoa só escreve.
+// Vai para o e-mail do administrador e fica cópia na administração.
+function abrirFeedback() {
+  if (!estado.usuario) { aviso("Entre para enviar feedback."); return; }
+  abrirFolha(`
+    <h2 id="folha-titulo">Feedback</h2>
+    <label class="campo">Sua sugestão de melhoria
+      <textarea id="feedback-texto" rows="5" maxlength="2000" placeholder="Escreva aqui"></textarea>
+    </label>
+    <p class="erro" id="feedback-erro" hidden></p>
+    <button class="botao principal" id="feedback-enviar" type="button">Enviar</button>
+    <button class="link-botao" id="folha-fechar" type="button">Cancelar</button>`);
+  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+  document.getElementById("feedback-texto").focus();
+  document.getElementById("feedback-enviar").addEventListener("click", enviarFeedback);
+}
+async function enviarFeedback() {
+  const texto = document.getElementById("feedback-texto").value.trim();
+  const erro = document.getElementById("feedback-erro");
+  if (!texto) { erro.textContent = "Escreva sua sugestão."; erro.hidden = false; return; }
+  const botao = document.getElementById("feedback-enviar");
+  botao.disabled = true; botao.textContent = "Enviando…";
+  const nome = ajustes().nome || estado.perfil?.nome || estado.usuario.displayName || "Pessoa usuária";
+  const email = estado.usuario.email || "";
+  let guardado = false, enviado = false;
+  try {
+    const { fsMod, db } = estado.fb;
+    await fsMod.addDoc(fsMod.collection(db, "feedback"), {
+      uid: estado.usuario.uid, nome, email, texto,
+      versao: VERSAO, criadoEm: new Date().toISOString(), status: "novo",
+    });
+    guardado = true;
+  } catch { /* regras novas podem ainda não estar publicadas; o e-mail segue */ }
+  try {
+    const r = await fetch(`https://formsubmit.co/ajax/${EMAIL_FEEDBACK}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        name: nome, email, message: texto,
+        _subject: `Feedback Meus Plantões · ${nome}`,
+        _template: "table",
+      }),
+    });
+    enviado = r.ok;
+  } catch { enviado = false; }
+  if (guardado || enviado) {
+    fecharFolha();
+    aviso("Feedback enviado. Obrigado!");
+  } else {
+    botao.disabled = false; botao.textContent = "Enviar";
+    erro.textContent = "Não foi possível enviar. Tente de novo.";
+    erro.hidden = false;
+  }
+}
+document.getElementById("btn-feedback").addEventListener("click", abrirFeedback);
 
 // ---------- Firebase ----------
 
@@ -1715,7 +1772,7 @@ async function renderAdministracao(alvo) {
   alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
     <p class="suave">Carregando cadastros…</p></section>`;
   const { fsMod, db } = estado.fb;
-  let espera = [], perfis = [], convites = [], codigos = [];
+  let espera = [], perfis = [], convites = [], codigos = [], feedbacks = [];
   try {
     const [sEspera, sPerfis, sConvites, sCodigos] = await Promise.all([
       fsMod.getDocs(fsMod.collection(db, "waitlist")),
@@ -1727,6 +1784,11 @@ async function renderAdministracao(alvo) {
     perfis = sPerfis.docs.map((d) => ({ id: d.id, ...d.data() }));
     convites = sConvites.docs.map((d) => ({ id: d.id, ...d.data() }));
     codigos = sCodigos.docs.map((d) => ({ id: d.id, ...d.data() }));
+    try {
+      const sFeedback = await fsMod.getDocs(fsMod.collection(db, "feedback"));
+      feedbacks = sFeedback.docs.map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
+    } catch { feedbacks = []; }
   } catch (e) {
     alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
       <p class="erro">${esc(mensagemErro(e))}</p></section>`;
@@ -1768,6 +1830,17 @@ async function renderAdministracao(alvo) {
           <span class="info">${esc(c.email)}</span>
           <button class="botao botao-pequeno perigo" type="button" data-remover-convite="${esc(c.email)}">Remover</button>
         </div>`).join("") : ""}
+    </section>
+
+    <section class="cartao">
+      <h2>Feedback</h2>
+      ${feedbacks.length ? feedbacks.slice(0, 30).map((f) => `
+        <div class="feriado-linha">
+          <span class="info"><strong>${esc(f.nome || "Sem nome")}</strong><br>
+            <span class="suave">${esc(f.email || "")} · ${esc(String(f.criadoEm || "").slice(0, 10))}</span><br>
+            ${esc(f.texto || "")}</span>
+          <button class="botao botao-pequeno perigo" type="button" data-remover-feedback="${esc(f.id)}">Remover</button>
+        </div>`).join("") : `<p class="suave">Nenhum feedback ainda.</p>`}
     </section>
 
     <section class="cartao">
@@ -1871,6 +1944,14 @@ async function renderAdministracao(alvo) {
         } catch (e) { aviso(mensagemErro(e)); }
       }));
   };
+  alvo.querySelectorAll("[data-remover-feedback]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      try {
+        await fsMod.deleteDoc(fsMod.doc(db, "feedback", b.dataset.removerFeedback));
+        aviso("Feedback removido.");
+        recarregar();
+      } catch (e) { aviso(mensagemErro(e)); }
+    }));
   mudarStatus("[data-desativar]", "disabled", "Conta desativada.");
   mudarStatus("[data-reativar]", "approved", "Conta reativada.");
   mudarStatus("[data-aprovar-perfil]", "approved", "Conta aprovada.");
