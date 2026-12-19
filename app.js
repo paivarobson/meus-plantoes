@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.8.20261219.0622";
+const VERSAO = "1.9.20261219.0639";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -61,7 +61,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "",
-  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "",
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", editandoNome: false,
 };
 
 // ---------- utilidades ----------
@@ -1045,8 +1045,16 @@ function renderConta(alvo) {
     <section class="cartao">
       <div class="perfil">
         <span class="avatar" aria-hidden="true">${esc(iniciais)}</span>
-        <div><h2>${esc(nome)}</h2><p class="suave">${esc(estado.usuario?.email || "")}</p></div>
+        <div class="grow"><h2>${esc(nome)}</h2><p class="suave">${esc(estado.usuario?.email || "")}</p></div>
+        ${estado.editandoNome ? "" : `<button class="botao" type="button" id="btn-editar-nome">Editar nome</button>`}
       </div>
+      ${estado.editandoNome ? `<div class="item-conta">
+        <label class="campo grow">Nome da conta
+          <input type="text" id="campo-nome-conta" autocomplete="name" maxlength="120" value="${esc(nome === "Pessoa usuária" ? "" : nome)}">
+        </label>
+        <button class="botao principal" type="button" id="btn-salvar-nome">Salvar</button>
+        <button class="botao" type="button" id="btn-cancelar-nome">Cancelar</button>
+      </div>` : ""}
       <div class="item-conta"><div class="grow"><b>${estado.sincronizando ? "Salvando…" : navigator.onLine ? "Sincronizado" : "Sem conexão"}</b><small>${estado.sincronizando ? "Gravação pendente" : navigator.onLine ? "Salvo na conta" : "Sincroniza ao voltar a conexão"}</small></div></div>
       <div class="item-conta"><div class="grow"><b>Valores</b><small>Previsão do mês</small></div>
         <button class="botao" type="button" data-ir="valores">Abrir</button></div>
@@ -1065,6 +1073,36 @@ function renderConta(alvo) {
       <button class="botao perigo" id="btn-sair-conta" type="button">Sair</button>
     </section>`;
   voltarCalendario(alvo);
+  const btnEditarNome = document.getElementById("btn-editar-nome");
+  if (btnEditarNome) btnEditarNome.addEventListener("click", () => {
+    estado.editandoNome = true; render();
+    document.getElementById("campo-nome-conta")?.focus();
+  });
+  const btnCancelarNome = document.getElementById("btn-cancelar-nome");
+  if (btnCancelarNome) btnCancelarNome.addEventListener("click", () => {
+    estado.editandoNome = false; render();
+  });
+  const btnSalvarNome = document.getElementById("btn-salvar-nome");
+  if (btnSalvarNome) btnSalvarNome.addEventListener("click", async () => {
+    const novoNome = document.getElementById("campo-nome-conta").value.trim();
+    if (!novoNome) { aviso("Escreva o nome da conta."); return; }
+    btnSalvarNome.disabled = true;
+    try {
+      const { fsMod, db } = estado.fb;
+      await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid), {
+        nome: novoNome, atualizadoEm: new Date().toISOString(),
+      });
+      estado.perfil = { ...estado.perfil, nome: novoNome };
+      estado.dados.ajustes = { ...estado.dados.ajustes, nome: novoNome };
+      salvar();
+      estado.editandoNome = false;
+      render();
+      aviso("Nome salvo.");
+    } catch (e) {
+      btnSalvarNome.disabled = false;
+      aviso(mensagemErro(e));
+    }
+  });
   alvo.querySelectorAll("[data-ir]").forEach((b) =>
     b.addEventListener("click", () => { estado.aba = b.dataset.ir; render(); }));
   document.getElementById("btn-sair-conta").addEventListener("click", sair);
