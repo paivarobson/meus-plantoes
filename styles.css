@@ -385,3 +385,79 @@ img, svg { max-width: 100%; }
 
 .voltar-topo{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--borda);border-radius:50%;background:var(--destaque);color:var(--destaque-texto);box-shadow:0 4px 14px rgba(0,0,0,.22);font:inherit;font-size:20px;font-weight:700;line-height:1;cursor:pointer}
 .voltar-topo[hidden]{display:none}
+
+/* Correções da madrugada (achados 27, 28, 29 parte CSS e 30):
+   contraste nos dois esquemas, coluna central no desktop, alvos de
+   toque de pelo menos 44px, área segura do iPhone e foco visível.
+   Tela principal continua enxuta, como no protótipo simples. */
+:root{
+  color-scheme:light dark;
+  --texto-suave:#4f666c;
+  --fora:#526a70;
+  --cedido-borda:#8a7355;
+  --aviso-fundo:#14272b;
+  --aviso-texto:#eef3f2;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --original:#6d2438;
+    --extra:#1d4e79;
+    --troca:#4b367c;
+    --folga:#2e5b2e;
+    --cedido:#4a3f30;
+    --cedido-borda:#c9a86a;
+    --alerta-amarelo:#5c4a12;
+    --alerta-vermelho:#64231f;
+    --erro:#ff9d94;
+    --fora:#9db4b6;
+    --aviso-fundo:#e8f2f1;
+    --aviso-texto:#0c1416;
+  }
+  .avatar{background:#123f45;color:#a7e3ea}
+}
+.dia.fora{color:var(--fora)}
+.dia.cedido,.amostra.cedido,.tempo-dia .selo.cedido{border-color:var(--cedido-borda)}
+.alerta{color:var(--texto)}
+.aviso{
+  background:var(--aviso-fundo);color:var(--aviso-texto);
+  bottom:calc(22px + env(safe-area-inset-bottom));
+}
+
+/* Coluna central também no desktop: a regra de não vazar no celular
+   não pode anular a largura máxima da coluna, da folha e do topo. */
+.topo{max-width:520px;padding-top:calc(20px + env(safe-area-inset-top))}
+.topo h1{margin:0;font-size:17px;font-weight:800;letter-spacing:0}
+.coluna{max-width:520px}
+.folha{
+  max-width:560px;
+  max-height:92vh;
+  max-height:92dvh;
+  padding-bottom:calc(28px + env(safe-area-inset-bottom));
+}
+.rodape{max-width:520px;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+
+/* Alvos de toque de pelo menos 44px. */
+.seta{width:44px;height:44px;min-width:44px;min-height:44px}
+.visao button{min-height:44px}
+.hoje-btn{min-height:44px}
+.abas button{min-height:44px}
+.botao-pequeno{min-height:44px;padding:10px 14px}
+.link-botao{min-height:44px}
+.rodape-feedback{
+  display:inline-flex;align-items:center;min-height:44px;padding:10px 6px;
+}
+.cal-cabecalho .mes{min-height:44px}
+details.secao summary{min-height:44px;padding:10px 4px}
+.interruptor{min-height:44px}
+
+/* Estado selecionado exposto também no visual, além da classe. */
+.visao button[aria-pressed="true"]{background:var(--cartao);color:var(--texto)}
+.abas button[aria-selected="true"],.abas button[aria-pressed="true"]{
+  background:var(--destaque);border-color:var(--destaque);color:var(--destaque-texto);
+}
+.tabs button[aria-pressed="true"]{background:var(--cartao);color:var(--texto)}
+
+/* Foco visível no teclado e fundo travado com a folha modal aberta. */
+:focus-visible{outline:3px solid var(--destaque);outline-offset:2px}
+.folha:focus{outline:none}
+body:has(.folha-fundo:not([hidden])){overflow:hidden}

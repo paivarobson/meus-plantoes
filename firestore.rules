@@ -55,8 +55,11 @@ service cloud.firestore {
 
     function ehAdmin() {
       return autenticado()
-        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && (!exists(/databases/$(database)/documents/profiles/$(request.auth.uid))
+          || get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.status != 'disabled');
     }
+    function textoValido(v, max) { return v is string && v.size() <= max; }
 
     function dono(uid) {
       return autenticado() && request.auth.uid == uid;
@@ -102,16 +105,20 @@ service cloud.firestore {
              ['email', 'nome', 'role', 'status', 'criadoEm', 'atualizadoEm'])
         && request.resource.data.email == email().lower()
         && request.resource.data.role == 'usuaria'
-        && request.resource.data.status == 'pending';
+        && request.resource.data.status == 'pending'
+        && textoValido(request.resource.data.nome, 120);
       allow update: if
         // Administrador aprova, recusa (volta a pending), desativa,
         // reativa e ajusta papel, sem trocar o e-mail do cadastro.
         (ehAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['nome', 'role', 'status', 'atualizadoEm', 'conviteCodigo'])
+          && textoValido(request.resource.data.nome, 120)
           && request.resource.data.email == resource.data.email
           && request.resource.data.role in ['admin', 'usuaria']
           && request.resource.data.status in ['pending', 'approved', 'disabled'])
         // A própria pessoa só muda o nome...
-        || (dono(uid)
+        || (dono(uid) && textoValido(request.resource.data.nome, 120)
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['nome', 'atualizadoEm']))
         // ...ou resgata o convite antigo só por e-mail: pending ->
@@ -132,7 +139,7 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['status', 'conviteCodigo', 'atualizadoEm'])
           && codigoValido(request.resource.data.conviteCodigo));
-      allow delete: if false;
+      allow delete: if dono(uid) || ehAdmin();
     }
 
     // Convites por e-mail: administrador convida e remove; a pessoa
@@ -144,7 +151,8 @@ service cloud.firestore {
       allow create, update: if ehAdmin()
         && request.resource.data.keys().hasOnly(['email', 'criadoEm', 'criadoPor'])
         && request.resource.data.email == emailConvidado;
-      allow delete: if ehAdmin();
+      allow delete: if ehAdmin()
+        || (emailConfirmado() && email().lower() == emailConvidado && perfilAprovado(request.auth.uid));
     }
 
     // Códigos de convite: o administrador gera, lista e remove. A
@@ -183,10 +191,18 @@ service cloud.firestore {
         && email().lower() == emailPedido
         && request.resource.data.keys().hasOnly(['email', 'nome', 'criadoEm', 'status'])
         && request.resource.data.email == email().lower()
-        && request.resource.data.status == 'aguardando';
-      allow update: if ehAdmin()
-        && request.resource.data.email == resource.data.email
-        && request.resource.data.status in ['aguardando', 'aprovado', 'recusado'];
+        && request.resource.data.status == 'aguardando'
+        && textoValido(request.resource.data.nome, 120);
+      allow update: if (ehAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'nome'])
+          && textoValido(request.resource.data.nome, 120)
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.status in ['aguardando', 'aprovado', 'recusado'])
+        || (emailConfirmado() && email().lower() == emailPedido
+          && resource.data.status == 'recusado'
+          && request.resource.data.status == 'aguardando'
+          && textoValido(request.resource.data.nome, 120)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'nome', 'criadoEm']));
       allow delete: if ehAdmin();
     }
 
@@ -229,7 +245,9 @@ service cloud.firestore {
         && request.resource.data.texto.size() <= 2000
         && request.resource.data.status == 'novo';
       allow get, list, delete: if ehAdmin();
-      allow update: if false;
+      allow update: if ehAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['novo', 'lido'];
     }
 
     // Qualquer outra coleção: fechado.

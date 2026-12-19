@@ -11,13 +11,13 @@ import {
 } from "./regras.js";
 import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados.js";
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
-import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
+import { conectarDrive, driveConectado, enviarBackupDrive, contaDrive, desconectarDrive } from "./drive.js";
 import {
   gerarIcs, conferirDemonstrativo, registrarEventoAuditoria,
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.7.20261218.2313";
+const VERSAO = "1.8.20261219.0615";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -61,6 +61,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "",
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "",
 };
 
 // ---------- utilidades ----------
@@ -122,6 +123,7 @@ function gerarCodigoConvite() {
 function guardarCodigoDigitado(codigo) {
   const limpo = normalizarCodigo(codigo);
   if (limpo) localStorage.setItem("mp-convite-codigo", limpo);
+  else localStorage.removeItem("mp-convite-codigo");
   return limpo;
 }
 function codigoGuardado() {
@@ -144,14 +146,31 @@ function aviso(texto) {
   avisoTimer = setTimeout(() => { el.hidden = true; }, 3600);
 }
 
+let focoAntesFolha = null;
 function abrirFolha(html) {
+  focoAntesFolha = document.activeElement;
+  const folha = document.getElementById("folha");
   document.getElementById("folha-conteudo").innerHTML = html;
-  document.getElementById("folha").hidden = false;
+  folha.hidden = false;
+  folha.setAttribute("role", "dialog"); folha.setAttribute("aria-modal", "true");
+  (folha.querySelector("input,select,textarea,button") || folha).focus?.();
 }
 function fecharFolha() {
   document.getElementById("folha").hidden = true;
   document.getElementById("folha-conteudo").innerHTML = "";
+  focoAntesFolha?.focus?.(); focoAntesFolha = null;
 }
+document.addEventListener("keydown", (e) => {
+  const folha = document.getElementById("folha");
+  if (folha.hidden) return;
+  if (e.key === "Escape") { fecharFolha(); return; }
+  if (e.key !== "Tab") return;
+  const itens = [...folha.querySelectorAll("button,input,select,textarea,a[href]")].filter((x) => !x.disabled && x.offsetParent !== null);
+  if (!itens.length) return;
+  const primeiro = itens[0], ultimo = itens[itens.length - 1];
+  if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+  else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+});
 document.getElementById("folha").addEventListener("click", (e) => {
   if (e.target.id === "folha") fecharFolha();
 });
@@ -163,13 +182,15 @@ function abrirFeedback() {
   abrirFolha(`
     <h2 id="folha-titulo">Feedback</h2>
     <label class="campo">Sua sugestão de melhoria
-      <textarea id="feedback-texto" rows="5" maxlength="2000" placeholder="Escreva aqui"></textarea>
+      <textarea id="feedback-texto" rows="5" maxlength="2000" placeholder="Escreva aqui"></textarea><small id="feedback-contador">0 de 2000</small>
     </label>
     <p class="erro" id="feedback-erro" hidden></p>
     <button class="botao principal" id="feedback-enviar" type="button">Enviar</button>
     <button class="link-botao" id="folha-fechar" type="button">Cancelar</button>`);
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
-  document.getElementById("feedback-texto").focus();
+  const campoFeedback = document.getElementById("feedback-texto");
+  campoFeedback.addEventListener("input", () => { document.getElementById("feedback-contador").textContent = `${campoFeedback.value.length} de 2000`; });
+  campoFeedback.focus();
   document.getElementById("feedback-enviar").addEventListener("click", enviarFeedback);
 }
 async function enviarFeedback() {
@@ -194,7 +215,7 @@ async function enviarFeedback() {
   // juntos, com a contingência marcada no assunto e no corpo.
   async function enviarEmail(url, corpo) {
     const r = await fetch(url, {
-      method: "POST",
+      method: "POST", signal: AbortSignal.timeout(12000),
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(corpo),
     });
@@ -223,7 +244,9 @@ async function enviarFeedback() {
   }
   if (guardado || enviado) {
     fecharFolha();
-    aviso("Feedback enviado. Obrigado!");
+    aviso(guardado && enviado ? "Feedback enviado e guardado. Obrigado!"
+      : enviado ? "Feedback enviado por e-mail. Obrigado!"
+      : "Feedback guardado na administração. O e-mail não saiu.");
   } else {
     botao.disabled = false; botao.textContent = "Enviar";
     erro.textContent = "Não foi possível enviar. Tente de novo.";
@@ -392,7 +415,7 @@ async function entrarNaConta() {
   // Depois de confirmar o e-mail, o token antigo ainda diz
   // email_verified=false e o Firestore recusa tudo em silêncio.
   // Renovar o token antes de qualquer leitura/gravação.
-  await usuario.getIdToken(true);
+  try { await usuario.getIdToken(true); } catch { if (navigator.onLine) throw new Error("Não foi possível renovar a sessão."); }
   const email = (usuario.email || "").toLowerCase();
   const agora = new Date().toISOString();
 
@@ -430,6 +453,15 @@ async function entrarNaConta() {
   }
 
   if (estado.perfil.status !== "approved") {
+    const nomeEspera = localStorage.getItem("mp-espera-nome");
+    if (nomeEspera) {
+      try {
+        await fsMod.setDoc(fsMod.doc(db, "waitlist", email),
+          { email, nome: nomeEspera, criadoEm: agora, status: "aguardando" });
+        await fsMod.updateDoc(perfilRef, { nome: nomeEspera, atualizadoEm: agora });
+        localStorage.removeItem("mp-espera-nome");
+      } catch { /* mantém para tentar de novo */ }
+    }
     // Resgate de convite por e-mail, se houver.
     let convite = null;
     try {
@@ -440,7 +472,10 @@ async function entrarNaConta() {
     let aprovadoPorEmail = false;
     if (convite && convite.exists()) {
       try {
-        await fsMod.updateDoc(perfilRef, { status: "approved", atualizadoEm: agora });
+        const lote = fsMod.writeBatch(db);
+        lote.update(perfilRef, { status: "approved", atualizadoEm: agora });
+        lote.delete(fsMod.doc(db, "invites", email));
+        await lote.commit();
         estado.perfil = { ...estado.perfil, status: "approved" };
         aprovadoPorEmail = true;
       } catch {
@@ -511,10 +546,11 @@ async function entrarNaConta() {
       estado.ultimoJson = json;
       if (estado.tela === "principal") render();
     }
-  }, () => {
-    // Conta desativada durante o uso perde o acesso aos dados.
-    estado.tela = "desativada";
-    render();
+  }, (e) => {
+    if (e?.code === "permission-denied" && estado.perfil?.status === "disabled") {
+      estado.tela = "desativada"; render(); return;
+    }
+    aviso("Não foi possível atualizar agora. Seus dados locais continuam aqui.");
   });
 }
 
@@ -528,8 +564,8 @@ function atualizarEstadoSync() {
   el.hidden = !problema;
   el.textContent = problema ? "Sem conexão. Salva ao voltar." : "";
 }
-window.addEventListener("online", atualizarEstadoSync);
-window.addEventListener("offline", atualizarEstadoSync);
+window.addEventListener("online", () => { atualizarEstadoSync(); if (estado.tela === "principal") render(); });
+window.addEventListener("offline", () => { atualizarEstadoSync(); if (estado.tela === "principal") render(); });
 
 function state_dados_vazio() {
   estado.dados = { primeiroUsoFeito: false, originais: [], movimentacoes: [], ajustes: {}, auditoria: [] };
@@ -584,6 +620,7 @@ function salvar() {
 }
 
 async function sair() {
+  localStorage.removeItem("mp-convite-codigo");
   fecharFolha();
   if (estado.fb?.pararEscuta) estado.fb.pararEscuta();
   await estado.fb.authMod.signOut(estado.fb.auth);
@@ -612,17 +649,19 @@ function telaEntrar() {
       </div>` : ""}
       <button class="botao botao-google" id="btn-google" type="button"><svg class="icone-google" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44c11.045 0 20-8.955 20-20 0-1.341-.138-2.65-.389-3.917z"/></svg><span>Continuar com Google</span></button>
       <p class="suave divisor">ou</p>
-      <form id="form-entrar" class="form-compacto">
+      <form id="form-entrar" class="form-compacto" novalidate>
         ${espera ? `<label class="campo">Nome
-          <input type="text" id="campo-nome" autocomplete="name" placeholder="Seu nome" required>
+          <input type="text" id="campo-nome" autocomplete="name" placeholder="Seu nome" value="${esc(estado.nomeDigitado)}">
         </label>` : criar ? `<label class="campo">Código do convite
           <input type="text" id="campo-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XX" value="${esc(formatarCodigo(codigoGuardado()))}" required>
         </label>` : ""}
         <label class="campo">E-mail
-          <input type="email" id="campo-email" autocomplete="email" placeholder="voce@exemplo.com" required>
+          <input type="email" id="campo-email" autocomplete="email" placeholder="voce@exemplo.com" value="${esc(estado.emailDigitado)}">
         </label>
         <label class="campo">Senha
-          <input type="password" id="campo-senha" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="Sua senha" required minlength="6">
+          <input type="password" id="campo-senha" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="Sua senha" minlength="6">
+          <small class="ajuda">Pelo menos 6 caracteres.</small>
+          <button class="link-botao" id="btn-ver-senha" type="button">Mostrar senha</button>
         </label>
         ${estado.erroEntrar ? `<p class="erro">${esc(estado.erroEntrar)}</p>` : ""}
         <button class="botao principal" type="submit">${espera ? "Entrar na lista" : criar ? "Criar conta" : "Entrar"}</button>
@@ -632,7 +671,24 @@ function telaEntrar() {
         <button class="link-botao" id="btn-modo" type="button">Tenho um convite</button>
       </div>`}
     </section>`;
+  const campoCodigoMascara = document.getElementById("campo-codigo");
+  if (campoCodigoMascara) campoCodigoMascara.addEventListener("input", () => {
+    campoCodigoMascara.value = formatarCodigo(campoCodigoMascara.value);
+    guardarCodigoDigitado(campoCodigoMascara.value);
+  });
+  document.getElementById("btn-ver-senha").addEventListener("click", (e) => {
+    const campoSenha = document.getElementById("campo-senha");
+    campoSenha.type = campoSenha.type === "password" ? "text" : "password";
+    e.currentTarget.textContent = campoSenha.type === "password" ? "Mostrar senha" : "Esconder senha";
+  });
   document.getElementById("btn-google").addEventListener("click", async () => {
+    estado.emailDigitado = document.getElementById("campo-email").value.trim();
+    estado.nomeDigitado = document.getElementById("campo-nome")?.value.trim() || estado.nomeDigitado;
+    if (espera && !estado.nomeDigitado) { estado.erroEntrar = "Escreva seu nome para entrar na lista de espera."; render(); return; }
+    if (espera) localStorage.setItem("mp-espera-nome", estado.nomeDigitado);
+    if (criar && !espera && normalizarCodigo(document.getElementById("campo-codigo")?.value).length !== 10) {
+      estado.erroEntrar = "Escreva o código do convite com 10 letras e números."; render(); return;
+    }
     const campoCodigo = document.getElementById("campo-codigo");
     if (campoCodigo) guardarCodigoDigitado(campoCodigo.value);
     try {
@@ -652,6 +708,12 @@ function telaEntrar() {
     e.preventDefault();
     const email = document.getElementById("campo-email").value.trim();
     const senha = document.getElementById("campo-senha").value;
+    estado.emailDigitado = email;
+    estado.nomeDigitado = document.getElementById("campo-nome")?.value.trim() || estado.nomeDigitado;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { estado.erroEntrar = "Escreva um e-mail válido."; render(); return; }
+    if (senha.length < 6) { estado.erroEntrar = "A senha precisa de pelo menos 6 caracteres."; render(); return; }
+    if (espera && !estado.nomeDigitado) { estado.erroEntrar = "Escreva seu nome para entrar na lista de espera."; render(); return; }
+    if (espera) localStorage.setItem("mp-espera-nome", estado.nomeDigitado);
     const campoCodigo = document.getElementById("campo-codigo");
     if (campoCodigo && !guardarCodigoDigitado(campoCodigo.value)) {
       estado.erroEntrar = "Escreva o código do convite."; render(); return;
@@ -730,9 +792,15 @@ function telaSemConvite() {
       ${estado.erroConvite ? `<p class="erro">${esc(estado.erroConvite)}</p>` : ""}
       <button class="botao principal" id="btn-usar-codigo" type="button">Usar código</button>
       ${estado.esperaStatus === "aguardando"
-        ? `<p>Você já está na lista de espera.</p>`
+        ? `<p>Você já está na lista de espera. Quando aprovar, entre de novo com este e-mail.</p>`
+        : estado.esperaStatus === "aprovado"
+        ? `<p>Seu pedido foi aprovado. Se ainda não entrou, use o código recebido ou fale com quem administra.</p>`
         : estado.esperaStatus === "recusado"
-        ? `<p>Pedido não aprovado.</p>`
+        ? `<p>Pedido não aprovado. Você pode pedir de novo abaixo.</p>
+           <label class="campo">Seu nome
+             <input type="text" id="campo-nome-espera" autocomplete="name">
+           </label>
+           <button class="botao principal" id="btn-lista-espera" type="button">Pedir de novo</button>`
         : `<p class="suave">Sem convite, só pela lista de espera.</p>
            <label class="campo">Seu nome
              <input type="text" id="campo-nome-espera" autocomplete="name">
@@ -874,12 +942,13 @@ function telaPrimeiroUso() {
       dados.taxaDiurnaFdsCentavos = lerTaxa("pu-taxa-diurna-fds");
       dados.taxaNoturnaSemanaCentavos = lerTaxa("pu-taxa-noturna-semana");
       dados.taxaNoturnaFdsCentavos = lerTaxa("pu-taxa-noturna-fds");
-      dados.janelaInicioDia = Number(document.getElementById("pu-janela-inicio").value) || 21;
-      dados.janelaFimDia = Number(document.getElementById("pu-janela-fim").value) || 20;
+      const ji = numeroNaFaixa("pu-janela-inicio", 1, 31, 21), jf = numeroNaFaixa("pu-janela-fim", 1, 31, 20);
+      if (!ji.valido || !jf.valido) { aviso("Janela da folha: dias entre 1 e 31."); return; }
+      dados.janelaInicioDia = ji.valor; dados.janelaFimDia = jf.valor;
     } else if (passo === 2) {
-      dados.limiteMovimentacoesMes = Number(document.getElementById("pu-limite").value) || 3;
-      dados.maxDiasSeguidos = Number(document.getElementById("pu-max-seguidos").value) || 3;
-      dados.folgaAposMaximo = Number(document.getElementById("pu-folga-apos").value) || 2;
+      const lim = numeroNaFaixa("pu-limite", 0, 31, 3), seg = numeroNaFaixa("pu-max-seguidos", 1, 14, 3), fol = numeroNaFaixa("pu-folga-apos", 0, 14, 2);
+      if (!lim.valido || !seg.valido || !fol.valido) { aviso("Confira limite e descanso: valores fora da faixa."); return; }
+      dados.limiteMovimentacoesMes = lim.valor; dados.maxDiasSeguidos = seg.valor; dados.folgaAposMaximo = fol.valor;
     }
     estado.dados.ajustes = dados;
     if (passo < 3) { estado.passoPrimeiroUso = passo + 1; salvar(); render(); return; }
@@ -921,7 +990,7 @@ function historicoHtml() {
   const filtradas = movs.filter((m) =>
     (!estado.histTipo || m.tipo === estado.histTipo) &&
     (!estado.histMes || m.dias.some((d) => d.data.startsWith(estado.histMes))));
-  return `<div class="historico"><b>Histórico</b>
+  return `<div class="historico"><b>Histórico de movimentações</b>
     <div class="grade-campos">
       <label class="campo">Mês
         <select id="hist-mes"><option value="">Todos</option>
@@ -949,7 +1018,7 @@ function auditoriaHtml() {
     <button class="botao" type="button" id="btn-verificar-auditoria">Verificar integridade</button>
     ${[...eventos].reverse().slice(0, 10).map((e) => `
       <div class="feriado-linha"><span class="info">${esc(e.acao)} · ${esc(e.detalhe)}<br>
-      <span class="suave">${esc(String(e.em).slice(0, 10))}</span></span></div>`).join("")}
+      <span class="suave">${esc(String(e.em).slice(0, 16).replace("T", " "))}</span></span></div>`).join("")}
   </div>`;
 }
 
@@ -975,7 +1044,7 @@ function renderConta(alvo) {
         <span class="avatar" aria-hidden="true">${esc(iniciais)}</span>
         <div><h2>${esc(nome)}</h2><p class="suave">${esc(estado.usuario?.email || "")}</p></div>
       </div>
-      <div class="item-conta"><div class="grow"><b>${navigator.onLine ? "Sincronizado" : "Sem conexão"}</b><small>${navigator.onLine ? "Salvo na conta" : "Sincroniza ao voltar a conexão"}</small></div></div>
+      <div class="item-conta"><div class="grow"><b>${estado.sincronizando ? "Salvando…" : navigator.onLine ? "Sincronizado" : "Sem conexão"}</b><small>${estado.sincronizando ? "Gravação pendente" : navigator.onLine ? "Salvo na conta" : "Sincroniza ao voltar a conexão"}</small></div></div>
       <div class="item-conta"><div class="grow"><b>Valores</b><small>Previsão do mês</small></div>
         <button class="botao" type="button" data-ir="valores">Abrir</button></div>
       <div class="item-conta"><div class="grow"><b>Ajustes</b><small>Cidade, horários, feriados e backup</small></div>
@@ -1014,7 +1083,7 @@ function renderConta(alvo) {
   alvo.querySelectorAll("[data-desfazer-hist]").forEach((b) =>
     b.addEventListener("click", () => {
       const mov = estado.dados.movimentacoes.find((m) => m.id === b.dataset.desfazerHist);
-      if (mov) { mov.desfeita = true; auditar("desfazer", mov.tipo); salvar(); render(); aviso("Movimentação desfeita."); }
+      if (mov && confirm("Desfazer esta movimentação?")) { mov.desfeita = true; auditar("desfazer", mov.tipo); salvar(); render(); aviso("Movimentação desfeita."); }
     }));
 }
 
@@ -1041,16 +1110,15 @@ function rotuloDia(agenda, data) {
 function diasProjetados(agenda, mes, a) {
   const projetados = new Set();
   if (a.projecaoLigada === false) return projetados;
-  if (mes <= mesDe(hoje())) return projetados;
-  if ([...agenda.keys()].some((d) => d.startsWith(mes))) return projetados;
-  const anteriores = [...agenda.entries()]
-    .filter(([d, p]) => d < mes + "-01" && p.tipo !== "cedido").map(([d]) => d).sort();
+  if (mes < mesDe(hoje())) return projetados;
+  const anteriores = estado.dados.originais.map((o) => o.data).filter((d) => d < mes + "-01").sort();
   if (!anteriores.length) return projetados;
   const ancora = anteriores[anteriores.length - 1];
   const [ano, mesNum] = mes.split("-").map(Number);
   const ultimoDia = new Date(Date.UTC(ano, mesNum, 0)).getUTCDate();
   for (let d = 1; d <= ultimoDia; d++) {
     const data = `${mes}-${String(d).padStart(2, "0")}`;
+    if (data <= hoje() || agenda.has(data)) continue;
     const diff = Math.round((Date.parse(data) - Date.parse(ancora)) / 86400000);
     if (diff % 3 === 0) projetados.add(data);
   }
@@ -1118,7 +1186,7 @@ function renderCalendario(alvo) {
       const excecao = !p || fora ? "" : p.turno === "24h" ? "24h" : p.turno === "noturno" ? "Noite" : a.inicioDiurno.replace(":00","h") + "–" + a.fimDiurno.replace(":00","h");
       celulas.push(`
         <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : tipo} ${data === hoje() ? "hoje" : ""} ${estado.lancandoEscala && estado.escalaSelecionados.has(data) ? "selecionado" : ""}"
-          data-dia="${data}" aria-label="${esc(fmtData(data))}, ${ROTULO_TIPO[tipo]}">
+          data-dia="${data}" aria-label="${esc(fmtData(data))}, ${projetados.has(data) ? "Projeção" : ROTULO_TIPO[tipo]}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
           ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
           <span class="numero">${Number(data.slice(8))}</span>
           ${fora ? "" : projetados.has(data) ? `<span class="rotulo">Projeção</span>` : `<span class="rotulo">${rotuloDia(agenda, data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
@@ -1136,8 +1204,8 @@ function renderCalendario(alvo) {
         <button class="hoje-btn" id="btn-hoje" type="button">Hoje</button>
         <button class="seta" id="mes-seguinte" type="button" aria-label="Próximo mês">›</button>
         <div class="visao" role="group" aria-label="Visão do calendário">
-          <button type="button" data-visao="mes" class="${a.visaoCalendario !== "linha_do_tempo" ? "ativa" : ""}">Mês</button>
-          <button type="button" data-visao="linha_do_tempo" class="${a.visaoCalendario === "linha_do_tempo" ? "ativa" : ""}">Lista</button>
+          <button type="button" data-visao="mes" aria-pressed="${a.visaoCalendario !== "linha_do_tempo"}" class="${a.visaoCalendario !== "linha_do_tempo" ? "ativa" : ""}">Mês</button>
+          <button type="button" data-visao="linha_do_tempo" aria-pressed="${a.visaoCalendario === "linha_do_tempo"}" class="${a.visaoCalendario === "linha_do_tempo" ? "ativa" : ""}">Lista</button>
         </div>
       </div>
       ${corpo}
@@ -1181,6 +1249,8 @@ function renderCalendario(alvo) {
   document.getElementById("mes-titulo").addEventListener("click", abrirIrParaMes);
   document.getElementById("btn-hoje").addEventListener("click", () => {
     estado.mes = mesDe(hoje()); render();
+    document.querySelector(`[data-dia="${hoje()}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    document.querySelector(`[data-dia="${hoje()}"]`)?.focus();
   });
   alvo.querySelectorAll("[data-visao]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -1189,7 +1259,8 @@ function renderCalendario(alvo) {
     }));
   alvo.querySelectorAll("[data-dia]").forEach((b) =>
     b.addEventListener("click", () => {
-      if (estado.lancandoEscala && b.dataset.dia.startsWith(mes)) {
+      if (estado.lancandoEscala) {
+        if (!b.dataset.dia.startsWith(mes)) return;
         if (estado.escalaSelecionados.has(b.dataset.dia)) estado.escalaSelecionados.delete(b.dataset.dia);
         else estado.escalaSelecionados.add(b.dataset.dia);
         render();
@@ -1220,7 +1291,7 @@ function renderCalendario(alvo) {
     abrirFolha(`
       <h2 id="folha-titulo">Conferir escala de ${tituloMes(mes)}</h2>
       <p>${selecionados.length} dia(s) de plantão: ${selecionados.map((d) => fmtDataCurta(d)).join(", ") || "nenhum"}.</p>
-      <p class="suave">${novos.length} novo(s), ${removidos.length} removido(s) da escala original deste mês. Movimentações não são apagadas.</p>
+      <p class="suave">${novos.length} novo(s), ${removidos.length} removido(s). O turno escolhido vale para todos os dias marcados, inclusive os já existentes. Movimentações não são apagadas.</p>
       <button class="botao principal" id="escala-confirmar" type="button">Lançar escala</button>
       <button class="link-botao" id="folha-fechar" type="button">Voltar</button>`);
     document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
@@ -1230,7 +1301,7 @@ function renderCalendario(alvo) {
         ...selecionados.map((data) => ({
           id: existentes.find((o) => o.data === data)?.id || novoId(),
           data,
-          turno: existentes.find((o) => o.data === data)?.turno || estado.escalaTurno,
+          turno: estado.escalaTurno,
         })),
       ].sort((x, y) => x.data.localeCompare(y.data));
       auditar("escala-mes", `${mes}: ${selecionados.length} dias`);
@@ -1255,8 +1326,8 @@ function renderCalendario(alvo) {
   }, { passive: true });
 }
 
-function abrirIrParaMes() {
-  const [ano] = estado.mes.split("-").map(Number);
+function abrirIrParaMes(anoRascunho) {
+  const ano = anoRascunho || Number(estado.mes.split("-")[0]);
   abrirFolha(`
     <h2 id="folha-titulo">Ir para mês e ano</h2>
     <div class="linha-botoes">
@@ -1269,10 +1340,7 @@ function abrirIrParaMes() {
     </div>
     <button class="botao principal" id="ir-hoje" type="button">Ir para hoje</button>
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
-  const trocarAno = (novoAno) => {
-    estado.mes = `${novoAno}-${estado.mes.slice(5)}`;
-    abrirIrParaMes();
-  };
+  const trocarAno = (novoAno) => abrirIrParaMes(novoAno);
   document.getElementById("ano-anterior").addEventListener("click", () => trocarAno(ano - 1));
   document.getElementById("ano-seguinte").addEventListener("click", () => trocarAno(ano + 1));
   document.querySelectorAll("[data-mes-ir]").forEach((b) =>
@@ -1292,7 +1360,7 @@ const ROTULO_ORIGEM = {
 };
 
 function movimentacaoDoDia(data) {
-  return estado.dados.movimentacoes.find(
+  return [...estado.dados.movimentacoes].reverse().find(
     (m) => !m.desfeita && m.dias.some((d) => d.data === data));
 }
 
@@ -1349,6 +1417,9 @@ function abrirDia(data) {
   } else if (tipo === "cedido") {
     acoes = `
       <button class="botao principal" id="acao-desfazer" type="button">Desfazer a cessão ou troca</button>`;
+  } else if (mov && tipo !== "original") {
+    acoes = `<p class="suave">Para ceder ou trocar este dia, desfaça primeiro esta movimentação.</p>
+      <button class="botao perigo" id="acao-desfazer" type="button">Desfazer esta movimentação</button>`;
   } else {
     acoes = `
       <label class="campo">Com quem foi (opcional)
@@ -1398,6 +1469,8 @@ function abrirDia(data) {
     if (!outro) { aviso("Escolha o outro dia da troca."); return; }
     if (outro === data) { aviso("Os dois dias da troca precisam ser diferentes."); return; }
     const trabalho = diasDeTrabalho(agenda);
+    const aposDobra = (d) => { const q = agenda.get(somarDias(d, -1)); return q?.turno === "24h" && q.tipo !== "cedido"; };
+    if (aposDobra(outro)) { aviso("O outro dia é folga após dobra de 24h, já ocupado."); return; }
     if (tipo === "folga") {
       if (!trabalho.has(outro)) { aviso("O dia a ceder precisa ser um dia de plantão seu."); return; }
       confirmarMovimentacao({
@@ -1526,7 +1599,9 @@ function renderValores(alvo) {
     for (const chave of ["diurnaSemana", "diurnaFds", "noturnaSemana", "noturnaFds"]) {
       const texto = document.getElementById("demo-" + chave).value.trim().replace(",", ".");
       estado.demonstrativo[chave] = texto;
-      digitadas[chave] = Number(texto) || 0;
+      const n = texto === "" ? 0 : Number(texto);
+      if (!Number.isFinite(n) || n < 0) { aviso("Horas do demonstrativo: use número zero ou maior."); return; }
+      digitadas[chave] = n;
     }
     const r = conferirDemonstrativo(
       estado.dados.originais, estado.dados.movimentacoes, a, estado.refValores, digitadas);
@@ -1551,17 +1626,35 @@ function campoTaxa(id, rotulo, centavos) {
     <input type="text" inputmode="decimal" id="${id}" value="${valor}" placeholder="em branco">
   </label>`;
 }
-function lerTaxa(id) {
-  const texto = document.getElementById(id).value.trim().replace(/\./g, "").replace(",", ".");
+function numeroNaFaixaValor(bruto, min, max) {
+  const n = Number(bruto);
+  return bruto === "" || !Number.isFinite(n) || n < min || n > max ? null : Math.round(n);
+}
+function numeroNaFaixa(id, min, max, padrao) {
+  const bruto = document.getElementById(id)?.value;
+  const n = Number(bruto);
+  if (bruto === "" || !Number.isFinite(n) || n < min || n > max) return { valor: padrao, valido: false };
+  return { valor: Math.round(n), valido: true };
+}
+function lerTaxaValor(bruto, anterior = null) {
+  let texto = String(bruto ?? "").trim().replace(/\s/g, "");
   if (!texto) return null;
+  if (texto.includes(",")) texto = texto.replace(/\./g, "").replace(",", ".");
   const numero = Number(texto);
-  return Number.isFinite(numero) && numero >= 0 ? Math.round(numero * 100) : null;
+  return Number.isFinite(numero) && numero >= 0 ? Math.round(numero * 100) : anterior;
+}
+function lerTaxa(id, anterior = null) {
+  let texto = document.getElementById(id).value.trim().replace(/\s/g, "");
+  if (!texto) return null;
+  if (texto.includes(",")) texto = texto.replace(/\./g, "").replace(",", ".");
+  const numero = Number(texto);
+  return Number.isFinite(numero) && numero >= 0 ? Math.round(numero * 100) : anterior;
 }
 
 function renderAjustes(alvo) {
   const a = ajustes();
   const cap = capitalPorUf(a.capitalUf);
-  const ano = Number(hoje().slice(0, 4));
+  const ano = estado.anoFeriados || Number(hoje().slice(0, 4));
   const feriados = a.capitalUf ? feriadosDoAno(ano, a) : [];
   const nomeCamada = { nacional: "Nacional", estadual: "Estadual", municipal: "Municipal" };
 
@@ -1594,7 +1687,7 @@ function renderAjustes(alvo) {
         <input type="checkbox" id="aj-projecao" ${a.projecaoLigada !== false ? "checked" : ""}></label>
     </details>
 
-    <details class="cartao secao"><summary>Feriados ${cap ? "de " + esc(cap.capital) + " (" + cap.uf + ")" : ""}</h2>
+    <details class="cartao secao"><summary>Feriados ${cap ? "de " + esc(cap.capital) + " (" + cap.uf + ")" : ""}</summary>
       <label class="interruptor">Feriados nacionais
         <input type="checkbox" id="aj-camada-nacional" ${a.feriadosCamadas.nacional ? "checked" : ""}></label>
       <label class="interruptor">Feriados estaduais
@@ -1609,7 +1702,7 @@ function renderAjustes(alvo) {
       <label class="interruptor">Municipal paga como fim de semana
         <input type="checkbox" id="aj-valor-municipal" ${a.feriadoMunicipalComoFds ? "checked" : ""}></label>
       ${a.capitalUf ? `
-      <h3>Lista de ${ano}</h3>
+      <h3>Lista de ${ano}</h3><div class="linha-botoes"><button class="botao" id="feriado-ano-anterior" type="button">‹ ${ano - 1}</button><button class="botao" id="feriado-ano-seguinte" type="button">${ano + 1} ›</button></div>
       
       <div class="lista-feriados">
         ${feriados.map((f) => `
@@ -1654,7 +1747,7 @@ function renderAjustes(alvo) {
         <label class="campo">e termina no dia
           <input type="number" id="aj-janela-fim" min="1" max="31" value="${a.janelaFimDia}"></label>
       </div>
-    </details>
+    </section>
 
     <details class="cartao secao"><summary>Backup</summary>
       <button class="botao" id="btn-exportar" type="button">Exportar arquivo de backup</button>
@@ -1670,7 +1763,9 @@ function renderAjustes(alvo) {
            ${a.ultimoBackupDrive ? `<p class="suave">Último backup automático: ${esc(a.ultimoBackupDrive)}</p>` : ""}
            <button class="botao" id="btn-drive-conectar" type="button">
              ${driveConectado() ? "Drive conectado" : "Conectar meu Drive"}</button>
-           <button class="botao principal" id="btn-drive-enviar" type="button">Enviar backup para o Drive</button>`
+           ${driveConectado() && contaDrive() ? `<p class="suave">Conta do Drive: ${esc(contaDrive())}</p>` : ""}
+           <button class="botao principal" id="btn-drive-enviar" type="button">Enviar backup para o Drive</button>
+           ${driveConectado() ? `<button class="botao" id="btn-drive-desconectar" type="button">Desconectar Drive</button>` : ""}`
         : `<p class="suave">Backup no Drive ainda não configurado neste endereço. Exportar arquivo funciona.</p>`}
     </details>
 
@@ -1684,7 +1779,13 @@ function renderAjustes(alvo) {
   let timer = null;
   const salvarAjustes = () => {
     clearTimeout(timer);
+    const valores = Object.fromEntries([...alvo.querySelectorAll("input,select")].map((el) => [el.id, el.type === "checkbox" ? el.checked : el.value]));
     timer = setTimeout(() => {
+      const campo = (id) => ({ value: valores[id] ?? "", checked: !!valores[id] });
+      const lim = numeroNaFaixaValor(valores["aj-limite"], 0, 31), seg = numeroNaFaixaValor(valores["aj-max-seguidos"], 1, 14),
+        fol = numeroNaFaixaValor(valores["aj-folga-apos"], 0, 14), ji = numeroNaFaixaValor(valores["aj-janela-inicio"], 1, 31),
+        jf = numeroNaFaixaValor(valores["aj-janela-fim"], 1, 31);
+      if ([lim, seg, fol, ji, jf].some((x) => x === null)) { aviso("Ajuste fora da faixa não foi salvo."); return; }
       estado.dados.ajustes = {
         ...estado.dados.ajustes,
         backupAutomaticoDrive: !!estado.dados.ajustes.backupAutomaticoDrive,
@@ -1695,9 +1796,9 @@ function renderAjustes(alvo) {
         fimDiurno: campo("aj-fim-diurno").value || "19:00",
         inicioNoturno: campo("aj-inicio-noturno").value || "19:00",
         fimNoturno: campo("aj-fim-noturno").value || "07:00",
-        limiteMovimentacoesMes: Number(campo("aj-limite").value) || 0,
-        maxDiasSeguidos: Number(campo("aj-max-seguidos").value) || 3,
-        folgaAposMaximo: Number(campo("aj-folga-apos").value) || 0,
+        limiteMovimentacoesMes: lim,
+        maxDiasSeguidos: seg,
+        folgaAposMaximo: fol,
         feriadosCamadas: {
           nacional: campo("aj-camada-nacional").checked,
           estadual: campo("aj-camada-estadual").checked,
@@ -1706,12 +1807,12 @@ function renderAjustes(alvo) {
         feriadoNacionalComoFds: campo("aj-valor-nacional").checked,
         feriadoEstadualComoFds: campo("aj-valor-estadual").checked,
         feriadoMunicipalComoFds: campo("aj-valor-municipal").checked,
-        taxaDiurnaSemanaCentavos: lerTaxa("aj-taxa-diurna-semana"),
-        taxaDiurnaFdsCentavos: lerTaxa("aj-taxa-diurna-fds"),
-        taxaNoturnaSemanaCentavos: lerTaxa("aj-taxa-noturna-semana"),
-        taxaNoturnaFdsCentavos: lerTaxa("aj-taxa-noturna-fds"),
-        janelaInicioDia: Number(campo("aj-janela-inicio").value) || 21,
-        janelaFimDia: Number(campo("aj-janela-fim").value) || 20,
+        taxaDiurnaSemanaCentavos: lerTaxaValor(valores["aj-taxa-diurna-semana"], a.taxaDiurnaSemanaCentavos),
+        taxaDiurnaFdsCentavos: lerTaxaValor(valores["aj-taxa-diurna-fds"], a.taxaDiurnaFdsCentavos),
+        taxaNoturnaSemanaCentavos: lerTaxaValor(valores["aj-taxa-noturna-semana"], a.taxaNoturnaSemanaCentavos),
+        taxaNoturnaFdsCentavos: lerTaxaValor(valores["aj-taxa-noturna-fds"], a.taxaNoturnaFdsCentavos),
+        janelaInicioDia: ji,
+        janelaFimDia: jf,
         projecaoLigada: campo("aj-projecao").checked,
       };
       salvar();
@@ -1746,13 +1847,18 @@ function renderAjustes(alvo) {
       };
       salvar(); render();
     }));
+  campo("feriado-ano-anterior")?.addEventListener("click", () => { estado.anoFeriados = ano - 1; render(); });
+  campo("feriado-ano-seguinte")?.addEventListener("click", () => { estado.anoFeriados = ano + 1; render(); });
   const btnAdicionar = campo("aj-adicionar-feriado");
   if (btnAdicionar) btnAdicionar.addEventListener("click", () => {
     const texto = campo("aj-novo-feriado-data").value.trim();
     const nome = campo("aj-novo-feriado-nome").value.trim();
     const m = texto.match(/^(\d{1,2})\/(\d{1,2})$/);
-    if (!m || !nome) { aviso("Informe dia/mês (ex.: 15/08) e o nome do feriado."); return; }
+    const dia = Number(m?.[1]), mesNum = Number(m?.[2]);
+    const diasMes = [31,29,31,30,31,30,31,31,30,31,30,31];
+    if (!m || !nome || mesNum < 1 || mesNum > 12 || dia < 1 || dia > diasMes[mesNum - 1]) { aviso("Informe uma data real dia/mês (ex.: 15/08) e o nome do feriado."); return; }
     const mesDia = `${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    if (ajustes().feriadosPersonalizados.some((f) => f.mesDia === mesDia && f.nome.toLowerCase() === nome.toLowerCase())) { aviso("Este feriado já está na lista."); return; }
     estado.dados.ajustes = {
       ...estado.dados.ajustes,
       feriadosPersonalizados: [
@@ -1782,6 +1888,7 @@ function renderAjustes(alvo) {
     try { await conectarDrive(); render(); aviso("Drive conectado."); }
     catch (e) { aviso(e.message); }
   });
+  campo("btn-drive-desconectar")?.addEventListener("click", async () => { await desconectarDrive(); render(); aviso("Drive desconectado."); });
   const btnDriveEnviar = campo("btn-drive-enviar");
   if (btnDriveEnviar) btnDriveEnviar.addEventListener("click", async () => {
     try {
@@ -1809,7 +1916,7 @@ async function renderAdministracao(alvo) {
   alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
     <p class="suave">Carregando cadastros…</p></section>`;
   const { fsMod, db } = estado.fb;
-  let espera = [], perfis = [], convites = [], codigos = [], feedbacks = [];
+  let espera = [], perfis = [], convites = [], codigos = [], feedbacks = [], erroFeedback = "";
   try {
     const [sEspera, sPerfis, sConvites, sCodigos] = await Promise.all([
       fsMod.getDocs(fsMod.collection(db, "waitlist")),
@@ -1825,7 +1932,7 @@ async function renderAdministracao(alvo) {
       const sFeedback = await fsMod.getDocs(fsMod.collection(db, "feedback"));
       feedbacks = sFeedback.docs.map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)));
-    } catch { feedbacks = []; }
+    } catch (e) { feedbacks = []; erroFeedback = mensagemErro(e); }
   } catch (e) {
     alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
       <p class="erro">${esc(mensagemErro(e))}</p></section>`;
@@ -1871,19 +1978,22 @@ async function renderAdministracao(alvo) {
 
     <section class="cartao">
       <h2>Feedback</h2>
-      ${feedbacks.length ? feedbacks.slice(0, 30).map((f) => `
+      ${erroFeedback ? `<p class="erro">Não foi possível ler o feedback: ${esc(erroFeedback)}</p>` : ""}
+      ${feedbacks.length ? feedbacks.map((f) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(f.nome || "Sem nome")}</strong><br>
             <span class="suave">${esc(f.email || "")} · ${esc(String(f.criadoEm || "").slice(0, 10))}</span><br>
             ${esc(f.texto || "")}</span>
+          ${f.status === "lido" ? `<span class="etiqueta">lido</span>` : `<button class="botao botao-pequeno" type="button" data-ler-feedback="${esc(f.id)}">Marcar lido</button>`}
           <button class="botao botao-pequeno perigo" type="button" data-remover-feedback="${esc(f.id)}">Remover</button>
         </div>`).join("") : `<p class="suave">Nenhum feedback ainda.</p>`}
     </section>
 
     <section class="cartao">
       <h2>Contas</h2>
+      <label class="campo">Buscar conta<input type="search" id="admin-busca" value="${esc(estado.buscaAdmin)}" placeholder="Nome ou e-mail"></label>
       
-      ${perfis.length ? perfis.map((perfil) => `
+      ${perfis.length ? perfis.filter((x) => !estado.buscaAdmin || `${x.nome || ""} ${x.email}`.toLowerCase().includes(estado.buscaAdmin.toLowerCase())).sort((x,y)=>String(x.nome||x.email).localeCompare(String(y.nome||y.email))).map((perfil) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(perfil.nome || "Sem nome")}</strong>
             ${perfil.role === "admin" ? `<span class="etiqueta">administrador</span>` : ""}<br>
@@ -1913,7 +2023,10 @@ async function renderAdministracao(alvo) {
   };
   const aprovarEmail = async (email) => {
     const perfil = perfis.find((x) => x.email === email);
-    if (perfil && perfil.status === "pending") {
+    if (perfil && perfil.status === "disabled") {
+      if (!confirm(`A conta de ${email} está desativada. Reativar e aprovar?`)) throw new Error("Aprovação cancelada.");
+      await fsMod.updateDoc(fsMod.doc(db, "profiles", perfil.id), { status: "approved", atualizadoEm: agora() });
+    } else if (perfil && perfil.status === "pending") {
       await fsMod.updateDoc(fsMod.doc(db, "profiles", perfil.id),
         { status: "approved", atualizadoEm: agora() });
     } else if (!perfil) {
@@ -1934,6 +2047,7 @@ async function renderAdministracao(alvo) {
     }));
   alvo.querySelectorAll("[data-recusar-espera]").forEach((b) =>
     b.addEventListener("click", async () => {
+      if (!confirm(`Recusar o pedido de ${b.dataset.recusarEspera}?`)) return;
       try {
         await fsMod.updateDoc(fsMod.doc(db, "waitlist", b.dataset.recusarEspera),
           { status: "recusado" });
@@ -1952,6 +2066,7 @@ async function renderAdministracao(alvo) {
   });
   alvo.querySelectorAll("[data-remover-codigo]").forEach((b) =>
     b.addEventListener("click", async () => {
+      if (!confirm("Remover este código de convite?")) return;
       try {
         await fsMod.deleteDoc(fsMod.doc(db, "inviteCodes", b.dataset.removerCodigo));
         if (estado.ultimoCodigoGerado?.codigo === b.dataset.removerCodigo) {
@@ -1963,6 +2078,7 @@ async function renderAdministracao(alvo) {
     }));
   alvo.querySelectorAll("[data-remover-convite]").forEach((b) =>
     b.addEventListener("click", async () => {
+      if (!confirm(`Remover o convite de ${b.dataset.removerConvite}?`)) return;
       try {
         await fsMod.deleteDoc(fsMod.doc(db, "invites", b.dataset.removerConvite));
         aviso("Convite removido.");
@@ -1973,6 +2089,8 @@ async function renderAdministracao(alvo) {
     alvo.querySelectorAll(seletor).forEach((b) =>
       b.addEventListener("click", async () => {
         const uid = b.dataset.desativar || b.dataset.reativar || b.dataset.aprovarPerfil;
+        const pessoa = perfis.find((x) => x.id === uid);
+        if (status === "disabled" && !confirm(`Desativar a conta de ${pessoa?.email || uid}?`)) return;
         try {
           await fsMod.updateDoc(fsMod.doc(db, "profiles", uid),
             { status, atualizadoEm: agora() });
@@ -1983,12 +2101,18 @@ async function renderAdministracao(alvo) {
   };
   alvo.querySelectorAll("[data-remover-feedback]").forEach((b) =>
     b.addEventListener("click", async () => {
+      if (!confirm("Remover este feedback?")) return;
       try {
         await fsMod.deleteDoc(fsMod.doc(db, "feedback", b.dataset.removerFeedback));
         aviso("Feedback removido.");
         recarregar();
       } catch (e) { aviso(mensagemErro(e)); }
     }));
+  document.getElementById("admin-busca")?.addEventListener("input", (e) => { estado.buscaAdmin = e.target.value; render(); document.getElementById("admin-busca")?.focus(); });
+  alvo.querySelectorAll("[data-ler-feedback]").forEach((b) => b.addEventListener("click", async () => {
+    try { await fsMod.updateDoc(fsMod.doc(db, "feedback", b.dataset.lerFeedback), { status: "lido" }); recarregar(); }
+    catch (e) { aviso(mensagemErro(e)); }
+  }));
   mudarStatus("[data-desativar]", "disabled", "Conta desativada.");
   mudarStatus("[data-reativar]", "approved", "Conta reativada.");
   mudarStatus("[data-aprovar-perfil]", "approved", "Conta aprovada.");
@@ -2082,7 +2206,10 @@ function render() {
 }
 
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data?.tipo === "meus-plantoes-atualizado") aviso("Nova versão pronta. Recarregue a página.");
+  });
+  navigator.serviceWorker.register("sw.js").catch(() => aviso("Offline não pôde ser preparado neste aparelho."));
 }
 
 if (!firebaseConfigurado()) {

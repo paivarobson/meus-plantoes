@@ -170,17 +170,84 @@ export function feriadosBaseDoAno(ano, uf) {
 // Se duas camadas caem no mesmo dia, vale a de maior alcance
 // (nacional > estadual > municipal) para a regra de valor.
 const PESO_CAMADA = { nacional: 3, estadual: 2, municipal: 1 };
+export const CAMADAS_FERIADO = Object.keys(PESO_CAMADA);
+
+export function ehBissexto(ano) {
+  return ano % 4 === 0 && (ano % 100 !== 0 || ano % 400 === 0);
+}
+
+// "MM-DD" real no calendário. 29/02 é aceito como feriado recorrente,
+// mas só aparece (e só vale) em ano bissexto.
+export function mesDiaValido(mesDia) {
+  if (typeof mesDia !== "string" || !/^\d{2}-\d{2}$/.test(mesDia)) return false;
+  const [mes, dia] = mesDia.split("-").map(Number);
+  const diasNoMes = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return mes >= 1 && mes <= 12 && dia >= 1 && dia <= diasNoMes[mes - 1];
+}
+
+export function dataValida(data) {
+  if (typeof data !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(data)) return false;
+  const [ano, mes, dia] = data.split("-").map(Number);
+  if (!mesDiaValido(data.slice(5))) return false;
+  if (mes === 2 && dia === 29) return ehBissexto(ano);
+  return true;
+}
+
+// Valida um feriado personalizado antes de gravar. Devolve
+// { ok, erros, feriado } com o feriado normalizado (nome aparado,
+// camada padrão municipal só quando ausente). Duplicado é o mesmo
+// dia na mesma camada, mesmo com nome diferente.
+export function validarFeriadoPersonalizado(feriado, existentes = []) {
+  const erros = [];
+  if (!feriado || typeof feriado !== "object" || Array.isArray(feriado)) {
+    return { ok: false, erros: ["Feriado personalizado inválido."], feriado: null };
+  }
+  const mesDia = feriado.mesDia;
+  const nome = typeof feriado.nome === "string" ? feriado.nome.trim() : "";
+  const camada = feriado.camada === undefined || feriado.camada === null || feriado.camada === ""
+    ? "municipal" : feriado.camada;
+  if (!mesDiaValido(mesDia)) erros.push("Data do feriado inválida: use um dia e mês que existem (ex.: 19/03).");
+  if (!nome) erros.push("Dê um nome ao feriado personalizado.");
+  if (!CAMADAS_FERIADO.includes(camada)) erros.push("Camada do feriado inválida: use nacional, estadual ou municipal.");
+  if (!erros.length && (existentes || []).some((f) => f && f.mesDia === mesDia
+      && (f.camada || "municipal") === camada)) {
+    erros.push("Já existe um feriado personalizado nesse dia e nessa camada.");
+  }
+  return {
+    ok: erros.length === 0,
+    erros,
+    feriado: erros.length ? null : { mesDia, nome, camada },
+  };
+}
+
+// Personalizados utilizáveis: inválidos e duplicados ficam fora do
+// cálculo (a lista do ano os mostra marcados, ver feriadosDoAno).
+function personalizadosValidos(ajustes) {
+  const vistos = new Set();
+  const lista = [];
+  for (const f of (ajustes && ajustes.feriadosPersonalizados) || []) {
+    const r = validarFeriadoPersonalizado(f);
+    if (!r.ok) continue;
+    const chave = `${r.feriado.mesDia}|${r.feriado.camada}`;
+    if (vistos.has(chave)) continue;
+    vistos.add(chave);
+    lista.push(r.feriado);
+  }
+  return lista;
+}
 
 export function feriadoNaData(data, ajustes = {}) {
+  if (!dataValida(data)) return null;
+  ajustes = ajustes || {};
   const camadas = { nacional: true, estadual: true, municipal: true, ...(ajustes.feriadosCamadas || {}) };
   const ocultos = new Set(ajustes.feriadosOcultos || []);
   const candidatos = [];
   for (const f of feriadosBaseDoAno(Number(data.slice(0, 4)), ajustes.capitalUf)) {
     if (f.data === data && camadas[f.camada] && !ocultos.has(f.chave)) candidatos.push(f);
   }
-  for (const f of ajustes.feriadosPersonalizados || []) {
-    if (f.mesDia === data.slice(5) && camadas[f.camada || "municipal"]) {
-      candidatos.push({ data, nome: f.nome, camada: f.camada || "municipal", personalizado: true });
+  for (const f of personalizadosValidos(ajustes)) {
+    if (f.mesDia === data.slice(5) && camadas[f.camada]) {
+      candidatos.push({ data, nome: f.nome, camada: f.camada, personalizado: true });
     }
   }
   if (!candidatos.length) return null;
@@ -191,6 +258,7 @@ export function feriadoNaData(data, ajustes = {}) {
 // Todos os feriados vigentes de um ano (para a lista editável dos Ajustes),
 // incluindo os ocultos marcados, para poder restaurar.
 export function feriadosDoAno(ano, ajustes = {}) {
+  ajustes = ajustes || {};
   const camadas = { nacional: true, estadual: true, municipal: true, ...(ajustes.feriadosCamadas || {}) };
   const ocultos = new Set(ajustes.feriadosOcultos || []);
   const lista = feriadosBaseDoAno(ano, ajustes.capitalUf).map((f) => ({
@@ -198,15 +266,45 @@ export function feriadosDoAno(ano, ajustes = {}) {
     oculto: ocultos.has(f.chave),
     camadaLigada: !!camadas[f.camada],
   }));
-  for (const f of ajustes.feriadosPersonalizados || []) {
+  const vistos = new Set();
+  for (const bruto of ajustes.feriadosPersonalizados || []) {
+    const r = validarFeriadoPersonalizado(bruto);
+    if (!r.ok) {
+      // Não some em silêncio: aparece marcado para a pessoa corrigir.
+      lista.push({
+        data: bruto && typeof bruto.mesDia === "string" && /^\d{2}-\d{2}$/.test(bruto.mesDia)
+          ? `${ano}-${bruto.mesDia}` : null,
+        nome: bruto && typeof bruto.nome === "string" ? bruto.nome : "",
+        camada: bruto ? bruto.camada : undefined,
+        personalizado: true,
+        oculto: false,
+        camadaLigada: false,
+        invalido: true,
+        erros: r.erros,
+      });
+      continue;
+    }
+    const f = r.feriado;
+    const chave = `${f.mesDia}|${f.camada}`;
+    if (vistos.has(chave)) {
+      lista.push({
+        data: `${ano}-${f.mesDia}`, nome: f.nome, camada: f.camada,
+        personalizado: true, oculto: false, camadaLigada: false,
+        invalido: true,
+        erros: ["Feriado personalizado duplicado nesse dia e nessa camada."],
+      });
+      continue;
+    }
+    vistos.add(chave);
+    if (f.mesDia === "02-29" && !ehBissexto(ano)) continue;
     lista.push({
       data: `${ano}-${f.mesDia}`,
       nome: f.nome,
-      camada: f.camada || "municipal",
+      camada: f.camada,
       personalizado: true,
       oculto: false,
-      camadaLigada: !!camadas[f.camada || "municipal"],
+      camadaLigada: !!camadas[f.camada],
     });
   }
-  return lista.sort((x, y) => x.data.localeCompare(y.data));
+  return lista.sort((x, y) => String(x.data || "9999").localeCompare(String(y.data || "9999")));
 }

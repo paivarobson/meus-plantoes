@@ -9,14 +9,16 @@ capitais com lista editável.
 Fluxo de quem usa: entrar (Google ou e-mail e senha) → com código de
 convite, digitar o código em “Tenho convite” ao criar a conta; sem
 código, lista de espera com aprovação → primeiro uso uma vez (nome,
-capital, horário, limite) → calendário (Mês e Linha do tempo), Valores
+capital, horário, limite) → calendário (Mês e Lista), Valores
 e Ajustes.
 
 ## Como funciona
 
 - **Dados por pessoa**: documento único `users/{uid}` no Firestore
   (originais, movimentações e ajustes), com cache offline persistente:
-  abre e registra sem internet e sincroniza quando a conexão volta.
+  depois de abrir uma vez com internet, abre e registra sem internet
+  e sincroniza quando a conexão volta. O service worker precarrega
+  também o SDK do Firebase, sem o qual a partida offline não abria.
 - **Convite com código, imposto no servidor**: o administrador gera um
   código ligado ao e-mail da pessoa (`inviteCodes/{codigo}`) e passa o
   código para ela. Ela digita em “Tenho convite” ao criar a conta. As
@@ -50,6 +52,9 @@ e Ajustes.
   Com o Drive configurado e conectado, o backup automático diário pode
   ser ligado nos Ajustes: ao salvar, uma vez por dia, envia sem apagar
   os anteriores. Sem o Client ID do Drive, só o arquivo manual.
+  Token do Drive vencido no meio do envio reconecta e repete uma vez;
+  a conta Google autorizada pode ser conferida e desconectada, e pasta
+  duplicada com o mesmo nome usa sempre a mais antiga.
 - **Paridade com o aplicativo atual**: exportação `.ics` para o
   calendário do celular, conferência do demonstrativo digitando as
   horas por categoria, auditoria encadeada por hash com verificação
@@ -94,22 +99,25 @@ só nasce pelo console — nem o administrador cria outro pelo aplicativo.
    `criadoEm` com a data).
 4. Saia e entre de novo no aplicativo: o cadastro dele vira
    administrador aprovado automaticamente e a aba **Administração**
-   aparece, com lista de espera (aprovar/recusar), convidar por e-mail,
-   contas (aprovar, desativar, reativar) e convites ativos.
+   aparece, com lista de espera (aprovar/recusar), gerar código de
+   convite, contas (aprovar, desativar, reativar) e convites ativos.
 
-Para convidar a primeira usuária: na aba Administração, **Convidar por
-e-mail**. Ela entra com aquele e-mail (Google ou conta nova com senha,
-confirmando o e-mail) e a entrada libera na hora; no primeiro uso, ela
-pode importar o backup completo do aplicativo atual, conferindo a prévia
-antes de gravar. As demais pessoas pedem entrada na lista de espera e o
-administrador aprova uma a uma — é também o que mantém o uso dentro dos
-limites do plano gratuito.
+Para convidar a primeira usuária: na aba Administração, gere um
+**código de convite** ligado ao e-mail dela e passe o código para ela.
+Ela cria a conta com aquele e-mail (Google ou conta nova com senha,
+confirmando o e-mail), digita o código em “Tenho convite” e a entrada
+libera; no primeiro uso, ela pode importar o backup completo do
+aplicativo atual, conferindo a prévia antes de gravar. As demais
+pessoas pedem entrada na lista de espera e o administrador aprova uma
+a uma — é também o que mantém o uso dentro dos limites do plano
+gratuito.
 
 ### 3. Backup no Drive (opcional, recomendado)
 
 1. No Google Cloud do mesmo projeto, em **APIs e serviços → Tela de
-   consentimento OAuth**, configure o aplicativo e adicione o escopo
-   `https://www.googleapis.com/auth/drive.file`.
+   consentimento OAuth**, configure o aplicativo e adicione os escopos
+   `https://www.googleapis.com/auth/drive.file`, `openid`, `email` e
+   `profile` (os três últimos só para mostrar qual conta autorizou).
 2. Em **Credenciais**, crie um **ID do cliente OAuth** do tipo
    **Aplicativo da Web**, com a origem JavaScript autorizada do site
    (ex.: `https://seu-usuario.github.io`).
@@ -150,8 +158,16 @@ acesso a plantões e conta desativada) roda no emulador; passo a passo em
 | `drive.js` | Backup no Drive da pessoa (Google Identity Services, `drive.file`) |
 | `firebase-config.js` | Configuração a preencher antes de publicar |
 | `firestore.rules` | Convite, aprovação, isolamento e admin sem acesso a conteúdo |
-| `manifest.webmanifest`, `sw.js`, `icons/` | PWA instalável e offline |
+| `manifest.webmanifest`, `sw.js`, `icons/` | PWA instalável e offline; o nome do cache deriva da versão do `app.js` |
 | `tests/` | Testes locais e de isolamento no emulador |
+
+## Versão
+
+Fonte única: `VERSAO` no `app.js`, no formato
+`maior.menor.AAAAMMDD.HHMM` (America/Sao_Paulo). O rodapé mostra essa
+versão e o service worker deriva o nome do cache dela, sem número
+manual próprio. O `version` do `package.json` acompanha o mesmo valor,
+e o teste do rodapé cobra os dois iguais.
 
 ## Limitações conhecidas
 

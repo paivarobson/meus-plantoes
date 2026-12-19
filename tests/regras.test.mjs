@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  agendaEfetiva, diasDeTrabalho, movimentacoesQueContam, simular,
-  avaliarDescanso, categoriaDoDia, janelaDaFolha, previsaoDaJanela,
+  agendaEfetiva, detectarConflitosAgenda, diasDeTrabalho,
+  movimentacoesQueContam, simular, avaliarDescanso, categoriaDoDia,
+  janelaDaFolha, horasDoTurno, previsaoDaJanela, somarDias,
   AJUSTES_PADRAO,
 } from "../regras.js";
 
@@ -85,13 +86,14 @@ test("categoria do dia: nacional e estadual como FDS, municipal como semana", ()
 });
 
 test("janela da folha padrão 21 a 20, configurável", () => {
-  assert.deepEqual(janelaDaFolha("2026-12-25", {}),
+  const recorte = ({ inicio, fim }) => ({ inicio, fim });
+  assert.deepEqual(recorte(janelaDaFolha("2026-12-25", {})),
     { inicio: "2026-12-21", fim: "2027-01-20" });
-  assert.deepEqual(janelaDaFolha("2027-01-10", {}),
+  assert.deepEqual(recorte(janelaDaFolha("2027-01-10", {})),
     { inicio: "2026-12-21", fim: "2027-01-20" });
-  assert.deepEqual(janelaDaFolha("2027-01-21", {}),
+  assert.deepEqual(recorte(janelaDaFolha("2027-01-21", {})),
     { inicio: "2027-01-21", fim: "2027-02-20" });
-  assert.deepEqual(janelaDaFolha("2027-03-15", { janelaInicioDia: 1, janelaFimDia: 31 }),
+  assert.deepEqual(recorte(janelaDaFolha("2027-03-15", { janelaInicioDia: 1, janelaFimDia: 31 })),
     { inicio: "2027-03-01", fim: "2027-03-31" });
 });
 
@@ -126,4 +128,147 @@ test("taxas nascem em branco e janela nasce 21-20", () => {
   assert.equal(AJUSTES_PADRAO.janelaInicioDia, 21);
   assert.equal(AJUSTES_PADRAO.janelaFimDia, 20);
   assert.equal(AJUSTES_PADRAO.limiteMovimentacoesMes, 3);
+});
+
+test("agenda: duplicidade e conflito não somem com a original rosa", () => {
+  const orig = [
+    { id: "o1", data: "2027-01-04", turno: "diurno" },
+    { id: "o2", data: "2027-01-04", turno: "noturno" },
+    { id: "o3", data: "2027-01-07", turno: "diurno" },
+  ];
+  const extraSobre = { id: "m1", tipo: "extra", origem: "vaga_aberta",
+    dias: [{ data: "2027-01-07", papel: "extra", turno: "noturno" }] };
+  const agenda = agendaEfetiva(orig, [extraSobre]);
+  // Vale a primeira original; a duplicada vira conflito, não sobrescreve.
+  assert.equal(agenda.get("2027-01-04").turno, "diurno");
+  assert.equal(agenda.get("2027-01-04").conflitos[0].codigo, "original-duplicado");
+  // Extra sobre original: a rosa continua e o conflito fica registrado.
+  assert.equal(agenda.get("2027-01-07").tipo, "original");
+  assert.equal(agenda.get("2027-01-07").conflitos[0].codigo, "trabalho-sobre-original");
+  assert.equal(detectarConflitosAgenda(orig, [extraSobre]).length, 2);
+  // Simular a candidata avisa o conflito antes de gravar.
+  const r = simular(orig, [], extraSobre, {});
+  assert.ok(r.alertas.some((a) => a.codigo === "trabalho-sobre-original"));
+});
+
+test("agenda: cessão sem original não cria fantasma e ordem não decide", () => {
+  const orig = [{ id: "o1", data: "2027-01-04", turno: "diurno" }];
+  const cessaoOrfa = { id: "m1", tipo: "cessao", dias: [{ data: "2027-01-05", papel: "cedido" }] };
+  const agenda = agendaEfetiva(orig, [cessaoOrfa]);
+  assert.equal(agenda.has("2027-01-05"), false);
+  assert.equal(agenda.conflitos[0].codigo, "cessao-sem-original");
+
+  const cessao = { id: "m2", tipo: "cessao", dias: [{ data: "2027-01-04", papel: "cedido" }] };
+  const extra = { id: "m3", tipo: "extra", origem: "vaga_aberta",
+    dias: [{ data: "2027-01-04", papel: "extra", turno: "diurno" }] };
+  for (const ordem of [[cessao, extra], [extra, cessao]]) {
+    const a = agendaEfetiva(orig, ordem);
+    assert.equal(a.get("2027-01-04").tipo, "cedido");
+    assert.equal(a.get("2027-01-04").original.turno, "diurno");
+    assert.ok(a.conflitos.some((c) => c.codigo === "trabalho-sobre-cedido"));
+  }
+});
+
+test("descanso: padrão 2/1 gera um alerta só, sem duplicar sequências", () => {
+  const trabalho = new Set(["2027-03-01", "2027-03-02", "2027-03-04", "2027-03-05"]);
+  const alertas = avaliarDescanso(trabalho, "2027-03-01", "2027-03-08", {});
+  assert.equal(alertas.length, 1);
+  assert.match(alertas[0].texto, /Padrão cansativo/);
+});
+
+test("simular separa alerta preexistente do causado pela candidata", () => {
+  const orig = ["2027-02-01", "2027-02-02", "2027-02-03", "2027-02-04"]
+    .map((data, i) => ({ id: `x${i}`, data, turno: "diurno" }));
+  const candidata = { id: "c", tipo: "extra", origem: "vaga_aberta",
+    dias: [{ data: "2027-02-07", papel: "extra", turno: "diurno" }] };
+  const r = simular(orig, [], candidata, {});
+  assert.equal(r.alertas.length, 0);
+  assert.ok(r.alertasPreexistentes.some((a) => a.nivel === "vermelho"));
+});
+
+test("troca na virada do mês explica em qual mês conta", () => {
+  const orig = [{ id: "o1", data: "2027-01-31", turno: "diurno" }];
+  const troca = { id: "t1", tipo: "troca", dias: [
+    { data: "2027-01-31", papel: "cedido" },
+    { data: "2027-02-01", papel: "recebido", turno: "diurno" }] };
+  assert.equal(movimentacoesQueContam([troca], "2027-01"), 1);
+  assert.equal(movimentacoesQueContam([troca], "2027-02"), 0);
+  const r = simular(orig, [], troca, {});
+  assert.match(r.explicacaoLimite, /conta em 2027-01/);
+  assert.ok(r.alertas.some((a) => a.texto.includes("mês do dia cedido")));
+});
+
+test("janela: toda data em exatamente uma janela e navegação avança", () => {
+  const configs = [
+    { janelaInicioDia: 21, janelaFimDia: 20 },
+    { janelaInicioDia: 25, janelaFimDia: 20 },
+    { janelaInicioDia: 31, janelaFimDia: 20 },
+    { janelaInicioDia: 30, janelaFimDia: 31 },
+    { janelaInicioDia: 1, janelaFimDia: 20 },
+    { janelaInicioDia: 1, janelaFimDia: 31 },
+    { janelaInicioDia: 29, janelaFimDia: 28 },
+  ];
+  for (const cfg of configs) {
+    let data = "2027-01-01";
+    for (let i = 0; i < 800; i++) {
+      const j = janelaDaFolha(data, cfg);
+      assert.ok(j.inicio <= data && data <= j.fim, `${data} fora de ${j.inicio}..${j.fim}`);
+      const seguinte = janelaDaFolha(somarDias(j.fim, 1), cfg);
+      assert.equal(seguinte.inicio, somarDias(j.fim, 1));
+      assert.ok(seguinte.fim > j.fim);
+      const anterior = janelaDaFolha(somarDias(j.inicio, -1), cfg);
+      assert.equal(anterior.fim, somarDias(j.inicio, -1));
+      data = somarDias(data, 1);
+    }
+  }
+  // Fim nominal que não fecha a conta é ajustado e sinalizado.
+  const ajustada = janelaDaFolha("2027-01-26", { janelaInicioDia: 25, janelaFimDia: 20 });
+  assert.deepEqual([ajustada.inicio, ajustada.fim, ajustada.fimAjustado],
+    ["2027-01-25", "2027-02-24", true]);
+  assert.equal(janelaDaFolha("2027-01-25", { janelaInicioDia: 1, janelaFimDia: 20 }).inicio,
+    "2027-01-01");
+});
+
+test("previsão rateia noturno de sexta e 24h no fim da janela", () => {
+  const taxas = {
+    capitalUf: "CE",
+    taxaDiurnaSemanaCentavos: 1000, taxaDiurnaFdsCentavos: 1000,
+    taxaNoturnaSemanaCentavos: 1000, taxaNoturnaFdsCentavos: 1000,
+  };
+  // 2027-01-08 é sexta: noturno 19h-07h = 5h semana + 7h sábado.
+  const sexta = previsaoDaJanela(
+    [{ id: "1", data: "2027-01-08", turno: "noturno" }], [], taxas, "2027-01-10");
+  assert.equal(sexta.categorias.noturnaSemana.horas, 5);
+  assert.equal(sexta.categorias.noturnaFds.horas, 7);
+  // 24h no último dia da janela (20/01): a parte do dia 21 fica fora.
+  const fimJanela = previsaoDaJanela(
+    [{ id: "1", data: "2027-01-20", turno: "24h" }], [], taxas, "2027-01-10");
+  const horasJanela = Object.values(fimJanela.categorias).reduce((s, c) => s + c.horas, 0);
+  assert.equal(horasJanela, 17); // 07h de 20/01 até 00h de 21/01
+  const seguinte = previsaoDaJanela(
+    [{ id: "1", data: "2027-01-20", turno: "24h" }], [], taxas, "2027-01-25");
+  const horasSeguinte = Object.values(seguinte.categorias).reduce((s, c) => s + c.horas, 0);
+  assert.equal(horasSeguinte, 7);
+});
+
+test("24h soma 24h, horário igual ou inválido e taxa inválida não fecham total", () => {
+  const curto = { inicioDiurno: "07:00", fimDiurno: "13:00" };
+  const h = horasDoTurno("24h", curto);
+  assert.equal(h.diurnas + h.noturnas, 24);
+  assert.equal(horasDoTurno("diurno", { inicioDiurno: "07:00", fimDiurno: "07:00" }).invalido, true);
+  assert.equal(horasDoTurno("madrugada", {}).invalido, true);
+
+  const orig = [{ id: "1", data: "2027-01-04", turno: "diurno" }];
+  const taxaNegativa = previsaoDaJanela(orig, [], {
+    taxaDiurnaSemanaCentavos: -100, taxaDiurnaFdsCentavos: 1000,
+    taxaNoturnaSemanaCentavos: 1000, taxaNoturnaFdsCentavos: 1000,
+  }, "2027-01-10");
+  assert.equal(taxaNegativa.totalCentavos, null);
+  assert.equal(taxaNegativa.temTaxaInvalida, true);
+
+  const horarioRuim = previsaoDaJanela(orig, [],
+    { inicioDiurno: "25:00", taxaDiurnaSemanaCentavos: 1000 }, "2027-01-10");
+  assert.equal(horarioRuim.totalCentavos, null);
+  assert.equal(horarioRuim.temHorarioInvalido, true);
+  assert.ok(horarioRuim.erros.length > 0);
 });

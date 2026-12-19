@@ -16,7 +16,7 @@
 //   Extra de qualquer origem não conta.
 // - Descanso alerta e simula, nunca impede o lançamento.
 
-import { feriadoNaData, somarDias } from "./feriados.js";
+import { dataValida, feriadoNaData, somarDias } from "./feriados.js";
 
 export { somarDias };
 
@@ -68,34 +68,94 @@ export function diasEntre(inicio, fim) {
   return out;
 }
 
-// Agenda efetiva: Map data -> { tipo, turno, movimentacaoId? }
+
+// Agenda efetiva: Map data -> { tipo, turno, movimentacaoId?, original?,
+// conflitos: [{ data, codigo, texto, movimentacaoId? }] }
 // tipo: "original" | "extra" | "troca" | "cedido".
-// A original continua existindo por baixo; o dia cedido só muda de tipo.
+// A original (rosa) nunca some: extra ou troca sobre dia original não
+// troca o tipo, vira conflito registrado no dia e em agenda.conflitos.
+// Precedência determinística, sem depender da ordem da lista:
+// original > dia cedido (só com original) > extra/troca em dia livre.
+// Entre movimentações disputando o mesmo dia, vale a de menor id e as
+// demais viram conflito. Cessão sem original não cria dia fantasma.
 export function agendaEfetiva(originais, movimentacoes) {
   const agenda = new Map();
+  const conflitos = [];
+  const registrar = (data, codigo, texto, movimentacaoId) => {
+    const conflito = { data, codigo, texto, ...(movimentacaoId ? { movimentacaoId } : {}) };
+    conflitos.push(conflito);
+    const atual = agenda.get(data);
+    if (atual) atual.conflitos.push(conflito);
+    return conflito;
+  };
   for (const p of originais || []) {
-    agenda.set(p.data, { tipo: "original", turno: p.turno || "diurno" });
+    if (!p || !dataValida(p.data)) continue;
+    if (agenda.has(p.data)) {
+      registrar(p.data, "original-duplicado",
+        `Há mais de um plantão original em ${p.data}; vale o primeiro (${agenda.get(p.data).turno}) e o duplicado (${p.turno || "diurno"}) precisa ser corrigido.`);
+      continue;
+    }
+    agenda.set(p.data, {
+      tipo: "original",
+      turno: p.turno || "diurno",
+      original: { id: p.id ?? null, turno: p.turno || "diurno" },
+      conflitos: [],
+    });
   }
-  for (const m of movimentacoes || []) {
-    if (m.desfeita) continue;
-    for (const d of m.dias || []) {
-      if (d.papel === "cedido") {
-        const atual = agenda.get(d.data);
-        agenda.set(d.data, {
-          tipo: "cedido",
-          turno: atual ? atual.turno : d.turno || "diurno",
-          movimentacaoId: m.id,
-        });
+  const ativas = (movimentacoes || [])
+    .filter((m) => m && !m.desfeita && Array.isArray(m.dias))
+    .slice()
+    .sort((x, y) => String(x.id ?? "").localeCompare(String(y.id ?? "")));
+  // 1) Dias cedidos: só valem sobre original ainda não cedido.
+  for (const m of ativas) {
+    for (const d of m.dias) {
+      if (!d || d.papel !== "cedido" || !dataValida(d.data)) continue;
+      const atual = agenda.get(d.data);
+      if (!atual || !atual.original) {
+        registrar(d.data, "cessao-sem-original",
+          `Dia cedido em ${d.data} sem plantão original nesse dia; nada foi cedido.`, m.id);
+      } else if (atual.tipo === "cedido") {
+        registrar(d.data, "cessao-duplicada",
+          `O dia ${d.data} já estava cedido por outra movimentação; a segunda cessão não vale.`, m.id);
+      } else {
+        atual.tipo = "cedido";
+        atual.movimentacaoId = m.id;
+      }
+    }
+  }
+  // 2) Extra e dia recebido: só ocupam dia livre (sem original).
+  for (const m of ativas) {
+    for (const d of m.dias) {
+      if (!d || (d.papel !== "extra" && d.papel !== "recebido") || !dataValida(d.data)) continue;
+      const atual = agenda.get(d.data);
+      const rotulo = d.papel === "extra" ? "Extra" : "Dia recebido em troca";
+      if (atual && atual.original && atual.tipo === "original") {
+        registrar(d.data, "trabalho-sobre-original",
+          `${rotulo} em ${d.data} cai sobre plantão original; a original continua valendo e o lançamento precisa ser corrigido.`, m.id);
+      } else if (atual && atual.tipo === "cedido") {
+        registrar(d.data, "trabalho-sobre-cedido",
+          `${rotulo} em ${d.data} cai sobre dia cedido; o dia continua cedido e o lançamento precisa ser corrigido.`, m.id);
+      } else if (atual) {
+        registrar(d.data, "trabalho-duplicado",
+          `${rotulo} em ${d.data} disputa o dia com outra movimentação; vale a primeira e esta precisa ser corrigida.`, m.id);
       } else {
         agenda.set(d.data, {
           tipo: d.papel === "extra" ? "extra" : "troca",
           turno: d.turno || "diurno",
           movimentacaoId: m.id,
+          conflitos: [],
         });
       }
     }
   }
+  agenda.conflitos = conflitos;
   return agenda;
+}
+
+// Só os conflitos da agenda, para a tela avisar antes de gravar e para
+// mostrar o que já está incoerente nos dados guardados.
+export function detectarConflitosAgenda(originais, movimentacoes) {
+  return agendaEfetiva(originais, movimentacoes).conflitos;
 }
 
 // Dias de trabalho efetivo. Plantão 24h ocupa o dia de início e o seguinte.
@@ -109,67 +169,48 @@ export function diasDeTrabalho(agenda) {
   return trabalho;
 }
 
+// Mês em que a movimentação conta para o limite: o do dia cedido;
+// troca histórica só com o dia recebido conhecido conta pelo recebido.
+export function mesDeContagemMovimentacao(movimentacao) {
+  const dia =
+    (movimentacao?.dias || []).find((d) => d.papel === "cedido") ||
+    (movimentacao?.dias || []).find((d) => d.papel === "recebido");
+  return dia && dataValida(dia.data) ? dia.data.slice(0, 7) : null;
+}
+
 // Contador do limite: só trocas e dias cedidos pela pessoa, pelo mês do
-// dia movimentado. Troca histórica só com o dia recebido conhecido conta
-// pelo mês do dia recebido. Extra nunca conta.
+// dia cedido (ver mesDeContagemMovimentacao), mesmo quando o dia
+// recebido cai no mês seguinte. Extra nunca conta.
 export function movimentacoesQueContam(movimentacoes, mes) {
   let total = 0;
   for (const m of movimentacoes || []) {
-    if (m.desfeita || m.tipo === "extra") continue;
-    const dia =
-      (m.dias || []).find((d) => d.papel === "cedido") ||
-      (m.dias || []).find((d) => d.papel === "recebido");
-    if (dia && dia.data.startsWith(mes)) total += 1;
+    if (!m || m.desfeita || m.tipo === "extra") continue;
+    if (mesDeContagemMovimentacao(m) === mes) total += 1;
   }
   return total;
 }
 
+function inteiroNaFaixa(valor, padrao, min, max) {
+  const n = Number(valor);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : padrao;
+}
+
 // Avaliação de descanso sobre a janela [inicio, fim]. Só alerta.
+// Um padrão 2 trabalha / 1 folga repetido gera um alerta só: os alertas
+// genéricos das sequências de 2 dias dentro do padrão não duplicam.
 export function avaliarDescanso(trabalho, inicio, fim, ajustes) {
   const a = ajustesComPadrao(ajustes);
+  const maxDias = inteiroNaFaixa(a.maxDiasSeguidos, 3, 1, 31);
+  const folgaApos = inteiroNaFaixa(a.folgaAposMaximo, 2, 0, 31);
   const dias = diasEntre(inicio, fim);
   const seq = dias.map((d) => trabalho.has(d));
   const alertas = [];
-  let i = 0;
-  while (i < dias.length) {
-    if (!seq[i]) { i++; continue; }
-    let j = i;
-    while (j < dias.length && seq[j]) j++;
-    const tamanho = j - i;
-    let folga = 0;
-    while (j + folga < dias.length && !seq[j + folga]) folga++;
-    const folgaConhecida = j + folga < dias.length;
-    if (tamanho > a.maxDiasSeguidos) {
-      alertas.push({
-        nivel: "vermelho",
-        datas: dias.slice(i, j),
-        texto: `Você ficaria ${tamanho} dias seguidos de plantão. O máximo combinado é ${a.maxDiasSeguidos}.`,
-      });
-    } else if (tamanho === a.maxDiasSeguidos && folgaConhecida && folga < a.folgaAposMaximo) {
-      alertas.push({
-        nivel: "vermelho",
-        datas: dias.slice(i, j),
-        texto: `Depois de ${tamanho} dias seguidos, a folga seria de só ${folga} dia(s). O combinado é folgar ${a.folgaAposMaximo}.`,
-      });
-    } else if (a.evitarFolgaUnicaAposSequencia && tamanho >= 2 && folgaConhecida && folga === 1) {
-      alertas.push({
-        nivel: "amarelo",
-        datas: dias.slice(i, j),
-        texto: `Folga de só 1 dia depois de ${tamanho} dias seguidos de plantão.`,
-      });
-    } else if (tamanho >= 2 && tamanho < a.maxDiasSeguidos) {
-      alertas.push({
-        nivel: "amarelo",
-        datas: dias.slice(i, j),
-        texto: `${tamanho} dias seguidos de plantão.`,
-      });
-    }
-    i = j;
-  }
+  const padroes = [];
   if (a.evitarPadraoDoisUm) {
     for (let k = 0; k + 5 < dias.length; k++) {
       const p = seq.slice(k, k + 6);
       if (p[0] && p[1] && !p[2] && p[3] && p[4] && !p[5]) {
+        padroes.push([k, k + 5]);
         alertas.push({
           nivel: "amarelo",
           datas: dias.slice(k, k + 6),
@@ -179,38 +220,119 @@ export function avaliarDescanso(trabalho, inicio, fim, ajustes) {
       }
     }
   }
-  return alertas;
+  const dentroDePadrao = (i, j) => padroes.some(([x, y]) => i >= x && j - 1 <= y);
+  let i = 0;
+  while (i < dias.length) {
+    if (!seq[i]) { i++; continue; }
+    let j = i;
+    while (j < dias.length && seq[j]) j++;
+    const tamanho = j - i;
+    let folga = 0;
+    while (j + folga < dias.length && !seq[j + folga]) folga++;
+    const folgaConhecida = j + folga < dias.length;
+    if (tamanho > maxDias) {
+      alertas.push({
+        nivel: "vermelho",
+        datas: dias.slice(i, j),
+        texto: `Você ficaria ${tamanho} dias seguidos de plantão. O máximo combinado é ${maxDias}.`,
+      });
+    } else if (tamanho === maxDias && folgaConhecida && folga < folgaApos) {
+      alertas.push({
+        nivel: "vermelho",
+        datas: dias.slice(i, j),
+        texto: `Depois de ${tamanho} dias seguidos, a folga seria de só ${folga} dia(s). O combinado é folgar ${folgaApos}.`,
+      });
+    } else if (tamanho === 2 && dentroDePadrao(i, j)) {
+      // Já coberto pelo alerta do padrão 2/1; não duplicar.
+    } else if (a.evitarFolgaUnicaAposSequencia && tamanho >= 2 && folgaConhecida && folga === 1) {
+      alertas.push({
+        nivel: "amarelo",
+        datas: dias.slice(i, j),
+        texto: `Folga de só 1 dia depois de ${tamanho} dias seguidos de plantão.`,
+      });
+    } else if (tamanho >= 2 && tamanho < maxDias) {
+      alertas.push({
+        nivel: "amarelo",
+        datas: dias.slice(i, j),
+        texto: `${tamanho} dias seguidos de plantão.`,
+      });
+    }
+    i = j;
+  }
+  const vistos = new Set();
+  return alertas
+    .filter((al) => {
+      const chave = `${al.nivel}|${al.datas.join(",")}|${al.texto}`;
+      if (vistos.has(chave)) return false;
+      vistos.add(chave);
+      return true;
+    })
+    .sort((x, y) => x.datas[0].localeCompare(y.datas[0]));
 }
 
-// Simula uma movimentação candidata sem gravar: devolve os alertas de
-// descanso e de limite que ela geraria. Nunca impede; quem decide é a pessoa.
+// Simula uma movimentação candidata sem gravar. Nunca impede; quem
+// decide é a pessoa. Devolve:
+// - alertas: só o que a candidata causa (descanso novo, limite,
+//   conflito com dia ocupado e a regra do mês quando a troca cruza o mês);
+// - alertasPreexistentes: o que já existia sem ela, para a tela não
+//   culpar a candidata por alerta antigo;
+// - conflitos: conflitos de agenda que a candidata geraria.
 export function simular(originais, movimentacoes, candidata, ajustes) {
   const a = ajustesComPadrao(ajustes);
+  const agendaBase = agendaEfetiva(originais, movimentacoes);
+  const datas = (candidata?.dias || []).map((d) => d?.data).filter(dataValida).sort();
+  if (!datas.length) {
+    return {
+      agenda: agendaBase,
+      trabalho: diasDeTrabalho(agendaBase),
+      alertas: [{ nivel: "vermelho", datas: [], texto: "Movimentação sem dia válido." }],
+      alertasPreexistentes: [],
+      conflitos: [],
+      explicacaoLimite: null,
+    };
+  }
   const agenda = agendaEfetiva(originais, [...(movimentacoes || []), candidata]);
   const trabalho = diasDeTrabalho(agenda);
-  const datas = candidata.dias.map((d) => d.data).sort();
   const inicio = somarDias(datas[0], -10);
   const fim = somarDias(datas[datas.length - 1], 10);
-  const alertas = avaliarDescanso(trabalho, inicio, fim, a).filter((al) =>
-    al.datas.some((d) => d >= somarDias(datas[0], -3) && d <= somarDias(datas[datas.length - 1], 3)),
-  );
+  const perto = (al) => al.datas.some(
+    (d) => d >= somarDias(datas[0], -3) && d <= somarDias(datas[datas.length - 1], 3));
+  const chave = (al) => `${al.nivel}|${al.datas.join(",")}|${al.texto}`;
+  const preexistentes = avaliarDescanso(diasDeTrabalho(agendaBase), inicio, fim, a).filter(perto);
+  const chavesPre = new Set(preexistentes.map(chave));
+  const alertas = avaliarDescanso(trabalho, inicio, fim, a)
+    .filter(perto)
+    .filter((al) => !chavesPre.has(chave(al)));
+
+  const conflitos = agenda.conflitos.filter((c) => c.movimentacaoId === candidata.id);
+  for (const c of conflitos) {
+    alertas.push({ nivel: "vermelho", datas: [c.data], texto: c.texto, codigo: c.codigo });
+  }
+
+  let explicacaoLimite = null;
   if (candidata.tipo !== "extra") {
-    const dia =
-      candidata.dias.find((d) => d.papel === "cedido") ||
-      candidata.dias.find((d) => d.papel === "recebido");
-    if (dia) {
-      const mes = dia.data.slice(0, 7);
+    const mes = mesDeContagemMovimentacao(candidata);
+    const cedido = candidata.dias.find((d) => d.papel === "cedido");
+    const recebido = candidata.dias.find((d) => d.papel === "recebido");
+    if (mes) {
+      explicacaoLimite = cedido
+        ? `Para o limite, esta movimentação conta em ${mes} (mês do dia cedido), mesmo se o dia recebido cair em outro mês.`
+        : `Para o limite, esta movimentação conta em ${mes} (mês do dia recebido, porque o dia cedido não foi registrado).`;
+      if (cedido && recebido && cedido.data.slice(0, 7) !== recebido.data.slice(0, 7)) {
+        alertas.push({ nivel: "amarelo", datas: [cedido.data, recebido.data], texto: explicacaoLimite });
+      }
+      const limite = inteiroNaFaixa(a.limiteMovimentacoesMes, 3, 0, 31);
       const total = movimentacoesQueContam([...(movimentacoes || []), candidata], mes);
-      if (total > a.limiteMovimentacoesMes) {
+      if (total > limite) {
         alertas.push({
           nivel: "vermelho",
-          datas: [dia.data],
-          texto: `Isso passaria do limite: ${total} movimentações em ${mes} (máximo ${a.limiteMovimentacoesMes}). Extra não conta; troca e dia cedido contam.`,
+          datas: [cedido?.data || recebido?.data],
+          texto: `Isso passaria do limite: ${total} movimentações em ${mes} (máximo ${limite}). Extra não conta; troca e dia cedido contam. ${explicacaoLimite}`,
         });
       }
     }
   }
-  return { agenda, trabalho, alertas };
+  return { agenda, trabalho, alertas, alertasPreexistentes: preexistentes, conflitos, explicacaoLimite };
 }
 
 // Categoria de valor do dia: "semana" | "fds" | "feriado".
@@ -219,6 +341,7 @@ export function simular(originais, movimentacoes, candidata, ajustes) {
 // quando já é fim de semana.
 export function categoriaDoDia(data, ajustes) {
   const a = ajustesComPadrao(ajustes);
+  if (!dataValida(data)) return "semana";
   const dow = new Date(data + "T12:00:00Z").getUTCDay();
   const fds = dow === 0 || dow === 6;
   if (fds) return "fds";
@@ -232,59 +355,113 @@ export function categoriaDoDia(data, ajustes) {
   return comoFds[feriado.camada] ? "feriado" : "semana";
 }
 
-function horasEntre(inicio, fim) {
-  const [hi, mi] = inicio.split(":").map(Number);
-  const [hf, mf] = fim.split(":").map(Number);
-  let minutos = hf * 60 + mf - (hi * 60 + mi);
-  if (minutos <= 0) minutos += 24 * 60;
-  return minutos / 60;
+// "HH:MM" válido vira minutos do dia; qualquer outra coisa vira null.
+export function minutosDoHorario(horario) {
+  if (typeof horario !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(horario)) return null;
+  const [h, m] = horario.split(":").map(Number);
+  return h * 60 + m;
+}
+
+// Duração em minutos de um período que pode cruzar a meia-noite.
+// Início igual ao fim é configuração inválida (null), não 24h.
+function duracaoPeriodoMinutos(inicio, fim) {
+  const i = minutosDoHorario(inicio);
+  const f = minutosDoHorario(fim);
+  if (i === null || f === null || i === f) return null;
+  return f > i ? f - i : f + 24 * 60 - i;
 }
 
 // Horas diurnas e noturnas de um turno, pelos horários configurados.
+// O 24h soma 24h: a parte diurna é a duração do período diurno e o
+// restante é noturno. Horário ou turno inválido devolve
+// { diurnas: null, noturnas: null, invalido: true, erros } em vez de
+// número silenciosamente errado.
 export function horasDoTurno(turno, ajustes) {
   const a = ajustesComPadrao(ajustes);
-  const diurnas = horasEntre(a.inicioDiurno, a.fimDiurno);
-  const noturnas = horasEntre(a.inicioNoturno, a.fimNoturno);
-  if (turno === "noturno") return { diurnas: 0, noturnas };
-  if (turno === "24h") return { diurnas, noturnas };
-  return { diurnas, noturnas: 0 };
+  const diurnoMin = duracaoPeriodoMinutos(a.inicioDiurno, a.fimDiurno);
+  const noturnoMin = duracaoPeriodoMinutos(a.inicioNoturno, a.fimNoturno);
+  const erros = [];
+  if (diurnoMin === null) erros.push("Horário diurno inválido nos Ajustes (início e fim precisam ser horas válidas e diferentes).");
+  if (noturnoMin === null) erros.push("Horário noturno inválido nos Ajustes (início e fim precisam ser horas válidas e diferentes).");
+  if (!["diurno", "noturno", "24h"].includes(turno)) erros.push(`Turno inválido: ${String(turno)}.`);
+  if (erros.length) return { diurnas: null, noturnas: null, invalido: true, erros };
+  if (turno === "noturno") return { diurnas: 0, noturnas: noturnoMin / 60, invalido: false, erros: [] };
+  if (turno === "24h") {
+    return { diurnas: diurnoMin / 60, noturnas: (24 * 60 - diurnoMin) / 60, invalido: false, erros: [] };
+  }
+  return { diurnas: diurnoMin / 60, noturnas: 0, invalido: false, erros: [] };
+}
+
+// Intervalo real do turno em minutos absolutos (UTC só como régua de
+// calendário, sem fuso): diurno/noturno duram o período configurado,
+// cruzando a meia-noite quando o fim é menor que o início; 24h dura
+// 24h a partir do início diurno. null quando horário/turno é inválido.
+export function intervaloDoTurno(data, turno, ajustes) {
+  const a = ajustesComPadrao(ajustes);
+  if (!dataValida(data) || horasDoTurno(turno, a).invalido) return null;
+  const base = Date.parse(data + "T00:00:00Z") / 60000;
+  if (turno === "noturno") {
+    const inicio = base + minutosDoHorario(a.inicioNoturno);
+    return { inicioMin: inicio, fimMin: inicio + duracaoPeriodoMinutos(a.inicioNoturno, a.fimNoturno) };
+  }
+  const inicio = base + minutosDoHorario(a.inicioDiurno);
+  const duracao = turno === "24h" ? 24 * 60 : duracaoPeriodoMinutos(a.inicioDiurno, a.fimDiurno);
+  return { inicioMin: inicio, fimMin: inicio + duracao };
 }
 
 // Janela da folha que contém uma data de referência.
-// Padrão 21 a 20: de 21/12 a 20/01, por exemplo. Se inicio <= fim,
-// a janela é dentro do mesmo mês (ex.: 1 a 30).
+// Decisão: quem manda é o dia de início. A janela vai do início deste
+// ciclo até a véspera do início do ciclo seguinte, então toda data cai
+// em exatamente uma janela (inclusive fevereiro e dias 29 a 31, com o
+// início aparado ao último dia do mês curto) e anterior/seguinte
+// (véspera do início / dia depois do fim) sempre avançam. O dia de fim
+// configurado é o fim nominal: quando ele não fecha a conta (ex.:
+// início 25 e fim 20, que deixaria 21 a 24 fora de qualquer janela),
+// o fim efetivo se ajusta e fimAjustado vem true para a tela explicar.
 export function janelaDaFolha(dataRef, ajustes) {
   const a = ajustesComPadrao(ajustes);
-  const ini = Math.min(31, Math.max(1, a.janelaInicioDia || 21));
-  const fim = Math.min(31, Math.max(1, a.janelaFimDia || 20));
-  const [ano, mes, dia] = dataRef.split("-").map(Number);
-  const fmt = (y, m, d) => {
-    const ultimo = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    return `${y}-${String(m).padStart(2, "0")}-${String(Math.min(d, ultimo)).padStart(2, "0")}`;
+  if (!dataValida(dataRef)) throw new Error("Data de referência inválida para a janela da folha.");
+  const ini = inteiroNaFaixa(a.janelaInicioDia, 21, 1, 31);
+  const fimConfigurado = inteiroNaFaixa(a.janelaFimDia, 20, 1, 31);
+  const [ano, mes] = dataRef.split("-").map(Number);
+  const ultimoDia = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const fmt = (y, m, d) =>
+    `${y}-${String(m).padStart(2, "0")}-${String(Math.min(d, ultimoDia(y, m))).padStart(2, "0")}`;
+  const inicioDoCiclo = (y, m) => fmt(y, m, ini);
+  let y = ano, m = mes;
+  if (dataRef < inicioDoCiclo(y, m)) {
+    m = m === 1 ? 12 : m - 1;
+    y = m === 12 ? y - 1 : y;
+  }
+  const inicio = inicioDoCiclo(y, m);
+  const mSeg = m === 12 ? 1 : m + 1;
+  const ySeg = m === 12 ? y + 1 : y;
+  const fim = somarDias(inicioDoCiclo(ySeg, mSeg), -1);
+  const fimNominal = ini <= fimConfigurado ? fmt(y, m, fimConfigurado) : fmt(ySeg, mSeg, fimConfigurado);
+  return {
+    inicio,
+    fim,
+    inicioDiaConfigurado: ini,
+    fimDiaConfigurado: fimConfigurado,
+    fimAjustado: fim !== fimNominal,
   };
-  if (ini <= fim) {
-    if (dia >= ini && dia <= fim) return { inicio: fmt(ano, mes, ini), fim: fmt(ano, mes, fim) };
-    if (dia < ini) {
-      const m = mes === 1 ? 12 : mes - 1;
-      const y = mes === 1 ? ano - 1 : ano;
-      return { inicio: fmt(y, m, ini), fim: fmt(y, m, fim) };
-    }
-    const m = mes === 12 ? 1 : mes + 1;
-    const y = mes === 12 ? ano + 1 : ano;
-    return { inicio: fmt(y, m, ini), fim: fmt(y, m, fim) };
-  }
-  if (dia >= ini) {
-    const m = mes === 12 ? 1 : mes + 1;
-    const y = mes === 12 ? ano + 1 : ano;
-    return { inicio: fmt(ano, mes, ini), fim: fmt(y, m, fim) };
-  }
-  const m = mes === 1 ? 12 : mes - 1;
-  const y = mes === 1 ? ano - 1 : ano;
-  return { inicio: fmt(y, m, ini), fim: fmt(ano, mes, fim) };
 }
 
-// Previsão bruta da janela: horas e valor por categoria.
-// Sem taxa preenchida, valor vem null (a tela mostra só as horas).
+function dentroDoPeriodoDiurno(minutoDoDia, a) {
+  const i = minutosDoHorario(a.inicioDiurno);
+  const f = minutosDoHorario(a.fimDiurno);
+  return i < f ? minutoDoDia >= i && minutoDoDia < f : minutoDoDia >= i || minutoDoDia < f;
+}
+
+// Previsão bruta da janela: horas e valor por categoria, com rateio
+// pela data e hora reais de cada trecho do plantão. Noturno de sexta
+// para sábado paga a parte de sábado como fim de semana; o trecho de
+// um 24h que cai depois do fim da janela fica para a janela seguinte
+// (e o trecho de plantão da véspera que entra na janela conta aqui).
+// Taxa ausente, inválida (negativa, não numérica) ou horário inválido
+// nunca viram total silencioso: totalCentavos vem null e as bandeiras
+// temTaxaFaltando / temTaxaInvalida / temHorarioInvalido e erros dizem
+// o motivo. Sem taxa preenchida, a tela mostra só as horas.
 export function previsaoDaJanela(originais, movimentacoes, ajustes, dataRef) {
   const a = ajustesComPadrao(ajustes);
   const janela = janelaDaFolha(dataRef, a);
@@ -295,30 +472,84 @@ export function previsaoDaJanela(originais, movimentacoes, ajustes, dataRef) {
     noturnaSemana: { horas: 0, taxaCentavos: a.taxaNoturnaSemanaCentavos },
     noturnaFds: { horas: 0, taxaCentavos: a.taxaNoturnaFdsCentavos },
   };
+  const janelaInicioMin = Date.parse(janela.inicio + "T00:00:00Z") / 60000;
+  const janelaFimMin = Date.parse(somarDias(janela.fim, 1) + "T00:00:00Z") / 60000;
+  const erros = [];
   let plantoes = 0;
   for (const [data, p] of agenda) {
-    if (p.tipo === "cedido" || data < janela.inicio || data > janela.fim) continue;
+    if (p.tipo === "cedido") continue;
+    const intervalo = intervaloDoTurno(data, p.turno, a);
+    if (!intervalo) {
+      if (data >= somarDias(janela.inicio, -1) && data <= janela.fim) {
+        erros.push(...horasDoTurno(p.turno, a).erros);
+      }
+      continue;
+    }
+    let cur = Math.max(intervalo.inicioMin, janelaInicioMin);
+    const limite = Math.min(intervalo.fimMin, janelaFimMin);
+    if (cur >= limite) continue;
     plantoes += 1;
-    const cat = categoriaDoDia(data, a);
-    const fds = cat === "fds" || cat === "feriado";
-    const h = horasDoTurno(p.turno, a);
-    categorias[fds ? "diurnaFds" : "diurnaSemana"].horas += h.diurnas;
-    categorias[fds ? "noturnaFds" : "noturnaSemana"].horas += h.noturnas;
+    while (cur < limite) {
+      const minutoDoDia = ((cur % 1440) + 1440) % 1440;
+      const dataTrecho = new Date(cur * 60000).toISOString().slice(0, 10);
+      // Próxima fronteira: meia-noite ou virada do período diurno.
+      let proxima = cur - minutoDoDia + 1440;
+      for (const fronteira of [minutosDoHorario(a.inicioDiurno), minutosDoHorario(a.fimDiurno)]) {
+        let candidata = cur - minutoDoDia + fronteira;
+        if (candidata <= cur) candidata += 1440;
+        if (candidata < proxima) proxima = candidata;
+      }
+      const fimTrecho = Math.min(proxima, limite);
+      const cat = categoriaDoDia(dataTrecho, a);
+      const fds = cat === "fds" || cat === "feriado";
+      const diurna = dentroDoPeriodoDiurno(minutoDoDia, a);
+      const chave = diurna
+        ? (fds ? "diurnaFds" : "diurnaSemana")
+        : (fds ? "noturnaFds" : "noturnaSemana");
+      categorias[chave].horas += (fimTrecho - cur) / 60;
+      cur = fimTrecho;
+    }
   }
   let totalCentavos = 0;
   let temTaxaFaltando = false;
+  let temTaxaInvalida = false;
   for (const c of Object.values(categorias)) {
-    if (c.horas > 0 && (c.taxaCentavos === null || c.taxaCentavos === undefined)) {
+    c.horas = Math.round(c.horas * 10000) / 10000;
+    const taxa = c.taxaCentavos;
+    if (taxa === null || taxa === undefined) {
       c.valorCentavos = null;
-      temTaxaFaltando = true;
+      if (c.horas > 0) temTaxaFaltando = true;
+    } else if (typeof taxa !== "number" || !Number.isFinite(taxa) || taxa < 0) {
+      c.taxaCentavos = null;
+      c.taxaInvalida = true;
+      c.valorCentavos = null;
+      if (c.horas > 0) {
+        temTaxaInvalida = true;
+        temTaxaFaltando = true;
+      }
     } else {
-      c.valorCentavos = Math.round(c.horas * (c.taxaCentavos || 0));
+      c.valorCentavos = Math.round(c.horas * taxa);
       totalCentavos += c.valorCentavos;
     }
   }
-  return { janela, plantoes, categorias, totalCentavos, temTaxaFaltando };
+  const temHorarioInvalido = erros.length > 0;
+  if (temTaxaInvalida) erros.push("Há taxa inválida nos Ajustes (negativa ou não numérica); corrija para fechar a previsão.");
+  if (temHorarioInvalido) erros.push("Há horário ou turno inválido; a previsão não fecha até corrigir nos Ajustes.");
+  const incompleto = temTaxaFaltando || temTaxaInvalida || temHorarioInvalido;
+  return {
+    janela,
+    plantoes,
+    categorias,
+    totalCentavos: incompleto ? null : totalCentavos,
+    temTaxaFaltando,
+    temTaxaInvalida,
+    temHorarioInvalido,
+    erros: [...new Set(erros)],
+    conflitos: agenda.conflitos,
+  };
 }
 
 export function formatarReais(centavos) {
+  if (typeof centavos !== "number" || !Number.isFinite(centavos)) return "—";
   return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }

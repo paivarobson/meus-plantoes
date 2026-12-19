@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CAPITAIS, feriadosBaseDoAno, feriadoNaData, feriadosDoAno, pascoa } from "../feriados.js";
+import { CAPITAIS, feriadosBaseDoAno, feriadoNaData, feriadosDoAno, pascoa, validarFeriadoPersonalizado } from "../feriados.js";
 
 test("27 capitais, cada uma com estadual ou municipal conhecido", () => {
   assert.equal(CAPITAIS.length, 27);
@@ -62,4 +62,39 @@ test("lista do ano marca ocultos para restaurar", () => {
   const saoJose = lista.find((x) => x.chave === "municipal:03-19");
   assert.equal(saoJose.oculto, true);
   assert.ok(lista.every((x) => x.data.startsWith("2026-")));
+});
+
+test("personalizado: data impossível, duplicado e camada inválida", () => {
+  assert.equal(validarFeriadoPersonalizado({ mesDia: "99-99", nome: "X" }).ok, false);
+  assert.equal(validarFeriadoPersonalizado({ mesDia: "02-31", nome: "X" }).ok, false);
+  assert.equal(validarFeriadoPersonalizado({ mesDia: "02-29", nome: "Bissexto" }).ok, true);
+  assert.equal(validarFeriadoPersonalizado({ mesDia: "05-10", nome: "X", camada: "bairro" }).ok, false);
+  assert.equal(validarFeriadoPersonalizado({ mesDia: "05-10", nome: "  " }).ok, false);
+  const existentes = [{ mesDia: "05-10", nome: "Um", camada: "municipal" }];
+  assert.equal(validarFeriadoPersonalizado(
+    { mesDia: "05-10", nome: "Outro", camada: "municipal" }, existentes).ok, false);
+  assert.equal(validarFeriadoPersonalizado(
+    { mesDia: "05-10", nome: "Outro", camada: "estadual" }, existentes).ok, true);
+});
+
+test("personalizado inválido aparece marcado e 29/02 só em ano bissexto", () => {
+  const ajustes = {
+    capitalUf: "CE",
+    feriadosPersonalizados: [
+      { mesDia: "02-29", nome: "Dia bissexto", camada: "municipal" },
+      { mesDia: "02-31", nome: "Impossível", camada: "municipal" },
+      { mesDia: "05-10", nome: "Camada ruim", camada: "bairro" },
+      { mesDia: "06-01", nome: "Um", camada: "municipal" },
+      { mesDia: "06-01", nome: "Duplicado", camada: "municipal" },
+    ],
+  };
+  const comum = feriadosDoAno(2027, ajustes);
+  assert.equal(comum.some((f) => f.nome === "Dia bissexto"), false);
+  assert.equal(comum.find((f) => f.nome === "Impossível").invalido, true);
+  assert.equal(comum.find((f) => f.nome === "Camada ruim").invalido, true);
+  assert.equal(comum.find((f) => f.nome === "Duplicado").invalido, true);
+  const bissexto = feriadosDoAno(2028, ajustes);
+  assert.ok(bissexto.some((f) => f.data === "2028-02-29" && f.nome === "Dia bissexto"));
+  assert.equal(feriadoNaData("2028-02-29", ajustes).nome, "Dia bissexto");
+  assert.equal(feriadoNaData("2027-05-10", ajustes), null);
 });

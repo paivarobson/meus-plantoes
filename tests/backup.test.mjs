@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gerarBackup, lerBackup } from "../backup.js";
+import { gerarBackup, lerBackup, nomeArquivoBackup } from "../backup.js";
+import { registrarEventoAuditoria } from "../extras.js";
 
 test("backup público: exportar e importar de volta sem perder nada", () => {
   const dados = {
@@ -12,7 +13,7 @@ test("backup público: exportar e importar de volta sem perder nada", () => {
   };
   const arquivo = gerarBackup(dados, "1.0.teste", "2027-01-01T00:00:00.000Z");
   assert.equal(arquivo.formato, 1);
-  assert.deepEqual(arquivo.contagens, { originais: 1, movimentacoes: 1 });
+  assert.deepEqual(arquivo.contagens, { originais: 1, movimentacoes: 1, auditoria: 0 });
   const { dados: lidos, previa } = lerBackup(arquivo);
   assert.deepEqual(lidos.originais, dados.originais);
   assert.deepEqual(lidos.movimentacoes, dados.movimentacoes);
@@ -90,7 +91,106 @@ test("arquivo desconhecido ou quebrado é recusado com explicação", () => {
   assert.throws(() => lerBackup({ qualquer: "coisa" }), /não é um backup/);
   assert.throws(() => lerBackup(null), /inválido/);
   assert.throws(() => lerBackup({
-    formato: 1,
-    dados: { originais: [{ data: "04/01/2027" }], movimentacoes: [] },
+    app: "meus-plantoes", formato: 1,
+    contagens: { originais: 1, movimentacoes: 0 },
+    dados: { originais: [{ id: "o1", data: "04/01/2027", turno: "diurno" }], movimentacoes: [] },
   }), /data inválida/);
+});
+
+function arquivoPublico(dados, extra = {}) {
+  return {
+    app: "meus-plantoes", formato: 1, versaoApp: "teste",
+    contagens: {
+      originais: dados.originais?.length ?? 0,
+      movimentacoes: dados.movimentacoes?.length ?? 0,
+      auditoria: dados.auditoria?.length ?? 0,
+    },
+    dados, ...extra,
+  };
+}
+
+test("backup incoerente é recusado antes da prévia, em português", () => {
+  const base = () => ({
+    originais: [{ id: "o1", data: "2027-01-04", turno: "diurno" }],
+    movimentacoes: [], ajustes: {}, auditoria: [], primeiroUsoFeito: true,
+  });
+  const casos = [
+    [{ ...base(), originais: [{ id: "o1", data: "2027-02-30", turno: "diurno" }] }, /data inválida/],
+    [{ ...base(), originais: [{ id: "o1", data: "2027-13-01", turno: "diurno" }] }, /data inválida/],
+    [{ ...base(), originais: [{ id: "o1", data: "2027-01-04", turno: "madrugada" }] }, /turno inválido/],
+    [{ ...base(), originais: [
+      { id: "o1", data: "2027-01-04", turno: "diurno" },
+      { id: "o2", data: "2027-01-04", turno: "noturno" }] }, /mesmo dia/],
+    [{ ...base(), movimentacoes: [{ id: "m1", tipo: "extra", origem: "vaga_aberta",
+      dias: [{ data: "2027-01-05", papel: "cedido", turno: "diurno" }] }] }, /incoerentes/],
+    [{ ...base(), movimentacoes: [{ id: "m1", tipo: "cessao", origem: null, dias: [] }] },
+      /sem dia/],
+    [{ ...base(), ajustes: { taxaDiurnaSemanaCentavos: -1 } }, /Taxa inválida/],
+    [{ ...base(), ajustes: { janelaInicioDia: 99 } }, /fora da faixa/],
+    [{ ...base(), ajustes: { feriadosPersonalizados: [
+      { mesDia: "02-31", nome: "X", camada: "municipal" }] } }, /Feriado personalizado inválido/],
+    [{ ...base(), auditoria: "texto" }, /Auditoria inválida/],
+    [{ ...base(), originais: null }, /sem as listas/],
+    [{ ...base(), originais: [null] }, /Plantão original inválido/],
+  ];
+  for (const [dados, padrao] of casos) {
+    assert.throws(() => lerBackup(arquivoPublico(dados)), padrao);
+  }
+});
+
+test("identidade, contagens, versão e âncora são conferidas", () => {
+  const dados = { originais: [], movimentacoes: [], ajustes: {}, auditoria: [] };
+  assert.throws(() => lerBackup(arquivoPublico(dados, { app: "outro-app" })),
+    /não é um backup do Meus Plantões/);
+  assert.throws(() => lerBackup(arquivoPublico(dados, { formato: 2 })),
+    /versão mais nova.*formato 2/);
+  const contagemFalsa = arquivoPublico(dados);
+  contagemFalsa.contagens.originais = 99;
+  assert.throws(() => lerBackup(contagemFalsa), /Contagem do arquivo não bate/);
+
+  let auditoria = registrarEventoAuditoria([],
+    { id: "a", em: "2027-01-01T00:00:00Z", acao: "original", detalhe: "x" });
+  auditoria = registrarEventoAuditoria(auditoria,
+    { id: "b", em: "2027-01-01T01:00:00Z", acao: "movimentacao", detalhe: "y" });
+  const arquivo = gerarBackup({ ...dados, auditoria }, "teste", "2027-01-01T00:00:00Z");
+  assert.equal(lerBackup(arquivo).previa.auditoria, 2);
+  const truncado = JSON.parse(JSON.stringify(arquivo));
+  truncado.dados.auditoria = truncado.dados.auditoria.slice(0, 1);
+  truncado.contagens.auditoria = 1;
+  assert.throws(() => lerBackup(truncado), /âncora/);
+});
+
+test("migração preserva auditoria e nome; backup é cópia independente", () => {
+  const privado = JSON.parse(JSON.stringify(backupPrivadoFicticio));
+  privado.data.settings.name = "Pessoa Fictícia";
+  privado.data.auditEvents = [
+    { id: 1, at: "2026-12-16T10:00:00-03:00", action: "original", detail: "criou" },
+    { id: 2, at: "2026-12-16T11:00:00-03:00", action: "movimentacao", detail: "extra" },
+  ];
+  privado.counts.auditEvents = 2;
+  const { dados, previa } = lerBackup(privado);
+  assert.equal(previa.auditoria, 2);
+  assert.equal(previa.nome, "Pessoa Fictícia");
+  assert.equal(dados.ajustes.nome, "Pessoa Fictícia");
+  assert.equal(dados.auditoria[1].acao, "movimentacao");
+  assert.equal(previa.auditoriaVazia, false);
+
+  const vivos = {
+    originais: [{ id: "o1", data: "2027-01-04", turno: "diurno" }],
+    movimentacoes: [], ajustes: { nome: "A" }, auditoria: [],
+  };
+  const arquivo = gerarBackup(vivos, "teste", "2027-01-01T00:00:00Z");
+  arquivo.dados.originais[0].data = "2027-01-05";
+  arquivo.dados.ajustes.nome = "B";
+  assert.equal(vivos.originais[0].data, "2027-01-04");
+  assert.equal(vivos.ajustes.nome, "A");
+});
+
+test("nome do arquivo não colide dentro do mesmo minuto", () => {
+  const a = nomeArquivoBackup(new Date(2027, 0, 1, 10, 30, 5, 1));
+  const b = nomeArquivoBackup(new Date(2027, 0, 1, 10, 30, 5, 2));
+  const c = nomeArquivoBackup(new Date(2027, 0, 1, 10, 30, 6, 1));
+  assert.notEqual(a, b);
+  assert.notEqual(a, c);
+  assert.match(a, /^meus-plantoes-backup-20270101-103005-001\.json$/);
 });

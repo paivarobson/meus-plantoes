@@ -5,19 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Meus Plantões</title>
   <meta name="description" content="Sua escala de plantões, trocas e extras, sem perder a escala original.">
-  <meta name="theme-color" content="#177e7a">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#0c6b63">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1416">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAAFS0lEQVR4nO3dMU8UQRiH8bmLjYWhA1srYkJhZ0hs9Rv4ZTSBQAJfxm+grYmhsyAxVLZgZywstTpyHLd7M7vzzr7vf59fZRRmb28eJsOet7dIjR2cfPjX+piYzt355aLl8cwPRsDYZBm5ycBEjBwWYVcdkJAxVK24qwxCyKhlbNjLsQ+AmFHT2J4G/zQQMqwNWa0HrdDEjBaGdFYcNDGjpdLeioImZkyhpLvsoIkZU8rtLytoYoYHOR3uDJqY4cmuHnuDJmZ41NdlZ9DEDM+6+hz9SiHgydagWZ0RwbZOHwVNzIhks1e2HJDyIGhWZ0S03i0rNKTcB83qjMhW/bJCQwpBQ8oiJbYb0MEKDSkEDSkEDSlL9s9QwgoNKU+mfgDWbs8utv7989OPjR9JW3M9b+kVumtSd/1bdHM975SEg86ZOMXJnet5r0gGXTJhSpM71/NeJxf0kIlSmNy5nvcmuaAxbwQNKQQNKQQNKXJBD3nhQOHFhrme9ya5oFMqmyilSZ3rea+TDDqlvAlTnNS5nvfKwvv/tvv59v2o73/65tXWv//79fuocb2zOu8XXz6N+n5rboMeGzJseQ3b5ZaDmP3zOkfugvb6ROExj3PlKmiPTxD6eZszN0F7e2KQz9PcuQkaqMFF0J5+wjGMlzl0ETRQC0FDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDCkFDiotPweq6yw+CcXDzGVZoSCFoSCFoSCFoSCFoSCFoSCFoSCFoSCFoSHHxSuEYtT8rpfRVy88//lQ9/ruXz4q+/vrXVdXjp5TS0f7r6mO2EnqFtvjgn5Ixa8dcOqZFzJbjthA2aMtPscoZ2yLmkrGto4sadcigW3wkW98xLGPOOUar2CJGHTJooAtBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQwpBQ0rIoFvcfrfvGKVvZB2i7xit3sQa8c2yIYNOyTbqnLEto84Z2zq2iDGnFDjolGyiLhnTIuqSMa2iixpzSgL35Zj67v8tth99IsdnIfQKDWwiaEghaEghaEghaEgJf5Wj9u2qSq8a3Hz7XfX4h8d7RV9vcVu0qa8cjRF2hb7+dWVy77XcMW++/a4ec+m4Vvf4a3HvQCthg7YU4SaF1tFFjTpk0C2C6zuGxcpccoxWsUWMOmTQQBeChhSChhSChhSChhSChhSChhSChhSChhSChhSChhSChhSChhSChhSChhSChpSQQbe4W1DfMUrf9zdE3zFavecv4nsLQwZtLcLttaxjixhzSoGDPtp/bRJe7piHx3smK3XJuFbRRY05JYHbGEy9mrbYfvSJHJ+FsCs0sA1BQwpBQwpBQwpBQwpBQwpBQwpBQwpBQ4qLoJ+ffpz6IWAkL3PoImigFjdBe/kJRzlPc+cm6JR8PTHI423OXAWdkr8nCN08zpW7oFPy+UThIa9ztDg4+fBv6gfR5/bsYuqHgDVeQ15xHzRQwuWWAxiKoCGFoCFleXd+uZj6QQC1sEJDCkFDCkFDCkFDxt355WK5+sPUDwaogRUaUu6DZpVGZKt+WaEhhaAh5UHQbDsQ0Xq3rNAIbXMRfhQ0qzQi27pCEzUi2NYpWw6E1LXodgbNKo2IeldoooZHfV3u3HIQNTzZ1WPWHpqo4UFOh9m/FBI1ppTbX9FVDqLGFEq6K75sR9RoqbS3wXFyxyVYGrpwjl5tCRu1jdkFVNk+EDVqqLGdrbofJmwMVet3M5Nf8AgbOSwuMJhfsSBurLO+SvYfvYuAnXmeWBoAAAAASUVORK5CYII=">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topo"><span class="marca" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span>Meus Plantões</header>
+  <header class="topo"><span class="marca" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><h1>Meus Plantões</h1></header>
 
-  <main id="app" class="coluna" aria-live="polite">
+  <!-- Sem aria-live aqui: a tela inteira redesenha e o leitor de tela
+       não deve reler tudo. Avisos curtos vão na região viva #aviso. -->
+  <main id="app" class="coluna">
     <p class="carregando">Carregando…</p>
+    <noscript><p class="carregando">O Meus Plantões precisa de JavaScript ligado para abrir.</p></noscript>
   </main>
 
   <footer class="rodape">Feito por Robson Paiva · versão <span id="versao-app"></span> · <button class="link-botao rodape-feedback" id="btn-feedback" type="button">Feedback</button></footer>
@@ -25,12 +30,12 @@
   <button class="voltar-topo" id="btn-voltar-topo" type="button" aria-label="Voltar ao topo" title="Voltar ao topo" hidden>↑</button>
 
   <div id="folha" class="folha-fundo" hidden>
-    <div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
+    <div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo" tabindex="-1">
       <div id="folha-conteudo"></div>
     </div>
   </div>
 
-  <div id="aviso" class="aviso" role="status" hidden></div>
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
 
   <script type="module" src="app.js"></script>
 </body>
