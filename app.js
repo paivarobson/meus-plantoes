@@ -13,7 +13,7 @@ import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
 
-const VERSAO = "1.0.20261218.2114";
+const VERSAO = "1.0.20261218.2204";
 const appEl = document.getElementById("app");
 
 const estado = {
@@ -310,24 +310,18 @@ function telaConfigPendente() {
   appEl.innerHTML = `
     <section class="cartao">
       <h2>Configuração pendente</h2>
-      <p>Este endereço ainda não foi ligado ao servidor de contas.</p>
-      <p class="suave">Quem publica o aplicativo precisa preencher o arquivo
-      <strong>firebase-config.js</strong> com a configuração do projeto Firebase
-      (passos no README do repositório). Depois disso, esta tela vira a tela de entrar.</p>
-      <p class="suave">Nenhum dado é mostrado ou gravado enquanto isso.</p>
+      <p class="suave">Servidor de contas não ligado.</p>
     </section>`;
 }
 
 function telaEntrar() {
   const criar = estado.modoEntrar === "criar";
   appEl.innerHTML = `
-    <section class="cartao">
+    <section class="cartao entrada">
       <h2>${criar ? "Criar conta" : "Entrar"}</h2>
-      <p class="suave">Sua escala fica na sua conta e aparece em qualquer aparelho.
-      A entrada é por convite; sem convite, você pode pedir na lista de espera depois de entrar.</p>
       <button class="botao" id="btn-google" type="button">Entrar com Google</button>
-      <p class="suave" style="text-align:center">ou com e-mail e senha</p>
-      <form id="form-entrar" style="display:flex;flex-direction:column;gap:12px">
+      <p class="suave divisor">ou</p>
+      <form id="form-entrar" class="form-compacto">
         <label class="campo">E-mail
           <input type="email" id="campo-email" autocomplete="email" required>
         </label>
@@ -338,9 +332,10 @@ function telaEntrar() {
         <button class="botao principal" type="submit">${criar ? "Criar conta" : "Entrar"}</button>
       </form>
       <button class="link-botao" id="btn-modo" type="button">
-        ${criar ? "Já tenho conta: entrar" : "Ainda não tenho conta: criar"}
+        ${criar ? "Já tenho conta: entrar" : "Tenho convite: criar conta"}
       </button>
       ${criar ? "" : `<button class="link-botao" id="btn-esqueci" type="button">Esqueci minha senha</button>`}
+      <p class="suave nota-entrada">Sem convite: lista de espera após entrar.</p>
     </section>`;
   document.getElementById("btn-google").addEventListener("click", async () => {
     try {
@@ -390,9 +385,7 @@ function telaVerificarEmail() {
   appEl.innerHTML = `
     <section class="cartao">
       <h2>Confirme seu e-mail</h2>
-      <p>Enviamos um link de confirmação para <strong>${esc(estado.usuario.email)}</strong>.
-      Abra o link e depois volte aqui.</p>
-      <p class="suave">A confirmação protege o convite: ninguém cria conta com o seu e-mail no seu lugar.</p>
+      <p>Link enviado para <strong>${esc(estado.usuario.email)}</strong>.</p>
       <button class="botao principal" id="btn-ja-confirmei" type="button">Já confirmei, continuar</button>
       <button class="botao" id="btn-reenviar" type="button">Reenviar link</button>
       <button class="link-botao" id="btn-sair" type="button">Sair</button>
@@ -418,13 +411,10 @@ function telaSemConvite() {
       <h2>Entrada por convite</h2>
       <p>A conta <strong>${esc(estado.usuario.email)}</strong> ainda não tem convite.</p>
       ${estado.esperaStatus === "aguardando"
-        ? `<p>Você já está na lista de espera. Quando a entrada for liberada,
-           é só entrar de novo com esta mesma conta.</p>`
+        ? `<p>Você já está na lista de espera.</p>`
         : estado.esperaStatus === "recusado"
-        ? `<p>Seu pedido não foi aprovado desta vez. Se foi engano,
-           fale com quem administra o aplicativo.</p>`
-        : `<p class="suave">Você pode entrar na lista de espera. A liberação é feita
-           pessoa a pessoa, para manter o serviço dentro do plano gratuito.</p>
+        ? `<p>Pedido não aprovado.</p>`
+        : `<p class="suave">Sem convite, só pela lista de espera.</p>
            <label class="campo">Seu nome
              <input type="text" id="campo-nome-espera" autocomplete="name">
            </label>
@@ -456,10 +446,7 @@ function telaDesativada() {
   appEl.innerHTML = `
     <section class="cartao">
       <h2>Conta desativada</h2>
-      <p>A conta <strong>${esc(estado.usuario.email)}</strong> está desativada
-      e sem acesso aos plantões.</p>
-      <p class="suave">Se foi engano, fale com quem administra o aplicativo
-      para reativar. Seus dados continuam guardados na conta.</p>
+      <p>Conta <strong>${esc(estado.usuario.email)}</strong> desativada.</p>
       <button class="link-botao" id="btn-sair" type="button">Sair</button>
     </section>`;
   document.getElementById("btn-sair").addEventListener("click", sair);
@@ -476,14 +463,13 @@ function telaPrimeiroUso() {
   appEl.innerHTML = `
     <section class="cartao">
       <h2>Primeiro uso</h2>
-      <p class="suave">Só desta vez: conte o básico para o calendário já nascer certo.
-      Tudo pode ser mudado depois nos Ajustes.</p>
-      <form id="form-primeiro-uso" style="display:flex;flex-direction:column;gap:12px">
+      
+      <form id="form-primeiro-uso" class="form-compacto">
         <label class="campo">Seu nome
           <input type="text" id="pu-nome" autocomplete="name" value="${esc(a.nome)}">
         </label>
         <label class="campo">Capital onde você trabalha
-          <span class="ajuda">Define os feriados estaduais e municipais.</span>
+          
           <select id="pu-capital" required>${opcoesCapitais(a.capitalUf)}</select>
         </label>
         <div class="grade-campos">
@@ -495,12 +481,12 @@ function telaPrimeiroUso() {
           </label>
         </div>
         <label class="campo">Limite de movimentações por mês
-          <span class="ajuda">Conta troca e dia cedido. Extra não conta.</span>
+          <span class="ajuda">Troca e cedido contam. Extra não.</span>
           <input type="number" id="pu-limite" min="0" max="31" value="${a.limiteMovimentacoesMes}">
         </label>
         <button class="botao principal" type="submit">Começar</button>
       </form>
-      <p class="suave" style="text-align:center">ou</p>
+      <p class="suave divisor">ou</p>
       <button class="botao" id="btn-importar-pu" type="button">Já tenho um backup: importar</button>
       <input type="file" id="arquivo-importar-pu" accept="application/json,.json" hidden>
     </section>`;
@@ -630,7 +616,7 @@ function renderCalendario(alvo) {
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
       </div>
-      <p class="suave">Toque num dia para ver o detalhe e lançar original, extra, troca ou cessão.</p>
+      
     </section>
     <section class="cartao">
       <h2>Resumo do mês</h2>
@@ -639,7 +625,7 @@ function renderCalendario(alvo) {
         <div class="item"><span class="valor">${extras}</span><span class="nome">extras</span></div>
         <div class="item"><span class="valor">${contam} de ${a.limiteMovimentacoesMes}</span><span class="nome">movimentações que contam</span></div>
       </div>
-      <p class="suave">O limite conta troca e dia cedido. Extra não conta.</p>
+      
     </section>`;
 
   document.getElementById("mes-anterior").addEventListener("click", () => {
@@ -878,9 +864,7 @@ function renderValores(alvo) {
         <div class="mes" style="cursor:default">${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)}</div>
         <button class="seta" id="janela-seguinte" type="button" aria-label="Próxima janela">›</button>
       </div>
-      <p class="suave">Janela da folha: dia ${a.janelaInicioDia} ao dia ${a.janelaFimDia}
-      (muda nos Ajustes). ${prev.plantoes} plantão(ões) efetivo(s) na janela.
-      Valor bruto, sem descontos.</p>
+      <p class="suave">${prev.plantoes} plantões · valor bruto</p>
       ${linhas.length ? `
       <table class="valores">
         <tr><th>Categoria</th><th>Horas</th><th>Valor</th></tr>
@@ -891,10 +875,8 @@ function renderValores(alvo) {
           <td>${prev.temTaxaFaltando ? "incompleto" : formatarReais(prev.totalCentavos)}</td></tr>
       </table>` : `<p>Nenhum plantão nesta janela ainda.</p>`}
       ${prev.temTaxaFaltando
-        ? `<p class="suave">Falta preencher taxa nos Ajustes para fechar o valor.
-           Sem taxa, mostramos só as horas, sem inventar número.</p>` : ""}
-      <p class="suave">Feriado nacional e estadual contam como fim de semana;
-      municipal, como dia de semana. A regra de cada camada muda nos Ajustes.</p>
+        ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
+      
     </section>`;
   document.getElementById("janela-anterior").addEventListener("click", () => {
     estado.refValores = somarDias(prev.janela.inicio, -1); render();
@@ -943,7 +925,7 @@ function renderAjustes(alvo) {
         <label class="campo">Noturno termina <input type="time" id="aj-fim-noturno" value="${esc(a.fimNoturno)}"></label>
       </div>
       <label class="campo">Limite de movimentações por mês
-        <span class="ajuda">Conta troca e dia cedido. Extra não conta.</span>
+        <span class="ajuda">Troca e cedido contam. Extra não.</span>
         <input type="number" id="aj-limite" min="0" max="31" value="${a.limiteMovimentacoesMes}">
       </label>
       <div class="grade-campos">
@@ -952,7 +934,7 @@ function renderAjustes(alvo) {
         <label class="campo">Folga depois do máximo
           <input type="number" id="aj-folga-apos" min="0" max="14" value="${a.folgaAposMaximo}"></label>
       </div>
-      <p class="suave">Descanso só alerta, nunca impede o lançamento.</p>
+      <p class="suave">Descanso só alerta.</p>
     </section>
 
     <section class="cartao">
@@ -972,8 +954,7 @@ function renderAjustes(alvo) {
         <input type="checkbox" id="aj-valor-municipal" ${a.feriadoMunicipalComoFds ? "checked" : ""}></label>
       ${a.capitalUf ? `
       <h3>Lista de ${ano}</h3>
-      <p class="suave">Base inicial das capitais. Confira a do seu local:
-      oculte o que não vale aí e adicione o que falta.</p>
+      
       <div class="lista-feriados">
         ${feriados.map((f) => `
           <div class="feriado-linha ${f.oculto || !f.camadaLigada ? "oculto" : ""}">
@@ -999,12 +980,12 @@ function renderAjustes(alvo) {
         <input type="text" id="aj-novo-feriado-nome">
       </label>
       <button class="botao" id="aj-adicionar-feriado" type="button">Adicionar feriado</button>`
-      : `<p class="suave">Escolha a capital acima para ver a lista de feriados.</p>`}
+      : `<p class="suave">Escolha a capital.</p>`}
     </section>
 
     <section class="cartao">
       <h2>Previsão de valores</h2>
-      <p class="suave">Taxa bruta por hora, do seu contrato. Em branco, a previsão mostra só as horas.</p>
+      <p class="suave">Taxa bruta por hora.</p>
       <div class="grade-campos">
         ${campoTaxa("aj-taxa-diurna-semana", "Diurna, dia de semana (R$/h)", a.taxaDiurnaSemanaCentavos)}
         ${campoTaxa("aj-taxa-diurna-fds", "Diurna, fim de semana (R$/h)", a.taxaDiurnaFdsCentavos)}
@@ -1024,17 +1005,14 @@ function renderAjustes(alvo) {
       <button class="botao" id="btn-exportar" type="button">Exportar arquivo de backup</button>
       <button class="botao" id="btn-importar" type="button">Importar backup</button>
       <input type="file" id="arquivo-importar" accept="application/json,.json" hidden>
-      <p class="suave">Importar mostra uma prévia com contagens e período antes de gravar,
-      e substitui os dados atuais só depois da sua confirmação.</p>
+      <p class="suave">Importar mostra prévia antes de gravar.</p>
       <h3>Google Drive</h3>
       ${driveConfigurado()
-        ? `<p class="suave">Backup na pasta "Meus Plantões" do seu próprio Drive.
-           O aplicativo só enxerga os arquivos que ele mesmo criou.</p>
+        ? `<p class="suave">Pasta "Meus Plantões" do seu Drive.</p>
            <button class="botao" id="btn-drive-conectar" type="button">
              ${driveConectado() ? "Drive conectado" : "Conectar meu Drive"}</button>
            <button class="botao principal" id="btn-drive-enviar" type="button">Enviar backup para o Drive</button>`
-        : `<p class="suave">Backup no Drive ainda não configurado neste endereço.
-           O arquivo exportado acima funciona do mesmo jeito.</p>`}
+        : `<p class="suave">Drive não configurado.</p>`}
     </section>
 
     <section class="cartao">
@@ -1190,8 +1168,7 @@ async function renderAdministracao(alvo) {
 
     <section class="cartao">
       <h2>Convidar por e-mail</h2>
-      <p class="suave">A pessoa entra com Google ou cria conta com este e-mail
-      e a entrada é liberada na hora, sem passar pela lista.</p>
+      
       <label class="campo">E-mail da pessoa
         <input type="email" id="admin-convite-email" autocomplete="off">
       </label>
@@ -1205,8 +1182,7 @@ async function renderAdministracao(alvo) {
 
     <section class="cartao">
       <h2>Contas</h2>
-      <p class="suave">Desativar corta o acesso aos plantões na hora;
-      os dados ficam guardados e voltam ao reativar.</p>
+      
       ${perfis.length ? perfis.map((perfil) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(perfil.nome || "Sem nome")}</strong>

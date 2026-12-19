@@ -249,3 +249,11 @@ table.valores tr.total td { font-weight: 700; border-bottom: none; }
 .aviso[hidden] { display: none; }
 
 .estado-sync { text-align: center; font-size: 13px; color: var(--texto-suave); }
+
+/* Entrada compacta, visual simples aprovado */
+.cartao.entrada { max-width: 420px; margin: 0 auto; width: 100%; padding: 16px; gap: 10px; }
+.form-compacto { display: flex; flex-direction: column; gap: 10px; }
+.entrada input { padding: 9px 11px; }
+.entrada .botao { padding: 10px 14px; }
+.divisor { text-align: center; margin: 0; }
+.nota-entrada { text-align: center; font-size: 13px; }
