@@ -3,7 +3,7 @@
 // código (atualização chega rápido), com reserva no cache offline.
 // Chamadas ao Firebase e ao Google nunca passam por este cache.
 
-const CACHE = "meus-plantoes-v14";
+const CACHE = "meus-plantoes-v15";
 const ARQUIVOS = [
   ".",
   "index.html",

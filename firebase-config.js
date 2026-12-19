@@ -23,6 +23,20 @@ export const FIREBASE_CONFIG = {
 
 export const DRIVE_CLIENT_ID = "PREENCHER.apps.googleusercontent.com";
 
+// Feedback por e-mail pelo Web3Forms: crie a chave gratuita em
+// https://web3forms.com informando paivawork@hotmail.com e cole a
+// access key recebida abaixo, substituindo "PREENCHER".
+// A chave é pública por desenho do Web3Forms; ela só direciona o
+// feedback para esse e-mail. Sem ela, o feedback fica guardado na
+// administração, mas não chega por e-mail.
+export const WEB3FORMS_ACCESS_KEY = "PREENCHER";
+
+export function feedbackEmailConfigurado() {
+  return typeof WEB3FORMS_ACCESS_KEY === "string"
+    && WEB3FORMS_ACCESS_KEY.length > 0
+    && !WEB3FORMS_ACCESS_KEY.includes("PREENCHER");
+}
+
 export function firebaseConfigurado() {
   return Object.values(FIREBASE_CONFIG).every(
     (v) => typeof v === "string" && v.length > 0 && !v.includes("PREENCHER"),

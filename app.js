@@ -3,7 +3,7 @@
 // Sem configuração do Firebase, mostra a tela de configuração pendente
 // e não inventa dado nenhum.
 
-import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado } from "./firebase-config.js";
+import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCESS_KEY, feedbackEmailConfigurado } from "./firebase-config.js";
 import {
   AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, diasDeTrabalho,
   movimentacoesQueContam, simular, categoriaDoDia, previsaoDaJanela,
@@ -17,8 +17,9 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.3.20261218.2257";
-const EMAIL_FEEDBACK = "paivawork@hotmail.com";
+const VERSAO = "1.4.20261218.2259";
+// E-mail de destino do feedback: paivawork@hotmail.com, ligado à
+// access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
 document.getElementById("versao-app").textContent = VERSAO;
 
@@ -176,18 +177,22 @@ async function enviarFeedback() {
     });
     guardado = true;
   } catch { /* regras novas podem ainda não estar publicadas; o e-mail segue */ }
-  try {
-    const r = await fetch(`https://formsubmit.co/ajax/${EMAIL_FEEDBACK}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({
-        name: nome, email, message: texto,
-        _subject: `Feedback Meus Plantões · ${nome}`,
-        _template: "table",
-      }),
-    });
-    enviado = r.ok;
-  } catch { enviado = false; }
+  if (feedbackEmailConfigurado()) {
+    try {
+      const r = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_ACCESS_KEY,
+          name: nome, email, message: texto,
+          subject: `Feedback Meus Plantões · ${nome}`,
+          from_name: "Meus Plantões",
+        }),
+      });
+      const dados = await r.json().catch(() => ({}));
+      enviado = r.ok && dados.success === true;
+    } catch { enviado = false; }
+  }
   if (guardado || enviado) {
     fecharFolha();
     aviso("Feedback enviado. Obrigado!");
