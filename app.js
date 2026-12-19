@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.4.20261218.2259";
+const VERSAO = "1.5.20261218.2302";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1106,6 +1106,7 @@ function renderCalendario(alvo) {
         <button class="mes" id="mes-titulo" type="button">${tituloMes(mes)}</button>
         <button class="seta" id="mes-anterior" type="button" aria-label="Mês anterior">‹</button>
         <button class="seta" id="mes-seguinte" type="button" aria-label="Próximo mês">›</button>
+        <button class="hoje-btn" id="btn-hoje" type="button">Hoje</button>
         <div class="visao" role="group" aria-label="Visão do calendário">
           <button type="button" data-visao="mes" class="${a.visaoCalendario !== "linha_do_tempo" ? "ativa" : ""}">Mês</button>
           <button type="button" data-visao="linha_do_tempo" class="${a.visaoCalendario === "linha_do_tempo" ? "ativa" : ""}">Lista</button>
@@ -1150,6 +1151,9 @@ function renderCalendario(alvo) {
     estado.mes = somarMes(estado.mes, 1); render();
   });
   document.getElementById("mes-titulo").addEventListener("click", abrirIrParaMes);
+  document.getElementById("btn-hoje").addEventListener("click", () => {
+    estado.mes = mesDe(hoje()); render();
+  });
   alvo.querySelectorAll("[data-visao]").forEach((b) =>
     b.addEventListener("click", () => {
       estado.dados.ajustes = { ...estado.dados.ajustes, visaoCalendario: b.dataset.visao };

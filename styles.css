@@ -380,3 +380,5 @@ img, svg { max-width: 100%; }
 @media (prefers-color-scheme: dark) { .alerta.verde { background: #123524; color: #bbf7d0; } }
 
 .rodape-feedback{font-size:inherit;color:inherit;text-decoration:underline;padding:2px;min-height:0}
+
+.hoje-btn{flex:none;min-height:38px;padding:6px 12px;border:1px solid var(--borda);border-radius:11px;background:var(--cartao);color:var(--destaque);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
