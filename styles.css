@@ -150,16 +150,16 @@ input:focus, select:focus, textarea:focus {
 }
 .visao button.ativa { background: var(--texto); color: #fff; border-color: var(--texto); }
 
-.grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.grade { display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: auto; grid-auto-rows: 64px; gap: 5px; }
 .dia-semana { text-align: center; font-size: 12px; font-weight: 700; color: var(--texto-suave); padding: 2px 0; }
 .dia {
-  border: none; border-radius: 10px; min-height: 58px; padding: 5px 2px;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border: none; border-radius: 10px; height: 64px; padding: 6px 2px 4px;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px;
   font-family: inherit; color: var(--texto); cursor: pointer; position: relative;
   background: var(--folga);
 }
-.dia .numero { font-size: 16px; font-weight: 700; line-height: 1.1; }
-.dia .rotulo { font-size: 10px; font-weight: 600; line-height: 1.1; }
+.dia .numero { font-size: 16px; font-weight: 700; line-height: 18px; height: 18px; flex: none; }
+.dia .rotulo { font-size: 10px; font-weight: 600; line-height: 12px; min-height: 12px; flex: none; }
 .dia.fora { background: transparent; color: #b9c2c6; }
 .dia.original { background: var(--original); }
 .dia.extra { background: var(--extra); }
@@ -361,8 +361,8 @@ img, svg { max-width: 100%; }
   .cal-cabecalho .mes { font-size: 19px; }
   .botao { min-height: 48px; padding: 11px 14px; }
   input, select, textarea { min-height: 48px; font-size: 16px; }
-  .grade { gap: 4px; }
-  .dia { min-height: 54px; padding: 4px 1px; border-radius: 10px; }
+  .grade { gap: 4px; grid-auto-rows: 60px; }
+  .dia { height: 60px; padding: 5px 1px 3px; border-radius: 10px; }
   .dia .numero { font-size: 15px; }
   .dia .rotulo { font-size: 9px; }
   .dia .rotulo.horario { font-size: 10px; }

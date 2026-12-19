@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.5.20261218.2302";
+const VERSAO = "1.6.20261218.2305";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
