@@ -47,6 +47,16 @@ e Ajustes.
   (aceita também o backup do aplicativo privado atual, convertendo a
   estrutura), e enviar backup para o Google Drive da própria pessoa
   (escopo `drive.file`: o app só enxerga os arquivos que ele criou).
+  Com o Drive configurado e conectado, o backup automático diário pode
+  ser ligado nos Ajustes: ao salvar, uma vez por dia, envia sem apagar
+  os anteriores. Sem o Client ID do Drive, só o arquivo manual.
+- **Paridade com o aplicativo atual**: exportação `.ics` para o
+  calendário do celular, conferência do demonstrativo digitando as
+  horas por categoria, auditoria encadeada por hash com verificação
+  de integridade (em Conta), histórico com filtros por mês e tipo,
+  sugestão de dias vizinhos melhores na simulação, arrastar para
+  trocar de mês e lançamento da escala do mês tocando vários dias,
+  com prévia antes de gravar.
 
 ## Publicar: passo a passo
 

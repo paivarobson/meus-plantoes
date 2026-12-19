@@ -12,8 +12,12 @@ import {
 import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados.js";
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
+import {
+  gerarIcs, conferirDemonstrativo, registrarEventoAuditoria,
+  verificarAuditoria, sugerirDiasVizinhos,
+} from "./extras.js";
 
-const VERSAO = "1.0.20261218.2237";
+const VERSAO = "1.1.20261218.2242";
 const appEl = document.getElementById("app");
 
 const estado = {
@@ -35,6 +39,13 @@ const estado = {
   sincronizando: false,
   fb: null, // módulos e referências do Firebase
   ultimoJson: "",
+  histMes: "",
+  histTipo: "",
+  lancandoEscala: false,
+  escalaSelecionados: new Set(),
+  escalaTurno: "diurno",
+  demonstrativo: {},
+  resultadoAuditoria: "",
 };
 
 // ---------- utilidades ----------
@@ -373,9 +384,10 @@ async function entrarNaConta() {
       originais: d.originais || [],
       movimentacoes: d.movimentacoes || [],
       ajustes: d.ajustes || {},
+      auditoria: d.auditoria || [],
     };
   } else {
-    estado.dados = { primeiroUsoFeito: false, originais: [], movimentacoes: [], ajustes: {} };
+    state_dados_vazio();
   }
   estado.ultimoJson = JSON.stringify(estado.dados);
   if (estado.dados.primeiroUsoFeito) {
@@ -400,6 +412,7 @@ async function entrarNaConta() {
       originais: d.originais || [],
       movimentacoes: d.movimentacoes || [],
       ajustes: d.ajustes || {},
+      auditoria: d.auditoria || [],
     };
     const json = JSON.stringify(novo);
     if (json !== estado.ultimoJson) {
@@ -423,6 +436,41 @@ function atualizarEstadoSync() {
   }
 }
 
+function state_dados_vazio() {
+  estado.dados = { primeiroUsoFeito: false, originais: [], movimentacoes: [], ajustes: {}, auditoria: [] };
+}
+
+// Auditoria encadeada: cada mudança relevante vira evento append-only
+// ligado por hash ao anterior, como no miniapp.
+function auditar(acao, detalhe) {
+  if (!estado.dados) return;
+  estado.dados.auditoria = registrarEventoAuditoria(estado.dados.auditoria, {
+    id: novoId(), em: new Date().toISOString(), acao, detalhe: String(detalhe || ""),
+  });
+}
+
+// Backup automático no Drive da pessoa: uma vez por dia, ao salvar,
+// se ela ligou nos Ajustes e o Drive está configurado e conectado.
+// Sem Client ID configurado, não tenta nada e a tela explica.
+let backupAutoTentadoEm = "";
+async function tentarBackupAutomatico() {
+  const a = ajustes();
+  if (!a.backupAutomaticoDrive || !driveConfigurado() || !driveConectado()) return;
+  const dia = hoje();
+  if (a.ultimoBackupDrive === dia || backupAutoTentadoEm === dia) return;
+  backupAutoTentadoEm = dia;
+  try {
+    const backup = gerarBackup(estado.dados, VERSAO, new Date().toISOString());
+    await enviarBackupDrive(backup, nomeArquivoBackup(new Date()));
+    estado.dados.ajustes = { ...estado.dados.ajustes, ultimoBackupDrive: dia };
+    salvar();
+    aviso("Backup automático enviado para o seu Drive.");
+  } catch {
+    // Silencioso: backup automático não pode travar o uso. O manual
+    // continua nos Ajustes e o próximo salvamento tenta de novo amanhã.
+  }
+}
+
 // Grava o documento único da pessoa. Sem internet, o Firestore guarda
 // no aparelho e envia quando a conexão voltar.
 function salvar() {
@@ -434,8 +482,10 @@ function salvar() {
     originais: estado.dados.originais,
     movimentacoes: estado.dados.movimentacoes,
     ajustes: estado.dados.ajustes,
+    auditoria: estado.dados.auditoria || [],
     atualizadoEm: new Date().toISOString(),
   }).catch((e) => aviso(mensagemErro(e)));
+  tentarBackupAutomatico();
 }
 
 async function sair() {
@@ -769,6 +819,57 @@ function voltarCalendario(alvo) {
   alvo.prepend(b);
 }
 
+function historicoHtml() {
+  const movs = [...estado.dados.movimentacoes].reverse();
+  if (!movs.length) return "";
+  const meses = [...new Set(movs.flatMap((m) => m.dias.map((d) => d.data.slice(0, 7))))].sort().reverse();
+  const filtradas = movs.filter((m) =>
+    (!estado.histTipo || m.tipo === estado.histTipo) &&
+    (!estado.histMes || m.dias.some((d) => d.data.startsWith(estado.histMes))));
+  return `<div class="historico"><b>Histórico</b>
+    <div class="grade-campos">
+      <label class="campo">Mês
+        <select id="hist-mes"><option value="">Todos</option>
+        ${meses.map((mes) => `<option value="${mes}" ${estado.histMes === mes ? "selected" : ""}>${tituloMes(mes)}</option>`).join("")}
+        </select></label>
+      <label class="campo">Tipo
+        <select id="hist-tipo"><option value="">Todos</option>
+          <option value="extra" ${estado.histTipo === "extra" ? "selected" : ""}>Extra</option>
+          <option value="troca" ${estado.histTipo === "troca" ? "selected" : ""}>Troca</option>
+          <option value="cessao" ${estado.histTipo === "cessao" ? "selected" : ""}>Cedido</option>
+        </select></label>
+    </div>
+    ${filtradas.length ? filtradas.slice(0, 50).map((m) => `
+      <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.desfeita ? " · desfeita" : ""}</span>
+      ${m.desfeita ? "" : `<button class="botao botao-pequeno" type="button" data-desfazer-hist="${esc(m.id)}">Desfazer</button>`}</div>`).join("")
+      : `<p class="suave">Nada neste filtro.</p>`}
+  </div>`;
+}
+
+function auditoriaHtml() {
+  const eventos = estado.dados.auditoria || [];
+  return `<div class="historico"><b>Auditoria</b>
+    <p class="suave">${eventos.length} evento(s) encadeados por hash.</p>
+    ${estado.resultadoAuditoria ? `<p>${esc(estado.resultadoAuditoria)}</p>` : ""}
+    <button class="botao" type="button" id="btn-verificar-auditoria">Verificar integridade</button>
+    ${[...eventos].reverse().slice(0, 10).map((e) => `
+      <div class="feriado-linha"><span class="info">${esc(e.acao)} · ${esc(e.detalhe)}<br>
+      <span class="suave">${esc(String(e.em).slice(0, 10))}</span></span></div>`).join("")}
+  </div>`;
+}
+
+function exportarIcs() {
+  const ics = gerarIcs(estado.dados.originais, estado.dados.movimentacoes, ajustes(), new Date().toISOString());
+  const blob = new Blob([ics], { type: "text/calendar" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "meus-plantoes.ics";
+  a.click();
+  URL.revokeObjectURL(url);
+  aviso("Calendário .ics exportado.");
+}
+
 function renderConta(alvo) {
   const a = ajustes();
   const nome = a.nome || estado.perfil?.nome || "Pessoa usuária";
@@ -790,11 +891,10 @@ function renderConta(alvo) {
         <button class="botao" type="button" id="btn-exportar-conta">Exportar</button>
         <button class="botao" type="button" id="btn-importar-conta">Importar</button>
         <input type="file" id="arquivo-importar-conta" accept="application/json,.json" hidden></div>
-      ${estado.dados.movimentacoes.length ? `<div class="historico"><b>Histórico</b>
-        ${[...estado.dados.movimentacoes].reverse().slice(0, 10).map((m) => `
-          <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.desfeita ? " · desfeita" : ""}</span>
-          ${m.desfeita ? "" : `<button class="botao botao-pequeno" type="button" data-desfazer-hist="${esc(m.id)}">Desfazer</button>`}</div>`).join("")}
-      </div>` : ""}
+      <div class="item-conta"><div class="grow"><b>Calendário do celular</b><small>Arquivo .ics com seus plantões</small></div>
+        <button class="botao" type="button" id="btn-ics-conta">Exportar .ics</button></div>
+      ${historicoHtml()}
+      ${auditoriaHtml()}
       <button class="botao perigo" id="btn-sair-conta" type="button">Sair</button>
     </section>`;
   voltarCalendario(alvo);
@@ -803,10 +903,23 @@ function renderConta(alvo) {
   document.getElementById("btn-sair-conta").addEventListener("click", sair);
   document.getElementById("btn-exportar-conta").addEventListener("click", exportarArquivo);
   ligarImportacao("btn-importar-conta", "arquivo-importar-conta");
+  document.getElementById("btn-ics-conta").addEventListener("click", exportarIcs);
+  const histMes = document.getElementById("hist-mes");
+  if (histMes) histMes.addEventListener("change", () => { estado.histMes = histMes.value; render(); });
+  const histTipo = document.getElementById("hist-tipo");
+  if (histTipo) histTipo.addEventListener("change", () => { estado.histTipo = histTipo.value; render(); });
+  const btnAud = document.getElementById("btn-verificar-auditoria");
+  if (btnAud) btnAud.addEventListener("click", () => {
+    const r = verificarAuditoria(estado.dados.auditoria || []);
+    estado.resultadoAuditoria = r.integra
+      ? `Cadeia íntegra: ${r.eventos} evento(s) conferem.`
+      : `Cadeia quebrada no evento ${r.quebrouEm + 1} de ${r.eventos}.`;
+    render();
+  });
   alvo.querySelectorAll("[data-desfazer-hist]").forEach((b) =>
     b.addEventListener("click", () => {
       const mov = estado.dados.movimentacoes.find((m) => m.id === b.dataset.desfazerHist);
-      if (mov) { mov.desfeita = true; salvar(); render(); aviso("Movimentação desfeita."); }
+      if (mov) { mov.desfeita = true; auditar("desfazer", mov.tipo); salvar(); render(); aviso("Movimentação desfeita."); }
     }));
 }
 
@@ -909,7 +1022,7 @@ function renderCalendario(alvo) {
       const feriado = fora ? null : feriadoNaData(data, a);
       const excecao = !p || fora ? "" : p.turno === "24h" ? "24h" : p.turno === "noturno" ? "Noite" : a.inicioDiurno.replace(":00","h") + "–" + a.fimDiurno.replace(":00","h");
       celulas.push(`
-        <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : tipo} ${data === hoje() ? "hoje" : ""}"
+        <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : tipo} ${data === hoje() ? "hoje" : ""} ${estado.lancandoEscala && estado.escalaSelecionados.has(data) ? "selecionado" : ""}"
           data-dia="${data}" aria-label="${esc(fmtData(data))}, ${ROTULO_TIPO[tipo]}">
           ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
           <span class="numero">${Number(data.slice(8))}</span>
@@ -944,6 +1057,22 @@ function renderCalendario(alvo) {
         <span>${projetados.size ? projetados.size + " dias projetados, sem escala fechada" : efetivos + " plantões no mês"}</span>
         <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
       </div>
+      ${estado.lancandoEscala ? `
+      <div class="alerta amarelo">Toque nos dias da escala de ${tituloMes(mes)}. Toque de novo para desmarcar.</div>
+      <label class="campo">Turno
+        <select id="escala-turno">
+          <option value="diurno" ${estado.escalaTurno === "diurno" ? "selected" : ""}>Diurno</option>
+          <option value="noturno" ${estado.escalaTurno === "noturno" ? "selected" : ""}>Noturno</option>
+          <option value="24h" ${estado.escalaTurno === "24h" ? "selected" : ""}>24h</option>
+        </select></label>
+      <p>${estado.escalaSelecionados.size} dia(s) marcados.</p>
+      <div class="linha-botoes">
+        <button class="botao principal" id="escala-conferir" type="button">Conferir e lançar</button>
+        <button class="botao" id="escala-cancelar" type="button">Cancelar</button>
+      </div>` : `
+      <div class="linha-botoes">
+        <button class="botao" id="btn-lancar-escala" type="button">Lançar escala do mês</button>
+      </div>`}
       <div class="conta-row"><button class="link-botao" id="btn-conta" type="button">Conta</button></div>
     </section>`;
 
@@ -960,8 +1089,71 @@ function renderCalendario(alvo) {
       salvar(); render();
     }));
   alvo.querySelectorAll("[data-dia]").forEach((b) =>
-    b.addEventListener("click", () => abrirDia(b.dataset.dia)));
+    b.addEventListener("click", () => {
+      if (estado.lancandoEscala && b.dataset.dia.startsWith(mes)) {
+        if (estado.escalaSelecionados.has(b.dataset.dia)) estado.escalaSelecionados.delete(b.dataset.dia);
+        else estado.escalaSelecionados.add(b.dataset.dia);
+        render();
+        return;
+      }
+      abrirDia(b.dataset.dia);
+    }));
   document.getElementById("btn-conta").addEventListener("click", () => { estado.aba = "conta"; render(); });
+  const btnEscala = document.getElementById("btn-lancar-escala");
+  if (btnEscala) btnEscala.addEventListener("click", () => {
+    estado.lancandoEscala = true;
+    estado.escalaSelecionados = new Set(
+      estado.dados.originais.filter((o) => o.data.startsWith(mes)).map((o) => o.data));
+    render();
+  });
+  const escalaTurno = document.getElementById("escala-turno");
+  if (escalaTurno) escalaTurno.addEventListener("change", () => { estado.escalaTurno = escalaTurno.value; });
+  const escalaCancelar = document.getElementById("escala-cancelar");
+  if (escalaCancelar) escalaCancelar.addEventListener("click", () => {
+    estado.lancandoEscala = false; estado.escalaSelecionados = new Set(); render();
+  });
+  const escalaConferir = document.getElementById("escala-conferir");
+  if (escalaConferir) escalaConferir.addEventListener("click", () => {
+    const selecionados = [...estado.escalaSelecionados].sort();
+    const existentes = estado.dados.originais.filter((o) => o.data.startsWith(mes));
+    const novos = selecionados.filter((d) => !existentes.some((o) => o.data === d));
+    const removidos = existentes.filter((o) => !estado.escalaSelecionados.has(o.data));
+    abrirFolha(`
+      <h2 id="folha-titulo">Conferir escala de ${tituloMes(mes)}</h2>
+      <p>${selecionados.length} dia(s) de plantão: ${selecionados.map((d) => fmtDataCurta(d)).join(", ") || "nenhum"}.</p>
+      <p class="suave">${novos.length} novo(s), ${removidos.length} removido(s) da escala original deste mês. Movimentações não são apagadas.</p>
+      <button class="botao principal" id="escala-confirmar" type="button">Lançar escala</button>
+      <button class="link-botao" id="folha-fechar" type="button">Voltar</button>`);
+    document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+    document.getElementById("escala-confirmar").addEventListener("click", () => {
+      estado.dados.originais = [
+        ...estado.dados.originais.filter((o) => !o.data.startsWith(mes)),
+        ...selecionados.map((data) => ({
+          id: existentes.find((o) => o.data === data)?.id || novoId(),
+          data,
+          turno: existentes.find((o) => o.data === data)?.turno || estado.escalaTurno,
+        })),
+      ].sort((x, y) => x.data.localeCompare(y.data));
+      auditar("escala-mes", `${mes}: ${selecionados.length} dias`);
+      estado.lancandoEscala = false;
+      estado.escalaSelecionados = new Set();
+      salvar(); fecharFolha(); render(); aviso("Escala lançada.");
+    });
+  });
+  // Arrastar para o lado troca de mês, como no miniapp.
+  let toqueX = null, toqueY = null;
+  alvo.addEventListener("touchstart", (e) => {
+    toqueX = e.changedTouches[0].clientX; toqueY = e.changedTouches[0].clientY;
+  }, { passive: true });
+  alvo.addEventListener("touchend", (e) => {
+    if (toqueX === null || estado.lancandoEscala) return;
+    const dx = e.changedTouches[0].clientX - toqueX;
+    const dy = e.changedTouches[0].clientY - toqueY;
+    toqueX = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    estado.mes = somarMes(estado.mes, dx < 0 ? 1 : -1);
+    render();
+  }, { passive: true });
 }
 
 function abrirIrParaMes() {
@@ -1085,6 +1277,7 @@ function abrirDia(data) {
   const campo = (id) => document.getElementById(id);
   if (campo("acao-original")) campo("acao-original").addEventListener("click", () => {
     estado.dados.originais.push({ id: novoId(), data, turno: campo("acao-turno").value });
+    auditar("original", data);
     salvar(); fecharFolha(); render(); aviso("Plantão original marcado.");
   });
   if (campo("acao-extra")) campo("acao-extra").addEventListener("click", () => {
@@ -1129,7 +1322,7 @@ function abrirDia(data) {
     }
   });
   if (campo("acao-desfazer")) campo("acao-desfazer").addEventListener("click", () => {
-    if (mov) mov.desfeita = true;
+    if (mov) { mov.desfeita = true; auditar("desfazer", mov.tipo + " " + data); }
     salvar(); fecharFolha(); render(); aviso("Movimentação desfeita.");
   });
   if (campo("acao-remover-original")) campo("acao-remover-original").addEventListener("click", () => {
@@ -1141,6 +1334,7 @@ function abrirDia(data) {
     document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
     document.getElementById("confirmar-remover").addEventListener("click", () => {
       estado.dados.originais = estado.dados.originais.filter((o) => o.data !== data);
+      auditar("remover-original", data);
       salvar(); fecharFolha(); render(); aviso("Plantão original removido.");
     });
   });
@@ -1153,14 +1347,27 @@ function confirmarMovimentacao(candidata) {
     estado.dados.originais, estado.dados.movimentacoes, candidata, ajustes());
   const gravar = () => {
     estado.dados.movimentacoes.push(candidata);
+    auditar("movimentacao", candidata.tipo + " " + candidata.dias.map((d) => d.data).join(","));
     salvar(); fecharFolha(); render(); aviso("Movimentação registrada.");
   };
   if (!alertas.length) { gravar(); return; }
   const caixa = document.getElementById("acao-alertas");
+  const sugestoes = sugerirDiasVizinhos(
+    estado.dados.originais, estado.dados.movimentacoes, candidata, ajustes());
   caixa.innerHTML = alertas.map((al) =>
-    `<div class="alerta ${al.nivel}">${esc(al.texto)}</div>`).join("") + `
+    `<div class="alerta ${al.nivel}">${esc(al.texto)}</div>`).join("") +
+    (sugestoes.length ? `<p><b>Dias vizinhos melhores:</b></p>` + sugestoes.map((sg) =>
+      `<button class="botao" type="button" data-sugestao="${sg.data}">${diaSemana(sg.data)}, ${fmtDataCurta(sg.data)}${sg.alertas.length ? "" : " · sem alerta"}</button>`).join("") : "") + `
     <button class="botao principal" id="acao-salvar-mesmo-assim" type="button" style="margin-top:10px">Salvar mesmo assim</button>`;
   document.getElementById("acao-salvar-mesmo-assim").addEventListener("click", gravar);
+  caixa.querySelectorAll("[data-sugestao]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const papelAlvo = candidata.tipo === "extra" ? "extra" : "recebido";
+      confirmarMovimentacao({
+        ...candidata,
+        dias: candidata.dias.map((d) => d.papel === papelAlvo ? { ...d, data: b.dataset.sugestao } : d),
+      });
+    }));
   caixa.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
@@ -1177,7 +1384,7 @@ function renderValores(alvo) {
     ["Noturna, fim de semana e feriado", prev.categorias.noturnaFds],
   ].filter(([, c]) => c.horas > 0);
   alvo.innerHTML = `
-    <details class="cartao secao"><summary>Previsão de valores</summary>
+    <details class="cartao secao" open><summary>Previsão de valores</summary>
       <div class="cal-cabecalho">
         <button class="seta" id="janela-anterior" type="button" aria-label="Janela anterior">‹</button>
         <div class="mes" style="cursor:default">${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)}</div>
@@ -1195,14 +1402,44 @@ function renderValores(alvo) {
       </table>` : `<p>Nenhum plantão nesta janela ainda.</p>`}
       ${prev.temTaxaFaltando
         ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
-      
-    </section>`;
+    </details>
+    <details class="cartao secao"><summary>Conferir demonstrativo</summary>
+      <p class="suave">Digite as horas do demonstrativo desta janela.</p>
+      <div class="grade-campos">
+        ${[["diurnaSemana","Diurna, semana"],["diurnaFds","Diurna, fim de semana"],
+           ["noturnaSemana","Noturna, semana"],["noturnaFds","Noturna, fim de semana"]]
+          .map(([chave, rotulo]) => `<label class="campo">${rotulo} (h)
+            <input type="text" inputmode="decimal" id="demo-${chave}"
+              value="${esc(estado.demonstrativo[chave] ?? "")}" placeholder="0"></label>`).join("")}
+      </div>
+      <button class="botao principal" id="btn-conferir-demo" type="button">Conferir</button>
+      <div id="demo-resultado"></div>
+    </details>`;
   voltarCalendario(alvo);
   document.getElementById("janela-anterior").addEventListener("click", () => {
     estado.refValores = somarDias(prev.janela.inicio, -1); render();
   });
   document.getElementById("janela-seguinte").addEventListener("click", () => {
     estado.refValores = somarDias(prev.janela.fim, 1); render();
+  });
+  document.getElementById("btn-conferir-demo").addEventListener("click", () => {
+    const digitadas = {};
+    for (const chave of ["diurnaSemana", "diurnaFds", "noturnaSemana", "noturnaFds"]) {
+      const texto = document.getElementById("demo-" + chave).value.trim().replace(",", ".");
+      estado.demonstrativo[chave] = texto;
+      digitadas[chave] = Number(texto) || 0;
+    }
+    const r = conferirDemonstrativo(
+      estado.dados.originais, estado.dados.movimentacoes, a, estado.refValores, digitadas);
+    const rotulos = { diurnaSemana: "Diurna, semana", diurnaFds: "Diurna, fim de semana",
+      noturnaSemana: "Noturna, semana", noturnaFds: "Noturna, fim de semana" };
+    document.getElementById("demo-resultado").innerHTML = r.confere
+      ? `<div class="alerta verde">Confere: as horas do demonstrativo batem com a escala.</div>`
+      : `<div class="alerta vermelho">Não confere.</div>` +
+        Object.entries(r.categorias).filter(([, c]) => c.diferencaHoras !== 0).map(([chave, c]) =>
+          `<p>${rotulos[chave]}: demonstrativo ${c.digitado}h, escala ${c.esperado}h, diferença ${c.diferencaHoras > 0 ? "+" : ""}${c.diferencaHoras}h${c.diferencaValorCentavos !== null ? " (" + formatarReais(c.diferencaValorCentavos) + ")" : ""}.</p>`).join("") +
+        (r.diferencaValorCentavos !== null
+          ? `<p><b>Diferença total: ${formatarReais(r.diferencaValorCentavos)}</b></p>` : "");
   });
 }
 
@@ -1325,13 +1562,17 @@ function renderAjustes(alvo) {
       <button class="botao" id="btn-importar" type="button">Importar backup</button>
       <input type="file" id="arquivo-importar" accept="application/json,.json" hidden>
       <p class="suave">Importar mostra prévia antes de gravar.</p>
-      ${driveConfigurado() ? "<h3>Google Drive</h3>" : ""}
+      <button class="botao" id="btn-ics" type="button">Exportar calendário (.ics)</button>
+      <h3>Google Drive</h3>
       ${driveConfigurado()
         ? `<p class="suave">Pasta "Meus Plantões" do seu Drive.</p>
+           <label class="interruptor">Backup automático diário no meu Drive
+             <input type="checkbox" id="aj-backup-auto" ${a.backupAutomaticoDrive ? "checked" : ""}></label>
+           ${a.ultimoBackupDrive ? `<p class="suave">Último backup automático: ${esc(a.ultimoBackupDrive)}</p>` : ""}
            <button class="botao" id="btn-drive-conectar" type="button">
              ${driveConectado() ? "Drive conectado" : "Conectar meu Drive"}</button>
            <button class="botao principal" id="btn-drive-enviar" type="button">Enviar backup para o Drive</button>`
-        : ``}
+        : `<p class="suave">Backup no Drive ainda não configurado neste endereço. Exportar arquivo funciona.</p>`}
     </details>
 
     <details class="cartao secao"><summary>Conta</summary>
@@ -1347,6 +1588,8 @@ function renderAjustes(alvo) {
     timer = setTimeout(() => {
       estado.dados.ajustes = {
         ...estado.dados.ajustes,
+        backupAutomaticoDrive: !!estado.dados.ajustes.backupAutomaticoDrive,
+        ultimoBackupDrive: estado.dados.ajustes.ultimoBackupDrive || "",
         nome: campo("aj-nome").value.trim(),
         capitalUf: campo("aj-capital").value,
         inicioDiurno: campo("aj-inicio-diurno").value || "07:00",
@@ -1376,7 +1619,7 @@ function renderAjustes(alvo) {
     }, 500);
   };
   alvo.querySelectorAll("input, select").forEach((el) => {
-    if (el.id.startsWith("aj-novo-feriado") || el.type === "file") return;
+    if (el.id.startsWith("aj-novo-feriado") || el.type === "file" || el.id === "aj-backup-auto") return;
     el.addEventListener("change", () => {
       salvarAjustes();
       if (el.id === "aj-capital" || el.id.startsWith("aj-camada")) {
@@ -1422,6 +1665,18 @@ function renderAjustes(alvo) {
   });
 
   campo("btn-exportar").addEventListener("click", exportarArquivo);
+  campo("btn-ics").addEventListener("click", exportarIcs);
+  const backupAuto = campo("aj-backup-auto");
+  if (backupAuto) backupAuto.addEventListener("change", async () => {
+    estado.dados.ajustes = { ...estado.dados.ajustes, backupAutomaticoDrive: backupAuto.checked };
+    auditar("backup-automatico", backupAuto.checked ? "ligado" : "desligado");
+    salvar();
+    if (backupAuto.checked && !driveConectado()) {
+      try { await conectarDrive(); tentarBackupAutomatico(); }
+      catch (e) { aviso(e.message); }
+    }
+    render();
+  });
   ligarImportacao("btn-importar", "arquivo-importar");
   const btnDriveConectar = campo("btn-drive-conectar");
   if (btnDriveConectar) btnDriveConectar.addEventListener("click", async () => {
@@ -1678,7 +1933,9 @@ function abrirPreviaImportacao(dados, previa) {
       originais: dados.originais,
       movimentacoes: dados.movimentacoes,
       ajustes: { ...AJUSTES_PADRAO, ...dados.ajustes },
+      auditoria: dados.auditoria || estado.dados.auditoria || [],
     };
+    auditar("importacao", previa.origem);
     salvar();
     fecharFolha();
     estado.tela = "principal";

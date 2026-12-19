@@ -31,6 +31,7 @@ export function gerarBackup(dados, versaoApp, agoraIso) {
       originais,
       movimentacoes,
       ajustes: dados.ajustes || {},
+      auditoria: dados.auditoria || [],
       primeiroUsoFeito: !!dados.primeiroUsoFeito,
     },
   };
@@ -179,6 +180,7 @@ export function lerBackup(arquivo) {
       originais: arquivo.dados.originais || [],
       movimentacoes: arquivo.dados.movimentacoes || [],
       ajustes: arquivo.dados.ajustes || {},
+      auditoria: arquivo.dados.auditoria || [],
       primeiroUsoFeito: arquivo.dados.primeiroUsoFeito !== false,
     };
   } else if (arquivo.data && (arquivo.data.originalShifts || arquivo.data.movements)) {

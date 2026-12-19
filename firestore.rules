@@ -198,13 +198,16 @@ service cloud.firestore {
       allow create, update: if dono(uid) && emailConfirmado() && perfilAprovado(uid)
         && request.resource.data.keys().hasOnly(
              ['schemaVersion', 'primeiroUsoFeito', 'originais',
-              'movimentacoes', 'ajustes', 'atualizadoEm'])
+              'movimentacoes', 'ajustes', 'auditoria', 'atualizadoEm'])
         && request.resource.data.schemaVersion == 1
         && request.resource.data.originais is list
         && request.resource.data.originais.size() <= 10000
         && request.resource.data.movimentacoes is list
         && request.resource.data.movimentacoes.size() <= 10000
-        && request.resource.data.ajustes is map;
+        && request.resource.data.ajustes is map
+        && (!('auditoria' in request.resource.data)
+            || (request.resource.data.auditoria is list
+                && request.resource.data.auditoria.size() <= 10000));
       // Apagar os próprios dados continua permitido mesmo desativada:
       // é remoção, não leitura de conteúdo.
       allow delete: if dono(uid);
