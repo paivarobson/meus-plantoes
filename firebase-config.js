@@ -23,13 +23,15 @@ export const FIREBASE_CONFIG = {
 
 export const DRIVE_CLIENT_ID = "PREENCHER.apps.googleusercontent.com";
 
-// Feedback por e-mail pelo Web3Forms: crie a chave gratuita em
-// https://web3forms.com informando paivawork@hotmail.com e cole a
-// access key recebida abaixo, substituindo "PREENCHER".
-// A chave é pública por desenho do Web3Forms; ela só direciona o
-// feedback para esse e-mail. Sem ela, o feedback fica guardado na
-// administração, mas não chega por e-mail.
-export const WEB3FORMS_ACCESS_KEY = "PREENCHER";
+// Feedback por e-mail, padrão já decidido no Painel do fim de
+// semana: Web3Forms primeiro e FormSubmit só como contingência.
+// Chave e apelido são públicos por desenho dos serviços e só
+// direcionam o feedback para paivawork@hotmail.com; são os mesmos
+// já usados no painel, com o assunto marcando Meus Plantões.
+// Formulário Web3Forms próprio desta aplicação fica como melhoria
+// opcional, pois criar exige confirmação por código no e-mail.
+export const WEB3FORMS_ACCESS_KEY = "710c7f83-bb14-490c-84bb-7251e8fa277c";
+export const FORMSUBMIT_ALIAS = "19215cb5dad7650aebfeefef9b36343f";
 
 export function feedbackEmailConfigurado() {
   return typeof WEB3FORMS_ACCESS_KEY === "string"

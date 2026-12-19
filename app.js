@@ -3,7 +3,7 @@
 // Sem configuração do Firebase, mostra a tela de configuração pendente
 // e não inventa dado nenhum.
 
-import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCESS_KEY, feedbackEmailConfigurado } from "./firebase-config.js";
+import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCESS_KEY, FORMSUBMIT_ALIAS, feedbackEmailConfigurado } from "./firebase-config.js";
 import {
   AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, diasDeTrabalho,
   movimentacoesQueContam, simular, categoriaDoDia, previsaoDaJanela,
@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos,
 } from "./extras.js";
 
-const VERSAO = "1.6.20261218.2308";
+const VERSAO = "1.7.20261218.2313";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -189,21 +189,37 @@ async function enviarFeedback() {
     });
     guardado = true;
   } catch { /* regras novas podem ainda não estar publicadas; o e-mail segue */ }
+  // Padrão já decidido no Painel do fim de semana: Web3Forms
+  // primeiro; FormSubmit só se o principal falhar, nunca os dois
+  // juntos, com a contingência marcada no assunto e no corpo.
+  async function enviarEmail(url, corpo) {
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    const dados = await r.json().catch(() => ({}));
+    return r.ok && (dados.success === true || dados.success === "true");
+  }
   if (feedbackEmailConfigurado()) {
     try {
-      const r = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({
-          access_key: WEB3FORMS_ACCESS_KEY,
-          name: nome, email, message: texto,
-          subject: `Feedback Meus Plantões · ${nome}`,
-          from_name: "Meus Plantões",
-        }),
+      enviado = await enviarEmail("https://api.web3forms.com/submit", {
+        access_key: WEB3FORMS_ACCESS_KEY,
+        name: nome, email, message: texto,
+        subject: `Feedback Meus Plantões · ${nome}`,
+        from_name: "Meus Plantões",
       });
-      const dados = await r.json().catch(() => ({}));
-      enviado = r.ok && dados.success === true;
     } catch { enviado = false; }
+    if (!enviado) {
+      try {
+        enviado = await enviarEmail(`https://formsubmit.co/ajax/${FORMSUBMIT_ALIAS}`, {
+          nome, email, mensagem: texto,
+          _subject: `Feedback Meus Plantões (contingência) · ${nome}`,
+          _template: "table", _captcha: "false",
+          contingencia: "Web3Forms falhou, enviado pelo FormSubmit",
+        });
+      } catch { enviado = false; }
+    }
   }
   if (guardado || enviado) {
     fecharFolha();
