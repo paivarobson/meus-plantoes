@@ -92,6 +92,8 @@ input:focus, select:focus, textarea:focus {
   text-align: center;
   width: 100%;
 }
+.botao-google { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.icone-google { width: 20px; height: 20px; flex: none; }
 .botao.principal { background: var(--destaque); border-color: var(--destaque); color: var(--destaque-texto); }
 .botao.perigo { color: var(--erro); border-color: #ecc9c5; }
 .botao:disabled { opacity: 0.55; cursor: default; }
