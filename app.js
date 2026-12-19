@@ -13,7 +13,7 @@ import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive } from "./drive.js";
 
-const VERSAO = "1.0.20261218.2204";
+const VERSAO = "1.0.20261218.2206";
 const appEl = document.getElementById("app");
 
 const estado = {
@@ -26,6 +26,8 @@ const estado = {
   mes: mesDe(hoje()),
   refValores: hoje(),
   modoEntrar: "entrar", // entrar | criar
+  abaCriar: "convite", // convite | espera
+  passoPrimeiroUso: 1,
   erroEntrar: "",
   esperaStatus: "", // "" | aguardando | aprovado | recusado
   sincronizando: false,
@@ -316,41 +318,49 @@ function telaConfigPendente() {
 
 function telaEntrar() {
   const criar = estado.modoEntrar === "criar";
+  const espera = criar && estado.abaCriar === "espera";
   appEl.innerHTML = `
     <section class="cartao entrada">
+      ${criar ? `<button class="link-botao voltar" id="btn-voltar-entrar" type="button">← Voltar</button>` : ""}
       <h2>${criar ? "Criar conta" : "Entrar"}</h2>
-      <button class="botao" id="btn-google" type="button">Entrar com Google</button>
+      ${criar ? `<div class="tabs" role="tablist" aria-label="Convite ou lista de espera">
+        <button type="button" role="tab" id="tab-convite" aria-selected="${!espera}">Tenho convite</button>
+        <button type="button" role="tab" id="tab-espera" aria-selected="${espera}">Lista de espera</button>
+      </div>` : ""}
+      <button class="botao" id="btn-google" type="button">Continuar com Google</button>
       <p class="suave divisor">ou</p>
       <form id="form-entrar" class="form-compacto">
+        ${espera ? `<label class="campo">Nome
+          <input type="text" id="campo-nome" autocomplete="name" placeholder="Seu nome" required>
+        </label>` : ""}
         <label class="campo">E-mail
-          <input type="email" id="campo-email" autocomplete="email" required>
+          <input type="email" id="campo-email" autocomplete="email" placeholder="voce@exemplo.com" required>
         </label>
         <label class="campo">Senha
-          <input type="password" id="campo-senha" autocomplete="${criar ? "new-password" : "current-password"}" required minlength="6">
+          <input type="password" id="campo-senha" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="Sua senha" required minlength="6">
         </label>
         ${estado.erroEntrar ? `<p class="erro">${esc(estado.erroEntrar)}</p>` : ""}
-        <button class="botao principal" type="submit">${criar ? "Criar conta" : "Entrar"}</button>
+        <button class="botao principal" type="submit">${espera ? "Entrar na lista" : criar ? "Criar conta" : "Entrar"}</button>
       </form>
-      <button class="link-botao" id="btn-modo" type="button">
-        ${criar ? "Já tenho conta: entrar" : "Tenho convite: criar conta"}
-      </button>
-      ${criar ? "" : `<button class="link-botao" id="btn-esqueci" type="button">Esqueci minha senha</button>`}
-      <p class="suave nota-entrada">Sem convite: lista de espera após entrar.</p>
+      ${criar ? "" : `<div class="links">
+        <button class="link-botao" id="btn-esqueci" type="button">Esqueci minha senha</button>
+        <button class="link-botao" id="btn-modo" type="button">Tenho um convite</button>
+      </div>`}
     </section>`;
   document.getElementById("btn-google").addEventListener("click", async () => {
     try {
       const { authMod, auth } = estado.fb;
       await authMod.signInWithPopup(auth, new authMod.GoogleAuthProvider());
-    } catch (e) {
-      estado.erroEntrar = mensagemErro(e);
-      render();
-    }
+    } catch (e) { estado.erroEntrar = mensagemErro(e); render(); }
   });
-  document.getElementById("btn-modo").addEventListener("click", () => {
-    estado.modoEntrar = criar ? "entrar" : "criar";
-    estado.erroEntrar = "";
-    render();
-  });
+  const voltar = document.getElementById("btn-voltar-entrar");
+  if (voltar) voltar.addEventListener("click", () => { estado.modoEntrar = "entrar"; estado.erroEntrar = ""; render(); });
+  const tabC = document.getElementById("tab-convite");
+  if (tabC) tabC.addEventListener("click", () => { estado.abaCriar = "convite"; render(); });
+  const tabE = document.getElementById("tab-espera");
+  if (tabE) tabE.addEventListener("click", () => { estado.abaCriar = "espera"; render(); });
+  const modo = document.getElementById("btn-modo");
+  if (modo) modo.addEventListener("click", () => { estado.modoEntrar = "criar"; estado.abaCriar = "convite"; estado.erroEntrar = ""; render(); });
   document.getElementById("form-entrar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = document.getElementById("campo-email").value.trim();
@@ -363,10 +373,7 @@ function telaEntrar() {
       } else {
         await authMod.signInWithEmailAndPassword(auth, email, senha);
       }
-    } catch (erro) {
-      estado.erroEntrar = mensagemErro(erro);
-      render();
-    }
+    } catch (erro) { estado.erroEntrar = mensagemErro(erro); render(); }
   });
   const esqueci = document.getElementById("btn-esqueci");
   if (esqueci) esqueci.addEventListener("click", async () => {
@@ -375,9 +382,7 @@ function telaEntrar() {
     try {
       await estado.fb.authMod.sendPasswordResetEmail(estado.fb.auth, email);
       aviso("Enviamos um link para trocar a senha.");
-    } catch (e) {
-      aviso(mensagemErro(e));
-    }
+    } catch (e) { aviso(mensagemErro(e)); }
   });
 }
 
@@ -460,16 +465,12 @@ function opcoesCapitais(selecionada) {
 
 function telaPrimeiroUso() {
   const a = ajustes();
-  appEl.innerHTML = `
-    <section class="cartao">
-      <h2>Primeiro uso</h2>
-      
-      <form id="form-primeiro-uso" class="form-compacto">
+  const passo = estado.passoPrimeiroUso || 1;
+  const corpo = passo === 1 ? `
         <label class="campo">Seu nome
           <input type="text" id="pu-nome" autocomplete="name" value="${esc(a.nome)}">
         </label>
-        <label class="campo">Capital onde você trabalha
-          
+        <label class="campo">Sua cidade
           <select id="pu-capital" required>${opcoesCapitais(a.capitalUf)}</select>
         </label>
         <div class="grade-campos">
@@ -479,59 +480,106 @@ function telaPrimeiroUso() {
           <label class="campo">e termina
             <input type="time" id="pu-fim" value="${esc(a.fimDiurno)}">
           </label>
-        </div>
+        </div>`
+    : passo === 2 ? `
         <label class="campo">Limite de movimentações por mês
           <span class="ajuda">Troca e cedido contam. Extra não.</span>
           <input type="number" id="pu-limite" min="0" max="31" value="${a.limiteMovimentacoesMes}">
         </label>
-        <button class="botao principal" type="submit">Começar</button>
+        <div class="grade-campos">
+          <label class="campo">Máximo de dias seguidos
+            <input type="number" id="pu-max-seguidos" min="1" max="14" value="${a.maxDiasSeguidos}"></label>
+          <label class="campo">Folga depois do máximo
+            <input type="number" id="pu-folga-apos" min="0" max="14" value="${a.folgaAposMaximo}"></label>
+        </div>`
+    : `
+        <p class="suave">Valores opcionais. Pode preencher depois nos Ajustes.</p>
+        <button class="botao" id="btn-importar-pu" type="button">Já tenho um backup: importar</button>
+        <input type="file" id="arquivo-importar-pu" accept="application/json,.json" hidden>`;
+  appEl.innerHTML = `
+    <section class="cartao">
+      <h2>Primeiro uso</h2>
+      <div class="progress" aria-hidden="true">${[1,2,3].map((i) => `<i class="${i <= passo ? "on" : ""}"></i>`).join("")}</div>
+      <p class="suave">Passo ${passo} de 3</p>
+      <form id="form-primeiro-uso" class="form-compacto">
+        ${corpo}
+        <div class="linha-botoes">
+          ${passo > 1 ? `<button class="botao" id="pu-voltar" type="button">Voltar</button>` : ""}
+          <button class="botao principal" type="submit">${passo === 3 ? "Concluir" : "Continuar"}</button>
+        </div>
       </form>
-      <p class="suave divisor">ou</p>
-      <button class="botao" id="btn-importar-pu" type="button">Já tenho um backup: importar</button>
-      <input type="file" id="arquivo-importar-pu" accept="application/json,.json" hidden>
     </section>`;
+  const voltar = document.getElementById("pu-voltar");
+  if (voltar) voltar.addEventListener("click", () => { estado.passoPrimeiroUso = passo - 1; render(); });
   document.getElementById("form-primeiro-uso").addEventListener("submit", (e) => {
     e.preventDefault();
-    estado.dados.ajustes = {
-      ...estado.dados.ajustes,
-      nome: document.getElementById("pu-nome").value.trim(),
-      capitalUf: document.getElementById("pu-capital").value,
-      inicioDiurno: document.getElementById("pu-inicio").value || "07:00",
-      fimDiurno: document.getElementById("pu-fim").value || "19:00",
-      limiteMovimentacoesMes: Number(document.getElementById("pu-limite").value) || 3,
-    };
+    const dados = { ...estado.dados.ajustes };
+    if (passo === 1) {
+      dados.nome = document.getElementById("pu-nome").value.trim();
+      dados.capitalUf = document.getElementById("pu-capital").value;
+      dados.inicioDiurno = document.getElementById("pu-inicio").value || "07:00";
+      dados.fimDiurno = document.getElementById("pu-fim").value || "19:00";
+    } else if (passo === 2) {
+      dados.limiteMovimentacoesMes = Number(document.getElementById("pu-limite").value) || 3;
+      dados.maxDiasSeguidos = Number(document.getElementById("pu-max-seguidos").value) || 3;
+      dados.folgaAposMaximo = Number(document.getElementById("pu-folga-apos").value) || 2;
+    }
+    estado.dados.ajustes = dados;
+    if (passo < 3) { estado.passoPrimeiroUso = passo + 1; salvar(); render(); return; }
     estado.dados.primeiroUsoFeito = true;
+    estado.passoPrimeiroUso = 1;
     salvar();
     estado.tela = "principal";
     render();
   });
-  ligarImportacao("btn-importar-pu", "arquivo-importar-pu");
+  if (passo === 3) ligarImportacao("btn-importar-pu", "arquivo-importar-pu");
 }
 
 // ---------- tela principal ----------
 
 function telaPrincipal() {
-  const abas = [
-    ["calendario", "Calendário"],
-    ["valores", "Valores"],
-    ["ajustes", "Ajustes"],
-    ...(estado.ehAdmin ? [["administracao", "Administração"]] : []),
-  ];
   appEl.innerHTML = `
-    <nav class="abas" aria-label="Seções">
-      ${abas.map(([id, nome]) =>
-        `<button type="button" data-aba="${id}" class="${estado.aba === id ? "ativa" : ""}">${nome}</button>`).join("")}
-    </nav>
     <div id="conteudo-aba" style="display:flex;flex-direction:column;gap:14px"></div>
     <p class="estado-sync" id="estado-sync"></p>`;
-  appEl.querySelectorAll("[data-aba]").forEach((b) =>
-    b.addEventListener("click", () => { estado.aba = b.dataset.aba; render(); }));
   atualizarEstadoSync();
   const alvo = document.getElementById("conteudo-aba");
-  if (estado.aba === "calendario") renderCalendario(alvo);
-  else if (estado.aba === "valores") renderValores(alvo);
+  if (estado.aba === "valores") renderValores(alvo);
+  else if (estado.aba === "conta") renderConta(alvo);
   else if (estado.aba === "administracao" && estado.ehAdmin) renderAdministracao(alvo);
-  else renderAjustes(alvo);
+  else if (estado.aba === "ajustes") renderAjustes(alvo);
+  else renderCalendario(alvo);
+}
+
+function voltarCalendario(alvo) {
+  const b = document.createElement("button");
+  b.className = "link-botao voltar"; b.type = "button"; b.textContent = "← Calendário";
+  b.addEventListener("click", () => { estado.aba = "calendario"; render(); });
+  alvo.prepend(b);
+}
+
+function renderConta(alvo) {
+  const a = ajustes();
+  const nome = a.nome || estado.perfil?.nome || "Pessoa usuária";
+  const iniciais = nome.split(" ").filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "PU";
+  alvo.innerHTML = `
+    <section class="cartao">
+      <div class="perfil">
+        <span class="avatar" aria-hidden="true">${esc(iniciais)}</span>
+        <div><h2>${esc(nome)}</h2><p class="suave">${esc(estado.usuario?.email || "")}</p></div>
+      </div>
+      <div class="item-conta"><div class="grow"><b>Sincronizado</b><small>Salvo na conta</small></div></div>
+      <div class="item-conta"><div class="grow"><b>Valores</b><small>Previsão do mês</small></div>
+        <button class="botao" type="button" data-ir="valores">Abrir</button></div>
+      <div class="item-conta"><div class="grow"><b>Ajustes</b><small>Cidade, horários, feriados e backup</small></div>
+        <button class="botao" type="button" data-ir="ajustes">Editar</button></div>
+      ${estado.ehAdmin ? `<div class="item-conta"><div class="grow"><b>Administração</b><small>Convites e lista de espera</small></div>
+        <button class="botao" type="button" data-ir="administracao">Abrir</button></div>` : ""}
+      <button class="botao perigo" id="btn-sair-conta" type="button">Sair</button>
+    </section>`;
+  voltarCalendario(alvo);
+  alvo.querySelectorAll("[data-ir]").forEach((b) =>
+    b.addEventListener("click", () => { estado.aba = b.dataset.ir; render(); }));
+  document.getElementById("btn-sair-conta").addEventListener("click", sair);
 }
 
 const ROTULO_TIPO = { original: "Original", extra: "Extra", troca: "Troca", cedido: "Cedido", folga: "Folga" };
@@ -599,13 +647,13 @@ function renderCalendario(alvo) {
   alvo.innerHTML = `
     <section class="cartao">
       <div class="cal-cabecalho">
-        <button class="seta" id="mes-anterior" type="button" aria-label="Mês anterior">‹</button>
         <button class="mes" id="mes-titulo" type="button">${tituloMes(mes)}</button>
+        <button class="seta" id="mes-anterior" type="button" aria-label="Mês anterior">‹</button>
         <button class="seta" id="mes-seguinte" type="button" aria-label="Próximo mês">›</button>
-      </div>
-      <div class="visao" role="group" aria-label="Visão do calendário">
-        <button type="button" data-visao="mes" class="${a.visaoCalendario !== "linha_do_tempo" ? "ativa" : ""}">Mês</button>
-        <button type="button" data-visao="linha_do_tempo" class="${a.visaoCalendario === "linha_do_tempo" ? "ativa" : ""}">Linha do tempo</button>
+        <div class="visao" role="group" aria-label="Visão do calendário">
+          <button type="button" data-visao="mes" class="${a.visaoCalendario !== "linha_do_tempo" ? "ativa" : ""}">Mês</button>
+          <button type="button" data-visao="linha_do_tempo" class="${a.visaoCalendario === "linha_do_tempo" ? "ativa" : ""}">Lista</button>
+        </div>
       </div>
       ${corpo}
       <div class="legenda">
@@ -616,16 +664,11 @@ function renderCalendario(alvo) {
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
       </div>
-      
-    </section>
-    <section class="cartao">
-      <h2>Resumo do mês</h2>
-      <div class="resumo">
-        <div class="item"><span class="valor">${efetivos}</span><span class="nome">plantões</span></div>
-        <div class="item"><span class="valor">${extras}</span><span class="nome">extras</span></div>
-        <div class="item"><span class="valor">${contam} de ${a.limiteMovimentacoesMes}</span><span class="nome">movimentações que contam</span></div>
+      <div class="resumo-linha">
+        <span>${efetivos} plantões no mês</span>
+        <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
       </div>
-      
+      <div class="conta-row"><button class="link-botao" id="btn-conta" type="button">Conta</button></div>
     </section>`;
 
   document.getElementById("mes-anterior").addEventListener("click", () => {
@@ -642,6 +685,7 @@ function renderCalendario(alvo) {
     }));
   alvo.querySelectorAll("[data-dia]").forEach((b) =>
     b.addEventListener("click", () => abrirDia(b.dataset.dia)));
+  document.getElementById("btn-conta").addEventListener("click", () => { estado.aba = "conta"; render(); });
 }
 
 function abrirIrParaMes() {
@@ -762,6 +806,7 @@ function abrirDia(data) {
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
 
+  voltarCalendario(alvo);
   const campo = (id) => document.getElementById(id);
   if (campo("acao-original")) campo("acao-original").addEventListener("click", () => {
     estado.dados.originais.push({ id: novoId(), data, turno: campo("acao-turno").value });
@@ -878,6 +923,7 @@ function renderValores(alvo) {
         ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
       
     </section>`;
+  voltarCalendario(alvo);
   document.getElementById("janela-anterior").addEventListener("click", () => {
     estado.refValores = somarDias(prev.janela.inicio, -1); render();
   });
@@ -1021,6 +1067,7 @@ function renderAjustes(alvo) {
       <button class="botao" id="btn-sair" type="button">Sair</button>
     </section>`;
 
+  voltarCalendario(alvo);
   const campo = (id) => document.getElementById(id);
   let timer = null;
   const salvarAjustes = () => {
@@ -1211,6 +1258,7 @@ async function renderAdministracao(alvo) {
     }
   };
 
+  voltarCalendario(alvo);
   alvo.querySelectorAll("[data-aprovar-espera]").forEach((b) =>
     b.addEventListener("click", async () => {
       try {
