@@ -9,15 +9,15 @@ import {
   movimentacoesQueContam, simular, categoriaDoDia, previsaoDaJanela,
   formatarReais, somarDias,
 } from "./regras.js";
-import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno } from "./feriados.js";
+import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno, validarFeriadoPersonalizado } from "./feriados.js";
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
 import { conectarDrive, driveConectado, enviarBackupDrive, contaDrive, desconectarDrive } from "./drive.js";
 import {
   gerarIcs, conferirDemonstrativo, registrarEventoAuditoria,
-  verificarAuditoria, sugerirDiasVizinhos,
+  verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.8.20261219.0615";
+const VERSAO = "1.8.20261219.0622";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -578,6 +578,7 @@ function auditar(acao, detalhe) {
   estado.dados.auditoria = registrarEventoAuditoria(estado.dados.auditoria, {
     id: novoId(), em: new Date().toISOString(), acao, detalhe: String(detalhe || ""),
   });
+  estado.dados.ajustes = { ...estado.dados.ajustes, ancoraAuditoria: ancoraAuditoria(estado.dados.auditoria) };
 }
 
 // Backup automático no Drive da pessoa: uma vez por dia, ao salvar,
@@ -1023,7 +1024,9 @@ function auditoriaHtml() {
 }
 
 function exportarIcs() {
-  const ics = gerarIcs(estado.dados.originais, estado.dados.movimentacoes, ajustes(), new Date().toISOString());
+  let ics;
+  try { ics = gerarIcs(estado.dados.originais, estado.dados.movimentacoes, ajustes(), new Date().toISOString(), { fusoHorario: Intl.DateTimeFormat().resolvedOptions().timeZone }); }
+  catch (e) { aviso(e.message); return; }
   const blob = new Blob([ics], { type: "text/calendar" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -1074,7 +1077,7 @@ function renderConta(alvo) {
   if (histTipo) histTipo.addEventListener("change", () => { estado.histTipo = histTipo.value; render(); });
   const btnAud = document.getElementById("btn-verificar-auditoria");
   if (btnAud) btnAud.addEventListener("click", () => {
-    const r = verificarAuditoria(estado.dados.auditoria || []);
+    const r = verificarAuditoria(estado.dados.auditoria || [], ajustes().ancoraAuditoria);
     estado.resultadoAuditoria = r.integra
       ? `Cadeia íntegra: ${r.eventos} evento(s) conferem.`
       : `Cadeia quebrada no evento ${r.quebrouEm + 1} de ${r.eventos}.`;
@@ -1439,6 +1442,7 @@ function abrirDia(data) {
     <p class="suave">${diaSemana(data)} · ${ROTULO_TIPO[tipo]}${cat === "feriado" ? " · valor de fim de semana" : cat === "fds" ? " · fim de semana" : ""}</p>
     ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
     <p>${esc(descricao)}</p>
+    ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
     ${acoes}
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
@@ -1570,10 +1574,11 @@ function renderValores(alvo) {
           <tr><td>${nome}</td><td>${c.horas.toLocaleString("pt-BR")}h</td>
           <td>${c.valorCentavos === null ? "sem taxa" : formatarReais(c.valorCentavos)}</td></tr>`).join("")}
         <tr class="total"><td>Total previsto</td><td></td>
-          <td>${prev.temTaxaFaltando ? "incompleto" : formatarReais(prev.totalCentavos)}</td></tr>
+          <td>${(prev.temTaxaFaltando || prev.totalCentavos === null) ? "incompleto" : formatarReais(prev.totalCentavos)}</td></tr>
       </table>` : `<p>Nenhum plantão nesta janela ainda.</p>`}
-      ${prev.temTaxaFaltando
-        ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
+      ${prev.temTaxaFaltando ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
+      ${(prev.erros || []).map((e) => `<div class="alerta amarelo">${esc(e)}</div>`).join("")}
+      ${prev.janela.fimAjustado ? `<p class="suave">Fim da janela ajustado para cobrir todos os dias sem sobrepor.</p>` : ""}
     </details>
     <details class="cartao secao"><summary>Conferir demonstrativo</summary>
       <p class="suave">Digite as horas do demonstrativo desta janela.</p>
@@ -1607,8 +1612,10 @@ function renderValores(alvo) {
       estado.dados.originais, estado.dados.movimentacoes, a, estado.refValores, digitadas);
     const rotulos = { diurnaSemana: "Diurna, semana", diurnaFds: "Diurna, fim de semana",
       noturnaSemana: "Noturna, semana", noturnaFds: "Noturna, fim de semana" };
-    document.getElementById("demo-resultado").innerHTML = r.confere
-      ? `<div class="alerta verde">Confere: as horas do demonstrativo batem com a escala.</div>`
+    document.getElementById("demo-resultado").innerHTML = r.valido === false
+      ? `<div class="alerta vermelho">${esc((r.erros || []).join(" "))}</div>`
+      : r.confere
+      ? `<div class="alerta verde">Confere: as horas do demonstrativo batem com a escala, tolerância de ${r.toleranciaHoras}h.</div>`
       : `<div class="alerta vermelho">Não confere.</div>` +
         Object.entries(r.categorias).filter(([, c]) => c.diferencaHoras !== 0).map(([chave, c]) =>
           `<p>${rotulos[chave]}: demonstrativo ${c.digitado}h, escala ${c.esperado}h, diferença ${c.diferencaHoras > 0 ? "+" : ""}${c.diferencaHoras}h${c.diferencaValorCentavos !== null ? " (" + formatarReais(c.diferencaValorCentavos) + ")" : ""}.</p>`).join("") +
@@ -1707,7 +1714,7 @@ function renderAjustes(alvo) {
       <div class="lista-feriados">
         ${feriados.map((f) => `
           <div class="feriado-linha ${f.oculto || !f.camadaLigada ? "oculto" : ""}">
-            <span class="info"><strong>${fmtDataCurta(f.data)}</strong> ${esc(f.nome)}</span>
+            <span class="info"><strong>${f.data ? fmtDataCurta(f.data) : "inválido"}</strong> ${esc(f.nome)}</span>
             <span class="etiqueta">${nomeCamada[f.camada]}${f.personalizado ? " · seu" : ""}</span>
             ${f.personalizado
               ? `<button class="botao botao-pequeno" type="button" data-remover-feriado="${esc(f.data.slice(5))}|${encodeURIComponent(f.nome)}">Remover</button>`
@@ -1858,7 +1865,8 @@ function renderAjustes(alvo) {
     const diasMes = [31,29,31,30,31,30,31,31,30,31,30,31];
     if (!m || !nome || mesNum < 1 || mesNum > 12 || dia < 1 || dia > diasMes[mesNum - 1]) { aviso("Informe uma data real dia/mês (ex.: 15/08) e o nome do feriado."); return; }
     const mesDia = `${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-    if (ajustes().feriadosPersonalizados.some((f) => f.mesDia === mesDia && f.nome.toLowerCase() === nome.toLowerCase())) { aviso("Este feriado já está na lista."); return; }
+    const validacao = validarFeriadoPersonalizado({ mesDia, nome, camada: campo("aj-novo-feriado-camada").value }, ajustes().feriadosPersonalizados);
+    if (!validacao.valido) { aviso(validacao.erros.join(" ")); return; }
     estado.dados.ajustes = {
       ...estado.dados.ajustes,
       feriadosPersonalizados: [
@@ -2165,6 +2173,8 @@ function abrirPreviaImportacao(dados, previa) {
     ${previa.periodo
       ? `<p>Período: <strong>${fmtData(previa.periodo.inicio)}</strong> a <strong>${fmtData(previa.periodo.fim)}</strong>.</p>`
       : `<p>Sem plantões no arquivo.</p>`}
+    <p class="suave">Auditoria no arquivo: ${previa.auditoria ?? 0} evento(s)${previa.nome ? " · nome " + esc(previa.nome) : ""}.</p>
+    ${previa.auditoriaVazia && (estado.dados.auditoria || []).length ? `<div class="alerta amarelo">Arquivo sem auditoria: a auditoria atual será mantida.</div>` : ""}
     <p class="suave">Capital dos ajustes: ${cap ? esc(cap.capital) + " (" + cap.uf + ")" : "não informada"}.
     Taxas de valor: ${previa.temTaxas ? "preenchidas no arquivo" : "em branco"}.</p>
     ${atuais > 0
@@ -2180,7 +2190,7 @@ function abrirPreviaImportacao(dados, previa) {
       originais: dados.originais,
       movimentacoes: dados.movimentacoes,
       ajustes: { ...AJUSTES_PADRAO, ...dados.ajustes },
-      auditoria: dados.auditoria || estado.dados.auditoria || [],
+      auditoria: (dados.auditoria && dados.auditoria.length) ? dados.auditoria : (estado.dados.auditoria || []),
     };
     auditar("importacao", previa.origem);
     salvar();
