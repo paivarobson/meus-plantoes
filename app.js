@@ -494,6 +494,16 @@ function telaPrimeiroUso() {
         </div>`
     : `
         <p class="suave">Valores opcionais. Pode preencher depois nos Ajustes.</p>
+        <div class="grade-campos">
+          ${campoTaxa("pu-taxa-diurna-semana", "Diurna, dia de semana (R$/h)", a.taxaDiurnaSemanaCentavos)}
+          ${campoTaxa("pu-taxa-diurna-fds", "Diurna, fim de semana (R$/h)", a.taxaDiurnaFdsCentavos)}
+          ${campoTaxa("pu-taxa-noturna-semana", "Noturna, dia de semana (R$/h)", a.taxaNoturnaSemanaCentavos)}
+          ${campoTaxa("pu-taxa-noturna-fds", "Noturna, fim de semana (R$/h)", a.taxaNoturnaFdsCentavos)}
+          <label class="campo">Janela da folha começa no dia
+            <input type="number" id="pu-janela-inicio" min="1" max="31" value="${a.janelaInicioDia}"></label>
+          <label class="campo">e termina no dia
+            <input type="number" id="pu-janela-fim" min="1" max="31" value="${a.janelaFimDia}"></label>
+        </div>
         <button class="botao" id="btn-importar-pu" type="button">Já tenho um backup: importar</button>
         <input type="file" id="arquivo-importar-pu" accept="application/json,.json" hidden>`;
   appEl.innerHTML = `
@@ -519,6 +529,13 @@ function telaPrimeiroUso() {
       dados.capitalUf = document.getElementById("pu-capital").value;
       dados.inicioDiurno = document.getElementById("pu-inicio").value || "07:00";
       dados.fimDiurno = document.getElementById("pu-fim").value || "19:00";
+    } else if (passo === 3) {
+      dados.taxaDiurnaSemanaCentavos = lerTaxa("pu-taxa-diurna-semana");
+      dados.taxaDiurnaFdsCentavos = lerTaxa("pu-taxa-diurna-fds");
+      dados.taxaNoturnaSemanaCentavos = lerTaxa("pu-taxa-noturna-semana");
+      dados.taxaNoturnaFdsCentavos = lerTaxa("pu-taxa-noturna-fds");
+      dados.janelaInicioDia = Number(document.getElementById("pu-janela-inicio").value) || 21;
+      dados.janelaFimDia = Number(document.getElementById("pu-janela-fim").value) || 20;
     } else if (passo === 2) {
       dados.limiteMovimentacoesMes = Number(document.getElementById("pu-limite").value) || 3;
       dados.maxDiasSeguidos = Number(document.getElementById("pu-max-seguidos").value) || 3;
@@ -567,19 +584,35 @@ function renderConta(alvo) {
         <span class="avatar" aria-hidden="true">${esc(iniciais)}</span>
         <div><h2>${esc(nome)}</h2><p class="suave">${esc(estado.usuario?.email || "")}</p></div>
       </div>
-      <div class="item-conta"><div class="grow"><b>Sincronizado</b><small>Salvo na conta</small></div></div>
+      <div class="item-conta"><div class="grow"><b>${navigator.onLine ? "Sincronizado" : "Sem conexão"}</b><small>${navigator.onLine ? "Salvo na conta" : "Sincroniza ao voltar a conexão"}</small></div></div>
       <div class="item-conta"><div class="grow"><b>Valores</b><small>Previsão do mês</small></div>
         <button class="botao" type="button" data-ir="valores">Abrir</button></div>
       <div class="item-conta"><div class="grow"><b>Ajustes</b><small>Cidade, horários, feriados e backup</small></div>
         <button class="botao" type="button" data-ir="ajustes">Editar</button></div>
       ${estado.ehAdmin ? `<div class="item-conta"><div class="grow"><b>Administração</b><small>Convites e lista de espera</small></div>
         <button class="botao" type="button" data-ir="administracao">Abrir</button></div>` : ""}
+      <div class="item-conta"><div class="grow"><b>Backup</b><small>Exportar ou importar arquivo</small></div>
+        <button class="botao" type="button" id="btn-exportar-conta">Exportar</button>
+        <button class="botao" type="button" id="btn-importar-conta">Importar</button>
+        <input type="file" id="arquivo-importar-conta" accept="application/json,.json" hidden></div>
+      ${estado.dados.movimentacoes.length ? `<div class="historico"><b>Histórico</b>
+        ${[...estado.dados.movimentacoes].reverse().slice(0, 10).map((m) => `
+          <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.desfeita ? " · desfeita" : ""}</span>
+          ${m.desfeita ? "" : `<button class="botao botao-pequeno" type="button" data-desfazer-hist="${esc(m.id)}">Desfazer</button>`}</div>`).join("")}
+      </div>` : ""}
       <button class="botao perigo" id="btn-sair-conta" type="button">Sair</button>
     </section>`;
   voltarCalendario(alvo);
   alvo.querySelectorAll("[data-ir]").forEach((b) =>
     b.addEventListener("click", () => { estado.aba = b.dataset.ir; render(); }));
   document.getElementById("btn-sair-conta").addEventListener("click", sair);
+  document.getElementById("btn-exportar-conta").addEventListener("click", exportarArquivo);
+  ligarImportacao("btn-importar-conta", "arquivo-importar-conta");
+  alvo.querySelectorAll("[data-desfazer-hist]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const mov = estado.dados.movimentacoes.find((m) => m.id === b.dataset.desfazerHist);
+      if (mov) { mov.desfeita = true; salvar(); render(); aviso("Movimentação desfeita."); }
+    }));
 }
 
 const ROTULO_TIPO = { original: "Original", extra: "Extra", troca: "Troca", cedido: "Cedido", folga: "Folga" };
@@ -587,6 +620,52 @@ const ROTULO_TIPO = { original: "Original", extra: "Extra", troca: "Troca", cedi
 function tipoDoDia(agenda, data) {
   const p = agenda.get(data);
   return p ? p.tipo : "folga";
+}
+
+function rotuloDia(agenda, data) {
+  const p = agenda.get(data);
+  if (!p) {
+    const ontem = agenda.get(somarDias(data, -1));
+    if (ontem && ontem.turno === "24h" && ontem.tipo !== "cedido") return "Folga após dobra";
+    return "Folga";
+  }
+  if (p.tipo === "extra") {
+    const mov = movimentacaoDoDia(data);
+    return mov?.origem === "cedido_colega" ? "Extra · cedido" : "Extra";
+  }
+  return ROTULO_TIPO[p.tipo];
+}
+function diasProjetados(agenda, mes, a) {
+  const projetados = new Set();
+  if (a.projecaoLigada === false) return projetados;
+  if (mes <= mesDe(hoje())) return projetados;
+  if ([...agenda.keys()].some((d) => d.startsWith(mes))) return projetados;
+  const anteriores = [...agenda.entries()]
+    .filter(([d, p]) => d < mes + "-01" && p.tipo !== "cedido").map(([d]) => d).sort();
+  if (!anteriores.length) return projetados;
+  const ancora = anteriores[anteriores.length - 1];
+  const [ano, mesNum] = mes.split("-").map(Number);
+  const ultimoDia = new Date(Date.UTC(ano, mesNum, 0)).getUTCDate();
+  for (let d = 1; d <= ultimoDia; d++) {
+    const data = `${mes}-${String(d).padStart(2, "0")}`;
+    const diff = Math.round((Date.parse(data) - Date.parse(ancora)) / 86400000);
+    if (diff % 3 === 0) projetados.add(data);
+  }
+  return projetados;
+}
+function faixaHoje(agenda) {
+  const h = hoje();
+  const p = agenda.get(h);
+  const trabalhaHoje = p && p.tipo !== "cedido";
+  let proximo = "";
+  for (let i = 1; i <= 60; i++) {
+    const data = somarDias(h, i);
+    const q = agenda.get(data);
+    const trabalha = q && q.tipo !== "cedido";
+    if (trabalhaHoje && !trabalha) { proximo = i === 1 ? "Folga amanhã" : `Próxima folga: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
+    if (!trabalhaHoje && trabalha) { proximo = i === 1 ? "Plantão amanhã" : `Próximo plantão: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
+  }
+  return `<div class="faixa-hoje"><b>${trabalhaHoje ? "Plantão de hoje" : "Folga de hoje"}</b>${proximo ? `<span>${proximo}</span>` : ""}</div>`;
 }
 
 function renderCalendario(alvo) {
@@ -603,6 +682,7 @@ function renderCalendario(alvo) {
     .filter(([d, p]) => d.startsWith(mes) && p.tipo === "extra").length;
   const contam = movimentacoesQueContam(estado.dados.movimentacoes, mes);
 
+  const projetados = diasProjetados(agenda, mes, a);
   let corpo = "";
   if (a.visaoCalendario === "linha_do_tempo") {
     const linhas = [];
@@ -612,9 +692,9 @@ function renderCalendario(alvo) {
       const p = agenda.get(data);
       const feriado = feriadoNaData(data, a);
       linhas.push(`
-        <button type="button" class="tempo-dia ${data === hoje() ? "hoje" : ""}" data-dia="${data}">
+        <button type="button" class="tempo-dia ${projetados.has(data) ? "projecao" : ""} ${data === hoje() ? "hoje" : ""}" data-dia="${data}">
           <span class="selo ${tipo}">${d}<br><small>${diaSemana(data).slice(0, 3)}</small></span>
-          <span class="detalhe"><strong>${ROTULO_TIPO[tipo]}</strong>
+          <span class="detalhe"><strong>${projetados.has(data) ? "Projeção" : rotuloDia(agenda, data)}</strong>
             ${p && tipo !== "cedido" ? `<span class="suave">${esc(rotuloTurno(p.turno))}</span>` : ""}
             ${feriado ? `<br><span class="suave">Feriado: ${esc(feriado.nome)}</span>` : ""}
           </span>
@@ -632,19 +712,20 @@ function renderCalendario(alvo) {
       const tipo = tipoDoDia(agenda, data);
       const p = agenda.get(data);
       const feriado = fora ? null : feriadoNaData(data, a);
-      const excecao = p && p.turno !== "diurno" ? (p.turno === "24h" ? "24h" : "Noite") : "";
+      const excecao = !p || fora ? "" : p.turno === "24h" ? "24h" : p.turno === "noturno" ? "Noite" : a.inicioDiurno.replace(":00","h") + "–" + a.fimDiurno.replace(":00","h");
       celulas.push(`
-        <button type="button" class="dia ${fora ? "fora" : tipo} ${data === hoje() ? "hoje" : ""}"
+        <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : tipo} ${data === hoje() ? "hoje" : ""}"
           data-dia="${data}" aria-label="${esc(fmtData(data))}, ${ROTULO_TIPO[tipo]}">
           ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
           <span class="numero">${Number(data.slice(8))}</span>
-          ${fora ? "" : `<span class="rotulo">${ROTULO_TIPO[tipo]}${excecao ? " · " + excecao : ""}</span>`}
+          ${fora ? "" : projetados.has(data) ? `<span class="rotulo">Projeção</span>` : `<span class="rotulo">${rotuloDia(agenda, data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
         </button>`);
     }
     corpo = `<div class="grade">${celulas.join("")}</div>`;
   }
 
   alvo.innerHTML = `
+    ${faixaHoje(agenda)}
     <section class="cartao">
       <div class="cal-cabecalho">
         <button class="mes" id="mes-titulo" type="button">${tituloMes(mes)}</button>
@@ -665,7 +746,7 @@ function renderCalendario(alvo) {
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
       </div>
       <div class="resumo-linha">
-        <span>${efetivos} plantões no mês</span>
+        <span>${projetados.size ? projetados.size + " dias projetados, sem escala fechada" : efetivos + " plantões no mês"}</span>
         <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
       </div>
       <div class="conta-row"><button class="link-botao" id="btn-conta" type="button">Conta</button></div>
@@ -806,7 +887,6 @@ function abrirDia(data) {
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
 
-  voltarCalendario(alvo);
   const campo = (id) => document.getElementById(id);
   if (campo("acao-original")) campo("acao-original").addEventListener("click", () => {
     estado.dados.originais.push({ id: novoId(), data, turno: campo("acao-turno").value });
@@ -902,8 +982,7 @@ function renderValores(alvo) {
     ["Noturna, fim de semana e feriado", prev.categorias.noturnaFds],
   ].filter(([, c]) => c.horas > 0);
   alvo.innerHTML = `
-    <section class="cartao">
-      <h2>Previsão de valores</h2>
+    <details class="cartao secao"><summary>Previsão de valores</summary>
       <div class="cal-cabecalho">
         <button class="seta" id="janela-anterior" type="button" aria-label="Janela anterior">‹</button>
         <div class="mes" style="cursor:default">${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)}</div>
@@ -956,8 +1035,7 @@ function renderAjustes(alvo) {
   const nomeCamada = { nacional: "Nacional", estadual: "Estadual", municipal: "Municipal" };
 
   alvo.innerHTML = `
-    <section class="cartao">
-      <h2>Você e sua escala</h2>
+    <details class="cartao secao" open><summary>Você e sua escala</summary>
       <label class="campo">Seu nome
         <input type="text" id="aj-nome" value="${esc(a.nome)}">
       </label>
@@ -981,10 +1059,11 @@ function renderAjustes(alvo) {
           <input type="number" id="aj-folga-apos" min="0" max="14" value="${a.folgaAposMaximo}"></label>
       </div>
       <p class="suave">Descanso só alerta.</p>
-    </section>
+      <label class="interruptor">Projetar mês futuro sem escala (trabalha 1, folga 2)
+        <input type="checkbox" id="aj-projecao" ${a.projecaoLigada !== false ? "checked" : ""}></label>
+    </details>
 
-    <section class="cartao">
-      <h2>Feriados ${cap ? "de " + esc(cap.capital) + " (" + cap.uf + ")" : ""}</h2>
+    <details class="cartao secao"><summary>Feriados ${cap ? "de " + esc(cap.capital) + " (" + cap.uf + ")" : ""}</h2>
       <label class="interruptor">Feriados nacionais
         <input type="checkbox" id="aj-camada-nacional" ${a.feriadosCamadas.nacional ? "checked" : ""}></label>
       <label class="interruptor">Feriados estaduais
@@ -1027,7 +1106,7 @@ function renderAjustes(alvo) {
       </label>
       <button class="botao" id="aj-adicionar-feriado" type="button">Adicionar feriado</button>`
       : `<p class="suave">Escolha a capital.</p>`}
-    </section>
+    </details>
 
     <section class="cartao">
       <h2>Previsão de valores</h2>
@@ -1044,28 +1123,26 @@ function renderAjustes(alvo) {
         <label class="campo">e termina no dia
           <input type="number" id="aj-janela-fim" min="1" max="31" value="${a.janelaFimDia}"></label>
       </div>
-    </section>
+    </details>
 
-    <section class="cartao">
-      <h2>Backup</h2>
+    <details class="cartao secao"><summary>Backup</summary>
       <button class="botao" id="btn-exportar" type="button">Exportar arquivo de backup</button>
       <button class="botao" id="btn-importar" type="button">Importar backup</button>
       <input type="file" id="arquivo-importar" accept="application/json,.json" hidden>
       <p class="suave">Importar mostra prévia antes de gravar.</p>
-      <h3>Google Drive</h3>
+      ${driveConfigurado() ? "<h3>Google Drive</h3>" : ""}
       ${driveConfigurado()
         ? `<p class="suave">Pasta "Meus Plantões" do seu Drive.</p>
            <button class="botao" id="btn-drive-conectar" type="button">
              ${driveConectado() ? "Drive conectado" : "Conectar meu Drive"}</button>
            <button class="botao principal" id="btn-drive-enviar" type="button">Enviar backup para o Drive</button>`
-        : `<p class="suave">Drive não configurado.</p>`}
-    </section>
+        : ``}
+    </details>
 
-    <section class="cartao">
-      <h2>Conta</h2>
+    <details class="cartao secao"><summary>Conta</summary>
       <p class="suave">Entrando como ${esc(estado.usuario?.email || "")} · versão ${VERSAO}</p>
       <button class="botao" id="btn-sair" type="button">Sair</button>
-    </section>`;
+    </details>`;
 
   voltarCalendario(alvo);
   const campo = (id) => document.getElementById(id);
@@ -1098,6 +1175,7 @@ function renderAjustes(alvo) {
         taxaNoturnaFdsCentavos: lerTaxa("aj-taxa-noturna-fds"),
         janelaInicioDia: Number(campo("aj-janela-inicio").value) || 21,
         janelaFimDia: Number(campo("aj-janela-fim").value) || 20,
+        projecaoLigada: campo("aj-projecao").checked,
       };
       salvar();
     }, 500);
@@ -1219,7 +1297,7 @@ async function renderAdministracao(alvo) {
       <label class="campo">E-mail da pessoa
         <input type="email" id="admin-convite-email" autocomplete="off">
       </label>
-      <button class="botao principal" id="admin-convidar" type="button">Enviar convite</button>
+      <button class="botao principal" id="admin-convidar" type="button">Criar convite</button>
       ${convites.length ? `<h3>Convites ativos</h3>` + convites.map((c) => `
         <div class="feriado-linha">
           <span class="info">${esc(c.email)}</span>

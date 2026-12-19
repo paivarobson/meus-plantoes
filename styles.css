@@ -299,3 +299,11 @@ input,select,textarea{min-height:50px;padding:11px 13px;border:1.5px solid var(-
 .item-conta{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--borda)}
 .item-conta .grow{flex:1;min-width:0}.item-conta b{display:block}.item-conta small{color:var(--texto-suave)}
 .item-conta .botao{width:auto;min-height:44px;padding:9px 16px;flex:none}
+
+.faixa-hoje{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--cartao);border:1px solid var(--borda);border-radius:16px;padding:12px 16px}
+.faixa-hoje span{color:var(--texto-suave)}
+.dia.projecao{background:transparent;border:2px dashed var(--borda);color:var(--texto-suave)}
+.tempo-dia.projecao{opacity:.75}
+.dia .rotulo.horario{font-size:11px;opacity:.85}
+details.secao summary{font-size:20px;font-weight:800;cursor:pointer;padding:4px 0}
+.historico{border-top:1px solid var(--borda);padding-top:14px;display:flex;flex-direction:column;gap:8px}

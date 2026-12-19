@@ -51,6 +51,7 @@ export const AJUSTES_PADRAO = {
   janelaInicioDia: 21,
   janelaFimDia: 20,
   visaoCalendario: "mes", // "mes" | "linha_do_tempo"
+  projecaoLigada: true, // mês futuro sem escala: trabalha 1, folga 2
 };
 
 export function ajustesComPadrao(ajustes) {
