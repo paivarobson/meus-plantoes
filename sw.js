@@ -24,10 +24,6 @@ const ARQUIVOS = [
   "manifest.webmanifest",
   "icons/icon.svg",
   "icons/icon-maskable.svg",
-  "icons/icon-192.png",
-  "icons/icon-512.png",
-  "icons/icon-maskable-512.png",
-  "icons/apple-touch-icon.png",
 ];
 // Mesma base e versão que o app.js importa em iniciarFirebase.
 const SDK_FIREBASE = [
@@ -66,10 +62,12 @@ async function limparCachesAntigos(nomeAtual) {
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(await nomeDoCache());
-    await cache.addAll(ARQUIVOS);
-    // SDK externo: tenta precarregar tudo; se a rede falhar num
-    // arquivo, ele entra no cache no primeiro uso com internet.
-    await Promise.allSettled(SDK_FIREBASE.map((url) => cache.add(url)));
+    // Arquivo a arquivo, tolerante: um arquivo faltando ou uma falha
+    // de rede num item nunca derruba a instalação offline inteira.
+    // O que faltar entra no cache no primeiro uso com internet.
+    await Promise.allSettled(
+      [...ARQUIVOS, ...SDK_FIREBASE].map((url) => cache.add(url)),
+    );
     await self.skipWaiting();
   })());
 });

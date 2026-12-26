@@ -81,11 +81,11 @@ test("29 (HTML/CSS): h1, região viva só no aviso, folha focável e foco visív
   assert.match(css, /body:has\(\.folha-fundo:not\(\[hidden\]\)\)\{overflow:hidden\}/);
 });
 
-test("30: PWA com cores atuais, color-scheme, área segura, dvh e ícones em arquivo", () => {
+test("30: PWA com cores atuais, color-scheme, área segura, dvh e ícones PNG embutidos", () => {
   assert.match(html, /<meta name="color-scheme" content="light dark">/);
   assert.match(html, /theme-color" media="\(prefers-color-scheme: light\)" content="#0c6b63"/);
   assert.match(html, /theme-color" media="\(prefers-color-scheme: dark\)" content="#0c1416"/);
-  assert.doesNotMatch(html, /data:image/);
+  assert.match(html, /apple-touch-icon[^>]*href="data:image\/png;base64,/);
   assert.match(css, /color-scheme:light dark/);
   assert.match(css, /max-height:92dvh/);
   assert.match(css, /\.aviso\{[^}]*env\(safe-area-inset-bottom\)/s);
@@ -96,9 +96,18 @@ test("30: PWA com cores atuais, color-scheme, área segura, dvh e ícones em arq
   assert.equal(manifesto.background_color, "#eef3f2");
   assert.equal(manifesto.theme_color, "#0c6b63");
   for (const icone of manifesto.icons) {
-    assert.doesNotMatch(icone.src, /^data:/);
-    assert.ok(existsSync(new URL(`../${icone.src}`, import.meta.url)), icone.src);
+    if (icone.type === "image/png") {
+      // PNG embutido como texto: o envio ao GitHub só aceita UTF-8,
+      // arquivo PNG solto retornava 404 no endereço publicado.
+      assert.match(icone.src, /^data:image\/png;base64,/);
+    } else {
+      assert.ok(existsSync(new URL(`../${icone.src}`, import.meta.url)), icone.src);
+    }
   }
+  // Instalação do cache tolerante, arquivo a arquivo.
+  assert.doesNotMatch(sw, /cache\.addAll/);
+  assert.match(sw, /Promise\.allSettled\(\s*\[\.\.\.ARQUIVOS, \.\.\.SDK_FIREBASE\]/);
+  assert.doesNotMatch(sw, /icons\/[^"]+\.png/);
 });
 
 // Service worker executado com mocks: precarrega o SDK, deriva o nome
