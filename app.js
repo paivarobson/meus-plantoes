@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.9.20261219.0639";
+const VERSAO = "1.10.20261226.1348";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -41,7 +41,7 @@ const estado = {
   perfil: null, // profiles/{uid}: { email, nome, role, status }
   ehAdmin: false,
   dados: null, // { primeiroUsoFeito, originais, movimentacoes, ajustes }
-  aba: "calendario", // calendario | valores | ajustes | administracao
+  aba: "calendario", // calendario | valores | ajustes | administracao | agenda-usuario
   mes: mesDe(hoje()),
   refValores: hoje(),
   modoEntrar: "entrar", // entrar | criar
@@ -61,7 +61,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "",
-  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", editandoNome: false,
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", editandoNome: false, agendaUsuario: null, // { perfil, dados, mes } só leitura do administrador
 };
 
 // ---------- utilidades ----------
@@ -973,6 +973,7 @@ function telaPrincipal() {
   if (estado.aba === "valores") renderValores(alvo);
   else if (estado.aba === "conta") renderConta(alvo);
   else if (estado.aba === "administracao" && estado.ehAdmin) renderAdministracao(alvo);
+  else if (estado.aba === "agenda-usuario" && estado.ehAdmin) renderAgendaUsuario(alvo);
   else if (estado.aba === "ajustes") renderAjustes(alvo);
   else renderCalendario(alvo);
 }
@@ -1060,7 +1061,7 @@ function renderConta(alvo) {
         <button class="botao" type="button" data-ir="valores">Abrir</button></div>
       <div class="item-conta"><div class="grow"><b>Ajustes</b><small>Cidade, horários, feriados e backup</small></div>
         <button class="botao" type="button" data-ir="ajustes">Editar</button></div>
-      ${estado.ehAdmin ? `<div class="item-conta"><div class="grow"><b>Administração</b><small>Convites e lista de espera</small></div>
+      ${estado.ehAdmin ? `<div class="item-conta"><div class="grow"><b>Administração</b><small>Convites, lista de espera e agendas</small></div>
         <button class="botao" type="button" data-ir="administracao">Abrir</button></div>` : ""}
       <div class="item-conta"><div class="grow"><b>Backup</b><small>Exportar ou importar arquivo</small></div>
         <button class="botao" type="button" id="btn-exportar-conta">Exportar</button>
@@ -1954,9 +1955,11 @@ function renderAjustes(alvo) {
 
 
 // ---------- administração ----------
-// Só cadastro e aprovação: lista de espera, convites e status das
-// contas. Plantão de usuária não aparece aqui e as regras do servidor
-// nem deixam o administrador ler esse conteúdo.
+// Cadastro e aprovação: lista de espera, convites e status das
+// contas. Desde a fase 1 do desenho D38, o administrador geral também
+// abre a agenda de cada usuário em somente leitura, sem valores; as
+// regras do servidor permitem essa leitura e negam qualquer escrita
+// dele no documento de outra pessoa.
 
 async function renderAdministracao(alvo) {
   alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
@@ -2044,6 +2047,7 @@ async function renderAdministracao(alvo) {
           <span class="info"><strong>${esc(perfil.nome || "Sem nome")}</strong>
             ${perfil.role === "admin" ? `<span class="etiqueta">administrador</span>` : ""}<br>
             <span class="suave">${esc(perfil.email)} · ${rotuloStatus[perfil.status] || esc(perfil.status)}</span></span>
+          <button class="botao botao-pequeno" type="button" data-ver-agenda="${esc(perfil.id)}">Ver agenda</button>
           ${perfil.id === estado.usuario.uid ? `<span class="etiqueta">você</span>`
             : perfil.status === "approved"
               ? `<button class="botao botao-pequeno perigo" type="button" data-desativar="${esc(perfil.id)}">Desativar</button>`
@@ -2159,9 +2163,204 @@ async function renderAdministracao(alvo) {
     try { await fsMod.updateDoc(fsMod.doc(db, "feedback", b.dataset.lerFeedback), { status: "lido" }); recarregar(); }
     catch (e) { aviso(mensagemErro(e)); }
   }));
+  alvo.querySelectorAll("[data-ver-agenda]").forEach((b) =>
+    b.addEventListener("click", async () => {
+      const perfil = perfis.find((x) => x.id === b.dataset.verAgenda);
+      if (!perfil) return;
+      b.disabled = true;
+      try {
+        const snap = await fsMod.getDoc(fsMod.doc(db, "users", perfil.id));
+        const bruto = snap.exists() ? snap.data() : null;
+        // Sem valores na tela do administrador: taxas e janela da
+        // folha saem da cópia antes de qualquer exibição.
+        const ajustesLimpos = { ...(bruto?.ajustes || {}) };
+        for (const chave of Object.keys(ajustesLimpos)) {
+          if (chave.startsWith("taxa") || chave.startsWith("janela")) delete ajustesLimpos[chave];
+        }
+        estado.agendaUsuario = {
+          perfil,
+          mes: mesDe(hoje()),
+          dados: bruto ? {
+            originais: bruto.originais || [],
+            movimentacoes: bruto.movimentacoes || [],
+            ajustes: ajustesLimpos,
+            atualizadoEm: bruto.atualizadoEm || "",
+          } : null,
+        };
+        estado.aba = "agenda-usuario";
+        render();
+      } catch (e) {
+        b.disabled = false;
+        aviso(mensagemErro(e));
+      }
+    }));
   mudarStatus("[data-desativar]", "disabled", "Conta desativada.");
   mudarStatus("[data-reativar]", "approved", "Conta reativada.");
   mudarStatus("[data-aprovar-perfil]", "approved", "Conta aprovada.");
+}
+
+
+// Agenda de um usuário, aberta pelo administrador geral em somente
+// leitura (fase 1 do D38): mesmo calendário conhecido, sem valores e
+// sem nenhum botão de alterar. A escrita é negada nas regras do
+// servidor, não só escondida aqui.
+function renderAgendaUsuario(alvo) {
+  const visao = estado.agendaUsuario;
+  if (!visao) { estado.aba = "administracao"; renderAdministracao(alvo); return; }
+  const { perfil, dados } = visao;
+  const nome = perfil.nome || "Sem nome";
+  const voltar = `<button class="link-botao voltar" type="button" id="agenda-voltar">← Administração</button>`;
+  if (!dados) {
+    alvo.innerHTML = `${voltar}<section class="cartao">
+      <h2>Agenda de ${esc(nome)}</h2>
+      <p class="suave">${esc(perfil.email || "")}</p>
+      <p>Esta conta ainda não tem agenda lançada.</p></section>`;
+    document.getElementById("agenda-voltar").addEventListener("click", () => {
+      estado.agendaUsuario = null; estado.aba = "administracao"; render();
+    });
+    return;
+  }
+  const a = ajustesComPadrao(dados.ajustes);
+  const agenda = agendaEfetiva(dados.originais, dados.movimentacoes);
+  const mes = visao.mes;
+  const [ano, mesNum] = mes.split("-").map(Number);
+  const primeiro = `${mes}-01`;
+  const ultimoDia = new Date(Date.UTC(ano, mesNum, 0)).getUTCDate();
+  const ultimo = `${mes}-${String(ultimoDia).padStart(2, "0")}`;
+  const efetivos = [...agenda.entries()]
+    .filter(([d, p]) => d.startsWith(mes) && p.tipo !== "cedido").length;
+  const contam = movimentacoesQueContam(dados.movimentacoes, mes);
+  const movDoDia = (data) => [...dados.movimentacoes].reverse().find(
+    (m) => !m.desfeita && m.dias.some((d) => d.data === data));
+  const rotulo = (data) => {
+    const p = agenda.get(data);
+    if (!p) {
+      const ontem = agenda.get(somarDias(data, -1));
+      return ontem && ontem.turno === "24h" && ontem.tipo !== "cedido"
+        ? "Folga após dobra" : "Folga";
+    }
+    if (p.tipo === "extra") {
+      return movDoDia(data)?.origem === "cedido_colega" ? "Extra · cedido" : "Extra";
+    }
+    return ROTULO_TIPO[p.tipo];
+  };
+  const turnoTexto = (turno) => turno === "noturno"
+    ? `Noturno ${a.inicioNoturno}–${a.fimNoturno}`
+    : turno === "24h" ? "24h" : `${a.inicioDiurno}–${a.fimDiurno}`;
+
+  const inicioGrade = somarDias(primeiro, -new Date(primeiro + "T12:00:00Z").getUTCDay());
+  const celulas = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
+    .map((d) => `<div class="dia-semana">${d}</div>`);
+  for (let i = 0; i < 42; i++) {
+    const data = somarDias(inicioGrade, i);
+    if (i >= 35 && data > ultimo && new Date(data + "T12:00:00Z").getUTCDay() === 0) break;
+    const fora = !data.startsWith(mes);
+    const tipo = tipoDoDia(agenda, data);
+    const p = agenda.get(data);
+    const feriado = fora ? null : feriadoNaData(data, a);
+    const excecao = !p || fora ? "" : p.turno === "24h" ? "24h"
+      : p.turno === "noturno" ? "Noite"
+      : a.inicioDiurno.replace(":00", "h") + "–" + a.fimDiurno.replace(":00", "h");
+    celulas.push(`
+      <button type="button" class="dia ${fora ? "fora" : tipo} ${data === hoje() ? "hoje" : ""}"
+        data-dia-agenda="${data}" aria-label="${esc(fmtData(data))}, ${ROTULO_TIPO[tipo]}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
+        ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
+        <span class="numero">${Number(data.slice(8))}</span>
+        ${fora ? "" : `<span class="rotulo">${rotulo(data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
+      </button>`);
+  }
+  const historico = [...dados.movimentacoes].reverse().slice(0, 50);
+  alvo.innerHTML = `${voltar}
+    <section class="cartao">
+      <h2>Agenda de ${esc(nome)}</h2>
+      <p class="suave">${esc(perfil.email || "")} · somente leitura</p>
+      <div class="cal-cabecalho">
+        <button class="mes" id="agenda-mes-titulo" type="button">${tituloMes(mes)}</button>
+        <button class="seta" id="agenda-mes-anterior" type="button" aria-label="Mês anterior">‹</button>
+        <button class="hoje-btn" id="agenda-btn-hoje" type="button">Hoje</button>
+        <button class="seta" id="agenda-mes-seguinte" type="button" aria-label="Próximo mês">›</button>
+      </div>
+      <div class="grade">${celulas.join("")}</div>
+      <div class="legenda">
+        <span><i class="amostra original"></i>Original</span>
+        <span><i class="amostra extra"></i>Extra</span>
+        <span><i class="amostra troca"></i>Troca</span>
+        <span><i class="amostra cedido"></i>Cedido</span>
+        <span><i class="amostra folga"></i>Folga</span>
+        <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
+      </div>
+      <div class="resumo-linha">
+        <span>${efetivos} plantões no mês</span>
+        <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
+      </div>
+      <p class="suave">Plantão ${esc(a.inicioDiurno)}–${esc(a.fimDiurno)} · limite de ${a.limiteMovimentacoesMes} movimentações por mês${dados.atualizadoEm ? ` · atualizado em ${esc(String(dados.atualizadoEm).slice(0, 10))}` : ""}</p>
+      ${historico.length ? `<div class="historico"><b>Histórico de movimentações</b>
+        ${historico.map((m) => `
+        <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.colega ? " · com " + esc(m.colega) : ""}${m.desfeita ? " · desfeita" : ""}</span></div>`).join("")}
+      </div>` : ""}
+    </section>`;
+  document.getElementById("agenda-voltar").addEventListener("click", () => {
+    estado.agendaUsuario = null; estado.aba = "administracao"; render();
+  });
+  document.getElementById("agenda-mes-anterior").addEventListener("click", () => {
+    visao.mes = somarMes(visao.mes, -1); render();
+  });
+  document.getElementById("agenda-mes-seguinte").addEventListener("click", () => {
+    visao.mes = somarMes(visao.mes, 1); render();
+  });
+  document.getElementById("agenda-btn-hoje").addEventListener("click", () => {
+    visao.mes = mesDe(hoje()); render();
+  });
+  document.getElementById("agenda-mes-titulo").addEventListener("click", () => {
+    const anoAtual = Number(visao.mes.split("-")[0]);
+    const abrirAno = (anoEscolhido) => {
+      abrirFolha(`
+        <h2 id="folha-titulo">Ir para mês e ano</h2>
+        <div class="linha-botoes">
+          <button class="botao" id="agenda-ano-anterior" type="button">‹ ${anoEscolhido - 1}</button>
+          <button class="botao" id="agenda-ano-seguinte" type="button">${anoEscolhido + 1} ›</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          ${MESES.map((nomeMes, i) =>
+            `<button class="botao" type="button" data-mes-agenda="${anoEscolhido}-${String(i + 1).padStart(2, "0")}">${nomeMes}</button>`).join("")}
+        </div>
+        <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
+      document.getElementById("agenda-ano-anterior").addEventListener("click", () => abrirAno(anoEscolhido - 1));
+      document.getElementById("agenda-ano-seguinte").addEventListener("click", () => abrirAno(anoEscolhido + 1));
+      document.querySelectorAll("[data-mes-agenda]").forEach((b) =>
+        b.addEventListener("click", () => { visao.mes = b.dataset.mesAgenda; fecharFolha(); render(); }));
+      document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+    };
+    abrirAno(anoAtual);
+  });
+  alvo.querySelectorAll("[data-dia-agenda]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const data = b.dataset.diaAgenda;
+      const p = agenda.get(data);
+      const tipo = tipoDoDia(agenda, data);
+      const feriado = feriadoNaData(data, a);
+      const mov = movDoDia(data);
+      let descricao = "";
+      if (tipo === "folga") descricao = rotulo(data) === "Folga após dobra"
+        ? "Folga após dobra de 24h, sai às 7h." : "Dia de folga na escala efetiva.";
+      else if (tipo === "original") descricao = `Plantão da escala original, ${turnoTexto(p.turno)}.`;
+      else if (tipo === "cedido") descricao = "Dia da escala cedido: não trabalha neste dia.";
+      else if (tipo === "extra") descricao = `Plantão extra (${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}), ${turnoTexto(p.turno)}.`;
+      else if (tipo === "troca") {
+        const outro = mov?.dias.find((d) => d.data !== data);
+        descricao = `Plantão recebido em troca, ${turnoTexto(p.turno)}.` +
+          (outro ? ` Cedeu ${fmtData(outro.data)}.` : "");
+      }
+      if (mov?.colega) descricao += ` Com ${mov.colega}.`;
+      if (mov?.nota) descricao += ` ${mov.nota}`;
+      abrirFolha(`
+        <h2 id="folha-titulo">${fmtData(data)}</h2>
+        <p class="suave">${diaSemana(data)} · ${ROTULO_TIPO[tipo]} · agenda de ${esc(nome)}, somente leitura</p>
+        ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
+        <p>${esc(descricao)}</p>
+        <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
+      document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+    }));
 }
 
 // ---------- backup: exportar e importar ----------

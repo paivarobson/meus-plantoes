@@ -29,11 +29,15 @@ test("regras: estrutura de coleções e fechamento padrão", () => {
   assert.ok(bloco("match /{document=**}").includes("allow read, write: if false"));
 });
 
-test("regras: plantões só da própria pessoa aprovada, nunca do admin", () => {
+test("regras: plantões do dono; administrador só lê, nunca escreve", () => {
   const users = bloco("match /users/{uid}");
   assert.ok(users.includes("dono(uid) && emailConfirmado() && perfilAprovado(uid)"));
-  assert.ok(!users.includes("ehAdmin"), "admin não pode aparecer nas regras de users");
+  // Fase 1 do D38: leitura do administrador geral, um usuário por vez.
+  assert.ok(users.includes("|| ehAdmin()"));
   assert.ok(users.includes("allow list: if false"));
+  // Escrita e remoção continuam só do dono: ehAdmin não aparece nelas.
+  const escrita = users.slice(users.indexOf("allow create, update"));
+  assert.ok(!escrita.includes("ehAdmin"), "admin não escreve nem apaga plantão");
 });
 
 test("regras: perfil nasce pendente e ninguém se promove", () => {
@@ -140,8 +144,9 @@ test("isolamento no emulador: contas, convite, admin e desativada",
       await assertFails(getDoc(doc(pendente, "users/aprovada1")));
       await assertFails(setDoc(doc(pendente, "users/aprovada1"), docDados));
 
-      // Administrador NÃO acessa plantões de ninguém, nem lendo nem gravando.
-      await assertFails(getDoc(doc(admin, "users/aprovada1")));
+      // Administrador lê a agenda de cada usuário (fase 1 do D38),
+      // mas nunca grava nem lista em massa.
+      await assertSucceeds(getDoc(doc(admin, "users/aprovada1")));
       await assertFails(setDoc(doc(admin, "users/aprovada1"), docDados));
       await assertFails(getDocs(collection(admin, "users")));
 

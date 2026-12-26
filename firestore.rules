@@ -26,11 +26,13 @@ rules_version = '2';
 // - waitlist/{email}  lista de espera: a pessoa cria e lê só o próprio
 //                     pedido; o administrador aprova ou recusa.
 // - users/{uid}       documento único de dados (originais,
-//                     movimentações e ajustes). SÓ a própria pessoa,
-//                     com perfil aprovado. O administrador NÃO lê nem
-//                     escreve plantões de ninguém: administra cadastro
-//                     e aprovação, nunca o conteúdo. Conta desativada
-//                     perde o acesso aos próprios dados.
+//                     movimentações e ajustes). A própria pessoa, com
+//                     perfil aprovado, lê e escreve. O administrador
+//                     geral lê a agenda de cada usuário, somente
+//                     leitura (fase 1 do desenho D38): nunca escreve
+//                     nem apaga plantão de ninguém, e a tela dele não
+//                     mostra valores. Conta desativada perde o acesso
+//                     aos próprios dados.
 //
 // Exigir e-mail confirmado impede que alguém crie conta com senha
 // usando o e-mail convidado de outra pessoa antes dela. Conta Google
@@ -206,11 +208,12 @@ service cloud.firestore {
       allow delete: if ehAdmin();
     }
 
-    // Plantões: só a própria pessoa com perfil aprovado.
-    // Nem o administrador entra aqui, em nenhuma operação de leitura
-    // ou escrita de conteúdo.
+    // Plantões: a própria pessoa aprovada lê e escreve. O
+    // administrador geral só lê (get de um usuário por vez, sem
+    // listagem em massa); escrever e apagar continuam só do dono.
     match /users/{uid} {
-      allow get: if dono(uid) && emailConfirmado() && perfilAprovado(uid);
+      allow get: if (dono(uid) && emailConfirmado() && perfilAprovado(uid))
+        || ehAdmin();
       allow create, update: if dono(uid) && emailConfirmado() && perfilAprovado(uid)
         && request.resource.data.keys().hasOnly(
              ['schemaVersion', 'primeiroUsoFeito', 'originais',

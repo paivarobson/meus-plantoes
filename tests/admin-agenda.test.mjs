@@ -1,0 +1,27 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+// Fase 1 do desenho D38: administrador geral abre a agenda de cada
+// usuário em somente leitura, sem valores na tela.
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+
+test("admin: botão Ver agenda na lista de contas e tela só leitura", () => {
+  assert.ok(app.includes("data-ver-agenda"));
+  assert.ok(app.includes("renderAgendaUsuario"));
+  assert.ok(app.includes("somente leitura"));
+  // A tela da agenda do usuário não grava nada: sem salvar nem escrita
+  // no documento da pessoa dentro de renderAgendaUsuario.
+  const inicio = app.indexOf("function renderAgendaUsuario");
+  const fim = app.indexOf("// ---------- backup", inicio);
+  const trecho = app.slice(inicio, fim);
+  assert.ok(!trecho.includes("salvar()"));
+  assert.ok(!trecho.includes("setDoc"));
+  assert.ok(!trecho.includes("updateDoc"));
+  assert.ok(!trecho.includes("deleteDoc"));
+});
+
+test("admin: valores fora da cópia antes de exibir a agenda", () => {
+  assert.ok(app.includes('chave.startsWith("taxa")'));
+  assert.ok(app.includes('chave.startsWith("janela")'));
+});

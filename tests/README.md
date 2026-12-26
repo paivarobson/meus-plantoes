@@ -17,7 +17,7 @@ Prova, com contas de mentira, que: aprovada só acessa os próprios
 plantões; pendente e desativada não acessam nem os próprios; ninguém se
 aprova sem convite; convidada resgata o convite; a lista de espera só
 aceita o próprio pedido; o administrador aprova, recusa, convida e
-desativa, mas **não lê nem grava plantões de ninguém**; e nem o
+desativa e lê a agenda de cada usuário em somente leitura, sem gravar plantão de ninguém; e nem o
 administrador cria outro administrador pelo aplicativo.
 
 Pré-requisitos: Java (o emulador do Firestore pede), Node e os pacotes de

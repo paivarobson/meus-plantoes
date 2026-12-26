@@ -27,11 +27,12 @@ e Ajustes.
   perfil aprovado. Convite antigo só por e-mail (`invites/{email}`),
   criado antes do código, continua válido. Esconder botão na tela não é
   a proteção; a regra é.
-- **Administração sem acesso a conteúdo**: o administrador aprova e
-  recusa a lista de espera, gera código de convite e desativa/reativa contas
-  pela aba Administração. As regras **não** deixam o administrador ler
-  nem gravar plantões de ninguém — só cadastro (`profiles`), convites
-  (`invites`) e lista de espera (`waitlist`).
+- **Administração**: o administrador aprova e recusa a lista de espera,
+  gera código de convite, desativa/reativa contas e, desde a fase 1 do
+  desenho de perfis e setores, abre a agenda de cada usuário em
+  **somente leitura**, sem valores na tela. As regras deixam essa
+  leitura um usuário por vez e **não** deixam o administrador gravar
+  nem apagar plantão de ninguém.
 - **Conta desativada** perde o acesso aos próprios dados na hora; os
   dados ficam guardados e voltam ao reativar.
 - **Regras da escala**: original rosa e nunca apagada por movimentação,
@@ -141,8 +142,8 @@ npm test
 ```
 
 Regras de negócio, feriados, backup e conferência estática das regras do
-Firestore. O teste executável de isolamento (incluindo administrador sem
-acesso a plantões e conta desativada) roda no emulador; passo a passo em
+Firestore. O teste executável de isolamento (incluindo administrador lendo sem
+gravar e conta desativada) roda no emulador; passo a passo em
 [`tests/README.md`](tests/README.md). Para conferir localmente:
 `npm run servir` e abrir <http://localhost:8000>.
 
