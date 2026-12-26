@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261226.1428";
+const VERSAO = "1.11.20261226.1435";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2053,7 +2053,8 @@ async function renderAdministracao(alvo) {
               ? `<button class="botao botao-pequeno perigo" type="button" data-desativar="${esc(perfil.id)}">Desativar</button>`
               : perfil.status === "disabled"
                 ? `<button class="botao botao-pequeno" type="button" data-reativar="${esc(perfil.id)}">Reativar</button>`
-                : `<button class="botao botao-pequeno" type="button" data-aprovar-perfil="${esc(perfil.id)}">Aprovar</button>`}
+                : `<button class="botao botao-pequeno" type="button" data-aprovar-perfil="${esc(perfil.id)}">Aprovar</button>
+                   <button class="botao botao-pequeno perigo" type="button" data-recusar-perfil="${esc(perfil.id)}">Recusar</button>`}
         </div>`).join("")
         : `<p class="suave">Nenhuma conta ainda.</p>`}
     </section>`;
@@ -2087,6 +2088,7 @@ async function renderAdministracao(alvo) {
   voltarCalendario(alvo);
   alvo.querySelectorAll("[data-aprovar-espera]").forEach((b) =>
     b.addEventListener("click", async () => {
+      if (!confirm(`Aprovar a entrada de ${b.dataset.aprovarEspera}?`)) return;
       try {
         await aprovarEmail(b.dataset.aprovarEspera);
         await fsMod.updateDoc(fsMod.doc(db, "waitlist", b.dataset.aprovarEspera),
@@ -2135,12 +2137,12 @@ async function renderAdministracao(alvo) {
         recarregar();
       } catch (e) { aviso(mensagemErro(e)); }
     }));
-  const mudarStatus = (seletor, status, mensagem) => {
+  const mudarStatus = (seletor, status, mensagem, confirmar) => {
     alvo.querySelectorAll(seletor).forEach((b) =>
       b.addEventListener("click", async () => {
-        const uid = b.dataset.desativar || b.dataset.reativar || b.dataset.aprovarPerfil;
+        const uid = b.dataset.desativar || b.dataset.reativar || b.dataset.aprovarPerfil || b.dataset.recusarPerfil;
         const pessoa = perfis.find((x) => x.id === uid);
-        if (status === "disabled" && !confirm(`Desativar a conta de ${pessoa?.email || uid}?`)) return;
+        if (confirmar && !confirm(confirmar(pessoa?.email || uid))) return;
         try {
           await fsMod.updateDoc(fsMod.doc(db, "profiles", uid),
             { status, atualizadoEm: agora() });
@@ -2194,9 +2196,16 @@ async function renderAdministracao(alvo) {
         aviso(mensagemErro(e));
       }
     }));
-  mudarStatus("[data-desativar]", "disabled", "Conta desativada.");
-  mudarStatus("[data-reativar]", "approved", "Conta reativada.");
-  mudarStatus("[data-aprovar-perfil]", "approved", "Conta aprovada.");
+  mudarStatus("[data-desativar]", "disabled", "Conta desativada.",
+    (email) => `Desativar a conta de ${email}? Ela perde o acesso na hora.`);
+  mudarStatus("[data-reativar]", "approved", "Conta reativada.",
+    (email) => `Reativar a conta de ${email}?`);
+  mudarStatus("[data-aprovar-perfil]", "approved", "Conta aprovada.",
+    (email) => `Aprovar a conta de ${email}? Ela passa a entrar com esse e-mail.`);
+  // Recusar conta pendente, por exemplo pedido com e-mail errado:
+  // fica desativada, sem acesso, e pode ser reativada depois.
+  mudarStatus("[data-recusar-perfil]", "disabled", "Conta recusada.",
+    (email) => `Recusar a conta de ${email}? Ela não entra com esse e-mail. Dá para reativar depois, se mudar de ideia.`);
 }
 
 
