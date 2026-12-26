@@ -27,12 +27,13 @@ async function pegar(caminho) {
   return r.text();
 }
 
-let index = "", sw = "", manifesto = null;
+let index = "", sw = "", appJs = "", manifesto = null;
 for (const arq of ["index.html", "app.js", "styles.css", "sw.js", "manifest.webmanifest", "icons/icon.svg"]) {
   try {
     const txt = await pegar(arq);
     if (arq === "index.html") index = txt;
     if (arq === "sw.js") sw = txt;
+    if (arq === "app.js") appJs = txt;
     if (arq === "manifest.webmanifest") manifesto = JSON.parse(txt);
     ok.push(arq + " no ar");
   } catch (e) { defeitos.push(e.message); }
@@ -49,6 +50,10 @@ if (manifesto) {
 }
 if (sw && /cache\.addAll/.test(sw)) defeitos.push("sw.js usa cache.addAll: um arquivo faltando derruba o offline");
 if (index && !/manifest/.test(index)) defeitos.push("index.html sem manifesto");
+if (appJs && /addEventListener\("click", abrirIrParaMes\)/.test(appJs))
+  defeitos.push("seletor de mês/ano recebe o evento do clique como ano (NaN/[object PointerEvent])");
+if (appJs && !/Number\.isInteger\(anoRascunho\)/.test(appJs))
+  defeitos.push("seletor de mês/ano sem proteção de ano inteiro");
 
 try {
   const regras = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");

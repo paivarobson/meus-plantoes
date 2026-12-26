@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261226.2048";
+const VERSAO = "1.11.20261226.2054";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1315,7 +1315,7 @@ function renderCalendario(alvo) {
   document.getElementById("mes-seguinte").addEventListener("click", () => {
     estado.mes = somarMes(estado.mes, 1); render();
   });
-  document.getElementById("mes-titulo").addEventListener("click", abrirIrParaMes);
+  document.getElementById("mes-titulo").addEventListener("click", () => abrirIrParaMes());
   document.getElementById("btn-hoje").addEventListener("click", () => {
     estado.mes = mesDe(hoje()); render();
     document.querySelector(`[data-dia="${hoje()}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1396,7 +1396,7 @@ function renderCalendario(alvo) {
 }
 
 function abrirIrParaMes(anoRascunho) {
-  const ano = anoRascunho || Number(estado.mes.split("-")[0]);
+  const ano = Number.isInteger(anoRascunho) ? anoRascunho : Number(estado.mes.split("-")[0]);
   abrirFolha(`
     <h2 id="folha-titulo">Ir para mês e ano</h2>
     <div class="linha-botoes">
