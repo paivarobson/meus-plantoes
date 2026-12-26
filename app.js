@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261226.1435";
+const VERSAO = "1.11.20261226.2048";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -87,6 +87,30 @@ function fmtData(data) {
 function fmtDataCurta(data) {
   const [, m, d] = data.split("-");
   return `${d}/${m}`;
+}
+// Campos de data e hora em pt-BR controlado: o campo nativo muda com o
+// idioma do navegador (12/26/2026, 07:00 PM). Texto com máscara leve
+// mantém dd/mm/aaaa e 24h em qualquer aparelho; o dado gravado continua
+// ISO (aaaa-mm-dd) e HH:mm.
+function campoData(id) {
+  return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
+    placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10">`;
+}
+function campoHora(id, valor) {
+  return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
+    placeholder="hh:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" value="${esc(valor)}">`;
+}
+function lerDataBr(texto) {
+  const m = String(texto || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return "";
+  const [, d, mes, a] = m;
+  const data = `${a}-${mes}-${d}`;
+  const dt = new Date(data + "T12:00:00Z");
+  return dt.getUTCDate() === Number(d) && dt.getUTCMonth() === Number(mes) - 1 ? data : "";
+}
+function lerHoraBr(texto, padrao) {
+  const m = String(texto || "").trim().match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+  return m ? `${m[1]}:${m[2]}` : padrao;
 }
 function diaSemana(data) {
   return DIAS_SEMANA[new Date(data + "T12:00:00Z").getUTCDay()];
@@ -660,9 +684,11 @@ function telaEntrar() {
           <input type="email" id="campo-email" autocomplete="email" placeholder="voce@exemplo.com" value="${esc(estado.emailDigitado)}">
         </label>
         <label class="campo">Senha
-          <input type="password" id="campo-senha" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="Sua senha" minlength="6">
+          <span class="campo-senha">
+            <input type="password" id="campo-senha" autocomplete="${criar ? "new-password" : "current-password"}" placeholder="Sua senha" minlength="6">
+            <button class="link-botao" id="btn-ver-senha" type="button">Mostrar</button>
+          </span>
           <small class="ajuda">Pelo menos 6 caracteres.</small>
-          <button class="link-botao" id="btn-ver-senha" type="button">Mostrar senha</button>
         </label>
         ${estado.erroEntrar ? `<p class="erro">${esc(estado.erroEntrar)}</p>` : ""}
         <button class="botao principal" type="submit">${espera ? "Entrar na lista" : criar ? "Criar conta" : "Entrar"}</button>
@@ -680,7 +706,7 @@ function telaEntrar() {
   document.getElementById("btn-ver-senha").addEventListener("click", (e) => {
     const campoSenha = document.getElementById("campo-senha");
     campoSenha.type = campoSenha.type === "password" ? "text" : "password";
-    e.currentTarget.textContent = campoSenha.type === "password" ? "Mostrar senha" : "Esconder senha";
+    e.currentTarget.textContent = campoSenha.type === "password" ? "Mostrar" : "Esconder";
   });
   document.getElementById("btn-google").addEventListener("click", async () => {
     estado.emailDigitado = document.getElementById("campo-email").value.trim();
@@ -868,10 +894,10 @@ function telaPrimeiroUso() {
         </label>
         <div class="grade-campos">
           <label class="campo">Plantão diurno começa
-            <input type="time" id="pu-inicio" value="${esc(a.inicioDiurno)}">
+            ${campoHora("pu-inicio", a.inicioDiurno)}
           </label>
           <label class="campo">e termina
-            <input type="time" id="pu-fim" value="${esc(a.fimDiurno)}">
+            ${campoHora("pu-fim", a.fimDiurno)}
           </label>
         </div>`
     : passo === 2 ? `
@@ -936,8 +962,8 @@ function telaPrimeiroUso() {
     if (passo === 1) {
       dados.nome = document.getElementById("pu-nome").value.trim();
       dados.capitalUf = document.getElementById("pu-capital").value;
-      dados.inicioDiurno = document.getElementById("pu-inicio").value || "07:00";
-      dados.fimDiurno = document.getElementById("pu-fim").value || "19:00";
+      dados.inicioDiurno = lerHoraBr(document.getElementById("pu-inicio").value, "07:00");
+      dados.fimDiurno = lerHoraBr(document.getElementById("pu-fim").value, "19:00");
     } else if (passo === 3) {
       dados.taxaDiurnaSemanaCentavos = lerTaxa("pu-taxa-diurna-semana");
       dados.taxaDiurnaFdsCentavos = lerTaxa("pu-taxa-diurna-fds");
@@ -1044,6 +1070,7 @@ function renderConta(alvo) {
   const iniciais = nome.split(" ").filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "PU";
   alvo.innerHTML = `
     <section class="cartao">
+      <h2>Conta</h2>
       <div class="perfil">
         <span class="avatar" aria-hidden="true">${esc(iniciais)}</span>
         <div class="grow"><h2>${esc(nome)}</h2><p class="suave">${esc(estado.usuario?.email || "")}</p></div>
@@ -1453,7 +1480,7 @@ function abrirDia(data) {
       </label>
       <button class="botao" id="acao-extra" type="button">Marcar extra</button>
       <label class="campo">Troca: trabalhar aqui e ceder qual dia seu?
-        <input type="date" id="acao-troca-outro">
+        ${campoData("acao-troca-outro")}
       </label>
       <button class="botao" id="acao-troca" type="button">Registrar troca</button>`;
   } else if (tipo === "cedido") {
@@ -1469,7 +1496,7 @@ function abrirDia(data) {
       </label>
       <button class="botao" id="acao-ceder" type="button">Ceder este dia</button>
       <label class="campo">Troca: ceder este dia e trabalhar em qual outro?
-        <input type="date" id="acao-troca-outro">
+        ${campoData("acao-troca-outro")}
       </label>
       <button class="botao" id="acao-troca" type="button">Registrar troca</button>
       ${mov ? `<button class="botao perigo" id="acao-desfazer" type="button">Desfazer esta movimentação</button>` : ""}
@@ -1508,8 +1535,8 @@ function abrirDia(data) {
     });
   });
   if (campo("acao-troca")) campo("acao-troca").addEventListener("click", () => {
-    const outro = campo("acao-troca-outro").value;
-    if (!outro) { aviso("Escolha o outro dia da troca."); return; }
+    const outro = lerDataBr(campo("acao-troca-outro").value);
+    if (!outro) { aviso("Escreva o outro dia da troca como dd/mm/aaaa."); return; }
     if (outro === data) { aviso("Os dois dias da troca precisam ser diferentes."); return; }
     const trabalho = diasDeTrabalho(agenda);
     const aposDobra = (d) => { const q = agenda.get(somarDias(d, -1)); return q?.turno === "24h" && q.tipo !== "cedido"; };
@@ -1605,7 +1632,7 @@ function renderValores(alvo) {
         <div class="mes" style="cursor:default">${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)}</div>
         <button class="seta" id="janela-seguinte" type="button" aria-label="Próxima janela">›</button>
       </div>
-      <p class="suave">${prev.plantoes} plantões · valor bruto</p>
+      <p class="suave">${prev.plantoes} plantões · valor bruto ${prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</p>
       ${linhas.length ? `
       <table class="valores">
         <tr><th>Categoria</th><th>Horas</th><th>Valor</th></tr>
@@ -1705,6 +1732,7 @@ function renderAjustes(alvo) {
   const nomeCamada = { nacional: "Nacional", estadual: "Estadual", municipal: "Municipal" };
 
   alvo.innerHTML = `
+    <section class="cartao"><h2>Ajustes</h2></section>
     <details class="cartao secao" open><summary>Você e sua escala</summary>
       <label class="campo">Seu nome
         <input type="text" id="aj-nome" value="${esc(a.nome)}">
@@ -1713,10 +1741,10 @@ function renderAjustes(alvo) {
         <select id="aj-capital">${opcoesCapitais(a.capitalUf)}</select>
       </label>
       <div class="grade-campos">
-        <label class="campo">Diurno começa <input type="time" id="aj-inicio-diurno" value="${esc(a.inicioDiurno)}"></label>
-        <label class="campo">Diurno termina <input type="time" id="aj-fim-diurno" value="${esc(a.fimDiurno)}"></label>
-        <label class="campo">Noturno começa <input type="time" id="aj-inicio-noturno" value="${esc(a.inicioNoturno)}"></label>
-        <label class="campo">Noturno termina <input type="time" id="aj-fim-noturno" value="${esc(a.fimNoturno)}"></label>
+        <label class="campo">Diurno começa ${campoHora("aj-inicio-diurno", a.inicioDiurno)}</label>
+        <label class="campo">Diurno termina ${campoHora("aj-fim-diurno", a.fimDiurno)}</label>
+        <label class="campo">Noturno começa ${campoHora("aj-inicio-noturno", a.inicioNoturno)}</label>
+        <label class="campo">Noturno termina ${campoHora("aj-fim-noturno", a.fimNoturno)}</label>
       </div>
       <label class="campo">Limite de movimentações por mês
         <span class="ajuda">Troca e cedido contam. Extra não.</span>
@@ -1838,10 +1866,10 @@ function renderAjustes(alvo) {
         ultimoBackupDrive: estado.dados.ajustes.ultimoBackupDrive || "",
         nome: campo("aj-nome").value.trim(),
         capitalUf: campo("aj-capital").value,
-        inicioDiurno: campo("aj-inicio-diurno").value || "07:00",
-        fimDiurno: campo("aj-fim-diurno").value || "19:00",
-        inicioNoturno: campo("aj-inicio-noturno").value || "19:00",
-        fimNoturno: campo("aj-fim-noturno").value || "07:00",
+        inicioDiurno: lerHoraBr(campo("aj-inicio-diurno").value, "07:00"),
+        fimDiurno: lerHoraBr(campo("aj-fim-diurno").value, "19:00"),
+        inicioNoturno: lerHoraBr(campo("aj-inicio-noturno").value, "19:00"),
+        fimNoturno: lerHoraBr(campo("aj-fim-noturno").value, "07:00"),
         limiteMovimentacoesMes: lim,
         maxDiasSeguidos: seg,
         folgaAposMaximo: fol,
@@ -2463,7 +2491,7 @@ function render() {
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data?.tipo === "meus-plantoes-atualizado") aviso("Nova versão pronta. Recarregue a página.");
+    if (e.data?.tipo === "meus-plantoes-atualizado" && estado.tela === "principal") aviso("Nova versão pronta. Recarregue a página.");
   });
   navigator.serviceWorker.register("sw.js").catch(() => aviso("Offline não pôde ser preparado neste aparelho."));
 }

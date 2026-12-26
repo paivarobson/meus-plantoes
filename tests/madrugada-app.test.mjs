@@ -9,7 +9,7 @@ test("madrugada app: espera, convite consumido, código limpo", () => {
   assert.match(app, /localStorage\.removeItem\("mp-convite-codigo"\)/);
 });
 test("madrugada app: validação português e modal acessível", () => {
-  assert.match(app, /novalidate/); assert.match(app, /Mostrar senha/);
+  assert.match(app, /novalidate/); assert.match(app, /campo-senha/);
   assert.match(app, /Escape/); assert.match(app, /aria-modal/);
 });
 test("madrugada regras: feedback lido e espera recusada pede de novo", () => {

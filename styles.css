@@ -461,3 +461,8 @@ details.secao summary{min-height:44px;padding:10px 4px}
 :focus-visible{outline:3px solid var(--destaque);outline-offset:2px}
 .folha:focus{outline:none}
 body:has(.folha-fundo:not([hidden])){overflow:hidden}
+
+/* Mostrar senha junto do campo, alvo de toque claro */
+.campo-senha{display:flex;align-items:center;gap:8px}
+.campo-senha input{flex:1;min-width:0}
+.campo-senha .link-botao{flex:none;padding:10px 6px;font-size:14px}
