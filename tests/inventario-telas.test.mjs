@@ -11,8 +11,8 @@ test("inventário único: todo controle tem caso, sem cobertura fingida", () => 
   const noInventario = new Map();
   for (const tela of inv.telas) for (const c of tela.controles) {
     assert.ok(c.caso?.length > 10, `${c.id} sem caso`);
-    assert.ok(["automatica-estatica", "nao-coberta-automaticamente"].includes(c.cobertura), c.id);
-    if (c.cobertura === "nao-coberta-automaticamente") assert.ok(c.motivo, `${c.id} sem motivo`);
+    assert.ok(["automatica-estatica", "nao-coberta-automaticamente", "automatica-estatica+clique-nao-coberto"].includes(c.cobertura), c.id);
+    if (c.cobertura.includes("nao-coberto") || c.cobertura === "nao-coberta-automaticamente") assert.ok(c.motivo, `${c.id} sem motivo`);
     noInventario.set(c.id, tela.tela);
   }
   for (const id of idsApp) if (!naoControles.has(id))

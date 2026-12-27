@@ -1,5 +1,5 @@
 {
-  "padrao": "Teste de telas ponta a ponta literal, tela a tela, sem esquecer nenhuma, tudo neste inventário único. Controle novo sem caso aqui reprova o teste. Sem automação de clique, fica nao-coberta-automaticamente com motivo, nunca passada.",
+  "padrao": "Teste de telas ponta a ponta literal, tela a tela, sem esquecer nenhuma, tudo neste inventário único. Controle novo sem caso aqui reprova o teste. Sem automação de clique, fica nao-coberta-automaticamente com motivo, nunca passada. Casos automatizados sempre que possível (tests/casos-telas.test.mjs) e evidência fiel de cada tela por versão, fora do Git público, índice comparável.",
   "telas": [
     {
       "tela": "administracao-e-agenda-usuario",
@@ -7,70 +7,82 @@
         {
           "id": "admin-busca",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar admin-busca e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "admin-convidar",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar admin-convidar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "admin-convite-email",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar admin-convite-email e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "agenda-ano-anterior",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-ano-anterior e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "agenda-ano-seguinte",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-ano-seguinte e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "agenda-btn-hoje",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-btn-hoje e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "agenda-mes-anterior",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-mes-anterior e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "agenda-mes-seguinte",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-mes-seguinte e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "agenda-mes-titulo",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-mes-titulo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "agenda-voltar",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-voltar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
           "id": "btn-usar-codigo",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar btn-usar-codigo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
     },
     {
       "tela": "ajustes",
@@ -78,178 +90,208 @@
         {
           "id": "aj-adicionar-feriado",
           "caso": "Abrir a tela ajustes, acionar aj-adicionar-feriado e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-backup-auto",
           "caso": "Abrir a tela ajustes, acionar aj-backup-auto e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-camada-estadual",
           "caso": "Abrir a tela ajustes, acionar aj-camada-estadual e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-camada-municipal",
           "caso": "Abrir a tela ajustes, acionar aj-camada-municipal e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-camada-nacional",
           "caso": "Abrir a tela ajustes, acionar aj-camada-nacional e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-capital",
           "caso": "Abrir a tela ajustes, acionar aj-capital e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-folga-apos",
           "caso": "Abrir a tela ajustes, acionar aj-folga-apos e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-janela-fim",
           "caso": "Abrir a tela ajustes, acionar aj-janela-fim e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-janela-inicio",
           "caso": "Abrir a tela ajustes, acionar aj-janela-inicio e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-limite",
           "caso": "Abrir a tela ajustes, acionar aj-limite e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-max-seguidos",
           "caso": "Abrir a tela ajustes, acionar aj-max-seguidos e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-nome",
           "caso": "Abrir a tela ajustes, acionar aj-nome e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-novo-feriado-camada",
           "caso": "Abrir a tela ajustes, acionar aj-novo-feriado-camada e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-novo-feriado-data",
           "caso": "Abrir a tela ajustes, acionar aj-novo-feriado-data e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-novo-feriado-nome",
           "caso": "Abrir a tela ajustes, acionar aj-novo-feriado-nome e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-projecao",
           "caso": "Abrir a tela ajustes, acionar aj-projecao e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-valor-estadual",
           "caso": "Abrir a tela ajustes, acionar aj-valor-estadual e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-valor-municipal",
           "caso": "Abrir a tela ajustes, acionar aj-valor-municipal e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "aj-valor-nacional",
           "caso": "Abrir a tela ajustes, acionar aj-valor-nacional e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "arquivo-importar",
           "caso": "Abrir a tela ajustes, acionar arquivo-importar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "btn-drive-conectar",
           "caso": "Abrir a tela ajustes, acionar btn-drive-conectar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "btn-drive-desconectar",
           "caso": "Abrir a tela ajustes, acionar btn-drive-desconectar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "btn-drive-enviar",
           "caso": "Abrir a tela ajustes, acionar btn-drive-enviar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "btn-exportar",
           "caso": "Abrir a tela ajustes, acionar btn-exportar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "btn-ics",
           "caso": "Abrir a tela ajustes, acionar btn-ics e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "btn-importar",
           "caso": "Abrir a tela ajustes, acionar btn-importar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "btn-sair",
           "caso": "Abrir a tela ajustes, acionar btn-sair e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "feriado-ano-anterior",
           "caso": "Abrir a tela ajustes, acionar feriado-ano-anterior e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
           "id": "feriado-ano-seguinte",
           "caso": "Abrir a tela ajustes, acionar feriado-ano-seguinte e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/ajustes.png"
     },
     {
       "tela": "calendario-e-seletor-mes-ano",
@@ -257,54 +299,64 @@
         {
           "id": "ano-anterior",
           "caso": "Clicar no nome do mês e ano: botões mostram ano anterior e seguinte como números, nunca NaN ou [object PointerEvent]; trocar ano e escolher mês navega.",
-          "cobertura": "automatica-estatica"
+          "cobertura": "automatica-estatica",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
           "id": "ano-seguinte",
           "caso": "Clicar no nome do mês e ano: botões mostram ano anterior e seguinte como números, nunca NaN ou [object PointerEvent]; trocar ano e escolher mês navega.",
-          "cobertura": "automatica-estatica"
+          "cobertura": "automatica-estatica",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
           "id": "btn-conta",
           "caso": "Abrir a tela calendario-e-seletor-mes-ano, acionar btn-conta e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
           "id": "btn-hoje",
           "caso": "Abrir a tela calendario-e-seletor-mes-ano, acionar btn-hoje e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
           "id": "btn-modo",
           "caso": "Abrir a tela calendario-e-seletor-mes-ano, acionar btn-modo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
           "id": "ir-hoje",
           "caso": "Clicar no nome do mês e ano: botões mostram ano anterior e seguinte como números, nunca NaN ou [object PointerEvent]; trocar ano e escolher mês navega.",
-          "cobertura": "automatica-estatica"
+          "cobertura": "automatica-estatica",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
           "id": "mes-anterior",
           "caso": "Abrir a tela calendario-e-seletor-mes-ano, acionar mes-anterior e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
           "id": "mes-seguinte",
           "caso": "Abrir a tela calendario-e-seletor-mes-ano, acionar mes-seguinte e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
           "id": "mes-titulo",
           "caso": "Clicar no nome do mês e ano: botões mostram ano anterior e seguinte como números, nunca NaN ou [object PointerEvent]; trocar ano e escolher mês navega.",
-          "cobertura": "automatica-estatica"
+          "cobertura": "automatica-estatica",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
     },
     {
       "tela": "conta-e-geral",
@@ -312,118 +364,138 @@
         {
           "id": "app",
           "caso": "Abrir a tela conta-e-geral, acionar app e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "arquivo-importar-conta",
           "caso": "Abrir a tela conta-e-geral, acionar arquivo-importar-conta e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "aviso",
           "caso": "Abrir a tela conta-e-geral, acionar aviso e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-cancelar-nome",
           "caso": "Abrir a tela conta-e-geral, acionar btn-cancelar-nome e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-editar-nome",
           "caso": "Abrir a tela conta-e-geral, acionar btn-editar-nome e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-exportar-conta",
           "caso": "Abrir a tela conta-e-geral, acionar btn-exportar-conta e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-ics-conta",
           "caso": "Abrir a tela conta-e-geral, acionar btn-ics-conta e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-importar-conta",
           "caso": "Abrir a tela conta-e-geral, acionar btn-importar-conta e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-sair-conta",
           "caso": "Abrir a tela conta-e-geral, acionar btn-sair-conta e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-salvar-nome",
           "caso": "Abrir a tela conta-e-geral, acionar btn-salvar-nome e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-verificar-auditoria",
           "caso": "Abrir a tela conta-e-geral, acionar btn-verificar-auditoria e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-voltar-topo",
           "caso": "Abrir a tela conta-e-geral, acionar btn-voltar-topo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "confirmar-importar",
           "caso": "Abrir a tela conta-e-geral, acionar confirmar-importar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "confirmar-remover",
           "caso": "Abrir a tela conta-e-geral, acionar confirmar-remover e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "folha",
           "caso": "Abrir a tela conta-e-geral, acionar folha e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "folha-conteudo",
           "caso": "Abrir a tela conta-e-geral, acionar folha-conteudo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "tab-convite",
           "caso": "Abrir a tela conta-e-geral, acionar tab-convite e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "tab-espera",
           "caso": "Abrir a tela conta-e-geral, acionar tab-espera e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "versao-app",
           "caso": "Abrir a tela conta-e-geral, acionar versao-app e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/conta-e-geral.png"
     },
     {
       "tela": "detalhe-dia-e-movimentar",
@@ -431,70 +503,82 @@
         {
           "id": "acao-ceder",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-ceder e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-colega",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-colega e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-desfazer",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-desfazer e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-extra",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-extra e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-origem",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-origem e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-original",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-original e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-remover-original",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-remover-original e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-salvar-mesmo-assim",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-salvar-mesmo-assim e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-troca",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-troca e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "acao-turno",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar acao-turno e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
           "id": "folha-fechar",
           "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar folha-fechar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
     },
     {
       "tela": "entrar-convite-espera-verificar",
@@ -502,94 +586,110 @@
         {
           "id": "btn-esqueci",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar btn-esqueci e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "btn-google",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar btn-google e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "btn-ja-confirmei",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar btn-ja-confirmei e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "btn-lista-espera",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar btn-lista-espera e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "btn-reenviar",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar btn-reenviar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "btn-ver-senha",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar btn-ver-senha e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "btn-voltar-entrar",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar btn-voltar-entrar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "campo-codigo",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-codigo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "campo-codigo-convite",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-codigo-convite e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "campo-email",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-email e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "campo-nome",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-nome e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "campo-nome-conta",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-nome-conta e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "campo-nome-espera",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-nome-espera e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "campo-senha",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-senha e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
           "id": "form-entrar",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar form-entrar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
     },
     {
       "tela": "feedback",
@@ -597,22 +697,26 @@
         {
           "id": "btn-feedback",
           "caso": "Abrir a tela feedback, acionar btn-feedback e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/feedback.png"
         },
         {
           "id": "feedback-enviar",
           "caso": "Abrir a tela feedback, acionar feedback-enviar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/feedback.png"
         },
         {
           "id": "feedback-texto",
           "caso": "Abrir a tela feedback, acionar feedback-texto e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/feedback.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/feedback.png"
     },
     {
       "tela": "lancar-escala",
@@ -620,34 +724,40 @@
         {
           "id": "btn-lancar-escala",
           "caso": "Abrir a tela lancar-escala, acionar btn-lancar-escala e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/lancar-escala.png"
         },
         {
           "id": "escala-cancelar",
           "caso": "Abrir a tela lancar-escala, acionar escala-cancelar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/lancar-escala.png"
         },
         {
           "id": "escala-conferir",
           "caso": "Abrir a tela lancar-escala, acionar escala-conferir e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/lancar-escala.png"
         },
         {
           "id": "escala-confirmar",
           "caso": "Abrir a tela lancar-escala, acionar escala-confirmar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/lancar-escala.png"
         },
         {
           "id": "escala-turno",
           "caso": "Abrir a tela lancar-escala, acionar escala-turno e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/lancar-escala.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/lancar-escala.png"
     },
     {
       "tela": "primeiro-uso",
@@ -655,82 +765,96 @@
         {
           "id": "arquivo-importar-pu",
           "caso": "Abrir a tela primeiro-uso, acionar arquivo-importar-pu e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "btn-importar-pu",
           "caso": "Abrir a tela primeiro-uso, acionar btn-importar-pu e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "form-primeiro-uso",
           "caso": "Abrir a tela primeiro-uso, acionar form-primeiro-uso e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-capital",
           "caso": "Abrir a tela primeiro-uso, acionar pu-capital e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-folga-apos",
           "caso": "Abrir a tela primeiro-uso, acionar pu-folga-apos e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-janela-fim",
           "caso": "Abrir a tela primeiro-uso, acionar pu-janela-fim e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-janela-inicio",
           "caso": "Abrir a tela primeiro-uso, acionar pu-janela-inicio e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-limite",
           "caso": "Abrir a tela primeiro-uso, acionar pu-limite e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-max-seguidos",
           "caso": "Abrir a tela primeiro-uso, acionar pu-max-seguidos e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-nome",
           "caso": "Abrir a tela primeiro-uso, acionar pu-nome e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-pular",
           "caso": "Abrir a tela primeiro-uso, acionar pu-pular e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-pular-tudo",
           "caso": "Abrir a tela primeiro-uso, acionar pu-pular-tudo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         },
         {
           "id": "pu-voltar",
           "caso": "Abrir a tela primeiro-uso, acionar pu-voltar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/primeiro-uso.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/primeiro-uso.png"
     },
     {
       "tela": "valores-e-historico",
@@ -738,34 +862,40 @@
         {
           "id": "btn-conferir-demo",
           "caso": "Abrir a tela valores-e-historico, acionar btn-conferir-demo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/valores-e-historico.png"
         },
         {
           "id": "hist-mes",
           "caso": "Abrir a tela valores-e-historico, acionar hist-mes e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/valores-e-historico.png"
         },
         {
           "id": "hist-tipo",
           "caso": "Abrir a tela valores-e-historico, acionar hist-tipo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/valores-e-historico.png"
         },
         {
           "id": "janela-anterior",
           "caso": "Abrir a tela valores-e-historico, acionar janela-anterior e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/valores-e-historico.png"
         },
         {
           "id": "janela-seguinte",
           "caso": "Abrir a tela valores-e-historico, acionar janela-seguinte e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "nao-coberta-automaticamente",
-          "motivo": "Sem automação de clique em navegador neste testador; exige teste de tela manual ou agente, registrado à parte."
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/valores-e-historico.png"
         }
-      ]
+      ],
+      "evidencia": "evidencias/<versao>/valores-e-historico.png"
     }
   ]
 }
