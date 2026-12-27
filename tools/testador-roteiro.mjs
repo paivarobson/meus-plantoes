@@ -5,10 +5,17 @@
 // cada passo, prova o isolamento e apaga os dados de teste ao fim.
 //
 // Uso: node tools/testador-roteiro.mjs [--simular]
-// Credencial fora do Git e fora do chat: variáveis
-// MEUS_PLANTOES_TESTE_EMAIL / MEUS_PLANTOES_TESTE_SENHA ou arquivo
+// Ambiente de testes dedicado (D42): conta usuária de teste e conta
+// administradora de teste, e-mails próprios de teste, dados fictícios.
+// Credencial oficial de pessoa real NUNCA entra em teste: o roteiro
+// recusa e-mail sem "teste" no endereço.
+// Credencial fora do Git e fora do chat: arquivo
 // ~/.config/meus-plantoes/testador.json (permissão 600) com
-// {"email": "...", "senha": "..."}. Nunca versionar esse arquivo.
+// {"usuaria": {"email": "...", "senha": "..."},
+//  "admin": {"email": "...", "senha": "..."}}
+// ou variáveis MEUS_PLANTOES_TESTE_EMAIL/SENHA (usuária) e
+// MEUS_PLANTOES_TESTE_ADMIN_EMAIL/SENHA (administradora).
+// Nunca versionar esse arquivo.
 // --simular roda o roteiro em memória, sem rede, para validar a lógica.
 import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
@@ -107,12 +114,40 @@ function descampo(f) {
   return null;
 }
 
-function credencial() {
-  if (process.env.MEUS_PLANTOES_TESTE_EMAIL && process.env.MEUS_PLANTOES_TESTE_SENHA)
-    return { email: process.env.MEUS_PLANTOES_TESTE_EMAIL, senha: process.env.MEUS_PLANTOES_TESTE_SENHA };
+function credenciais() {
+  const env = process.env;
+  if (env.MEUS_PLANTOES_TESTE_EMAIL && env.MEUS_PLANTOES_TESTE_SENHA)
+    return {
+      usuaria: { email: env.MEUS_PLANTOES_TESTE_EMAIL, senha: env.MEUS_PLANTOES_TESTE_SENHA },
+      admin: env.MEUS_PLANTOES_TESTE_ADMIN_EMAIL && env.MEUS_PLANTOES_TESTE_ADMIN_SENHA
+        ? { email: env.MEUS_PLANTOES_TESTE_ADMIN_EMAIL, senha: env.MEUS_PLANTOES_TESTE_ADMIN_SENHA }
+        : null,
+    };
   const caminho = homedir() + "/.config/meus-plantoes/testador.json";
-  if (existsSync(caminho)) return JSON.parse(readFileSync(caminho, "utf8"));
+  if (existsSync(caminho)) {
+    const bruto = JSON.parse(readFileSync(caminho, "utf8"));
+    // Formato antigo de conta única continua aceito como usuária.
+    if (bruto.email && bruto.senha) return { usuaria: bruto, admin: null };
+    return { usuaria: bruto.usuaria || null, admin: bruto.admin || null };
+  }
   return null;
+}
+
+// Trava D42: teste só com e-mail dedicado de teste.
+function exigirEmailDeTeste(cred, papel) {
+  if (!cred?.email || !cred.email.toLowerCase().includes("teste"))
+    throw new Error(papel + ": e-mail não é dedicado de teste; recusando usar credencial oficial em teste");
+}
+
+async function entrar(apiKey, cred, papel) {
+  exigirEmailDeTeste(cred, papel);
+  const login = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
+    { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: cred.email, password: cred.senha, returnSecureToken: true }) });
+  const sessao = await login.json();
+  if (!login.ok) throw new Error("login da conta de teste (" + papel + ") falhou: " + (sessao.error?.message || login.status));
+  return sessao;
 }
 
 async function principal() {
@@ -126,21 +161,17 @@ async function principal() {
     process.exit(defeitos.length ? 1 : 0);
   }
 
-  const cred = credencial();
-  if (!cred) {
-    console.log(JSON.stringify({ defeitos: ["conta de teste não configurada: defina MEUS_PLANTOES_TESTE_EMAIL/SENHA ou ~/.config/meus-plantoes/testador.json (600)"] }, null, 2));
+  const creds = credenciais();
+  if (!creds?.usuaria) {
+    console.log(JSON.stringify({ defeitos: ["ambiente de testes não configurado: ~/.config/meus-plantoes/testador.json (600) com usuaria e admin de teste"] }, null, 2));
     process.exit(2);
   }
+  if (!creds.admin) defeitos.push("conta administradora de teste não configurada (D42)");
   const config = readFileSync(new URL("../firebase-config.js", import.meta.url), "utf8");
   const apiKey = config.match(/apiKey:\s*"([^"]+)"/)[1];
   const projeto = config.match(/projectId:\s*"([^"]+)"/)[1];
 
-  const login = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
-    { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: cred.email, password: cred.senha, returnSecureToken: true }) });
-  const sessao = await login.json();
-  if (!login.ok) throw new Error("login da conta de teste falhou: " + (sessao.error?.message || login.status));
+  const sessao = await entrar(apiKey, creds.usuaria, "usuária");
   const uid = sessao.localId;
   const base = `https://firestore.googleapis.com/v1/projects/${projeto}/databases/(default)/documents`;
   const cab = { Authorization: "Bearer " + sessao.idToken, "Content-Type": "application/json" };
@@ -172,6 +203,19 @@ async function principal() {
     conferir("isolamento: ler outro usuário negado", outro.status === 403, "HTTP " + outro.status);
     const lista = await fetch(`${base}/users`, { headers: cab });
     conferir("isolamento: listar usuários negado", lista.status === 403, "HTTP " + lista.status);
+    // Administradora de teste (D42): lê a agenda da usuária de teste,
+    // nunca escreve nela, e lista perfis. Sem credencial oficial.
+    if (creds.admin) {
+      const sessaoAdmin = await entrar(apiKey, creds.admin, "administradora");
+      const cabAdmin = { Authorization: "Bearer " + sessaoAdmin.idToken, "Content-Type": "application/json" };
+      const leitura = await fetch(meuDoc, { headers: cabAdmin });
+      conferir("admin de teste lê agenda da usuária de teste", leitura.ok, "HTTP " + leitura.status);
+      const escrita = await fetch(meuDoc, { method: "PATCH", headers: cabAdmin,
+        body: JSON.stringify({ fields: {} }) });
+      conferir("admin de teste não escreve na agenda alheia", escrita.status === 403, "HTTP " + escrita.status);
+      const perfis = await fetch(`${base}/profiles`, { headers: cabAdmin });
+      conferir("admin de teste lista perfis", perfis.ok, "HTTP " + perfis.status);
+    }
   } finally {
     // Limpeza sempre: apaga os dados de teste e confere.
     const apagar = await fetch(meuDoc, { method: "DELETE", headers: cab });
