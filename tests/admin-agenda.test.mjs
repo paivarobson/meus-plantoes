@@ -25,3 +25,8 @@ test("admin: valores fora da cópia antes de exibir a agenda", () => {
   assert.ok(app.includes('chave.startsWith("taxa")'));
   assert.ok(app.includes('chave.startsWith("janela")'));
 });
+
+test("admin: abrir agenda volta ao topo, calendário primeiro", () => {
+  const trecho = app.slice(app.indexOf('estado.aba = "agenda-usuario"'));
+  assert.ok(trecho.slice(0, 400).includes("window.scrollTo(0, 0)"));
+});

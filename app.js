@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.12.20261228.1037";
+const VERSAO = "1.12.20261228.1046";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2264,6 +2264,9 @@ async function renderAdministracao(alvo) {
         };
         estado.aba = "agenda-usuario";
         render();
+        // Abrir já no calendário, no topo: sem isto a página mantém
+        // a rolagem da Administração e cai na lista abaixo do calendário.
+        window.scrollTo(0, 0);
       } catch (e) {
         b.disabled = false;
         aviso(mensagemErro(e));
