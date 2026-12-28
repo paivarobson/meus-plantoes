@@ -54,7 +54,10 @@ e Ajustes.
   Com o Drive configurado e conectado, o backup automático diário pode
   ser ligado nos Ajustes: ao salvar, uma vez por dia, envia sem apagar
   os anteriores. Sem o Client ID do Drive, só o arquivo manual.
-  Token do Drive vencido no meio do envio reconecta e repete uma vez;
+  A cópia diária do banco inteiro para o Drive do dono (rotina
+  externa) grava o estado em `backups/{uid}` depois de conferir o
+  arquivo; a Conta mostra data e hora (Fortaleza) do último backup
+  da pessoa e a Administração mostra o de cada conta. Token do Drive vencido no meio do envio reconecta e repete uma vez;
   a conta Google autorizada pode ser conferida e desconectada, e pasta
   duplicada com o mesmo nome usa sempre a mais antiga.
 - **Paridade com o aplicativo atual**: exportação `.ics` para o

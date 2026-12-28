@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararData, campoData, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome } from "./componentes.js";
 
-const VERSAO = "1.36.20261228.1630.57";
+const VERSAO = "1.37.20261228.1642.58";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -43,6 +43,23 @@ btnVoltarTopo.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
 });
 
+
+// Último backup por usuário (D79): estado gravado no servidor pela
+// rotina diária depois de conferir a cópia no Drive, em
+// backups/{uid}. A pessoa lê só o dela; administrador lê todos.
+function textoUltimoBackup(registro) {
+  const quando = registro?.ultimoBackupEm;
+  if (!quando) return "Ainda sem backup registrado.";
+  return `Último backup: ${formatarInstanteFortaleza(quando)} (Fortaleza)`;
+}
+async function carregarUltimoBackup(uid) {
+  try {
+    const { fsMod, db } = estado.fb;
+    const snap = await fsMod.getDoc(fsMod.doc(db, "backups", uid));
+    return snap.exists() ? snap.data() : null;
+  } catch { return null; }
+}
+
 const estado = {
   tela: "carregando", // config | entrar | verificar-email | sem-convite | desativada | primeiro-uso | principal
   usuario: null,
@@ -59,7 +76,7 @@ const estado = {
   esperaStatus: "", // "" | aguardando | aprovado | recusado
   erroConvite: "",
   ultimoCodigoGerado: null, // { email, codigo } para o administrador copiar
-  sincronizando: false,
+  sincronizando: false, ultimoBackup: null, ultimoBackupVerComo: null,
   atualizadoAgoraEm: 0, // quando mudança de outro aparelho chegou
   versaoDadosServidor: "", // versão que gravou os dados no servidor
   versaoNovaDetectada: null,
@@ -804,6 +821,7 @@ async function entrarNaConta() {
     estado.perfil = { ...estado.perfil, role: "admin", status: "approved" };
   }
 
+  estado.ultimoBackup = await carregarUltimoBackup(usuario.uid);
   if (estado.perfil.status === "disabled") {
     estado.tela = "desativada";
     render();
@@ -1009,14 +1027,18 @@ let backupAutoTentadoEm = "";
 async function tentarBackupAutomatico() {
   if (estado.modoVerComo) return;
   const a = ajustes();
-  if (!a.backupAutomaticoDrive || !driveConfigurado() || !driveConectado()) return;
+  if (!a.backupAutomaticoDrive || !driveConfigurado()) return;
   const dia = hoje();
-  if (a.ultimoBackupDrive === dia || backupAutoTentadoEm === dia) return;
+  if (String(a.ultimoBackupDrive || "").slice(0, 10) === dia || backupAutoTentadoEm === dia) return;
   backupAutoTentadoEm = dia;
   try {
+    // Só os dados da própria pessoa vão ao Drive dela. Reabrir o
+    // aplicativo tenta reconectar sem janela; se o Google pedir
+    // autorização de novo, fica para ela tocar em Conectar.
+    if (!driveConectado()) await conectarDrive(true);
     const backup = gerarBackup(estado.dados, VERSAO, new Date().toISOString());
     await enviarBackupDrive(backup, nomeArquivoBackup(new Date()));
-    estado.dados.ajustes = { ...estado.dados.ajustes, ultimoBackupDrive: dia };
+    estado.dados.ajustes = { ...estado.dados.ajustes, ultimoBackupDrive: new Date().toISOString() };
     salvar();
     aviso("Backup automático enviado para o seu Drive.");
   } catch {
@@ -1810,7 +1832,7 @@ function renderConta(alvo) {
       ${itemClicavel({ titulo: "Valores", detalhe: "Previsão do mês", atributos: 'data-ir="valores"' })}
       ${itemClicavel({ titulo: "Ajustes", detalhe: "Cidade, horários, feriados e backup", atributos: 'data-ir="ajustes"' })}
       ${estado.ehAdmin && !estado.modoVerComo ? `${itemClicavel({ titulo: "Administração", detalhe: "Convites, lista de espera e agendas", atributos: 'data-ir="administracao"' })}` : ""}
-      <div class="item-conta"><div class="grow"><b>Backup</b><small>Exportar ou importar arquivo</small></div>
+      <div class="item-conta"><div class="grow"><b>Backup</b><small>${esc(textoUltimoBackup(estado.modoVerComo ? estado.ultimoBackupVerComo : estado.ultimoBackup))} · Exportar ou importar arquivo</small></div>
         <button class="botao" type="button" id="btn-exportar-conta">Exportar</button>
         <button class="botao" type="button" id="btn-importar-conta">Importar</button>
         <input type="file" id="arquivo-importar-conta" accept="application/json,.json" hidden></div>
@@ -2622,10 +2644,10 @@ function renderAjustes(alvo) {
         ? `<p class="suave">Pasta "Meus Plantões" do seu Drive.</p>
            <label class="interruptor">Backup automático diário no meu Drive
              <input type="checkbox" id="aj-backup-auto" ${a.backupAutomaticoDrive ? "checked" : ""}></label>
-           ${a.ultimoBackupDrive ? `<p class="suave">Último backup automático: ${esc(a.ultimoBackupDrive)}</p>` : ""}
+           ${a.ultimoBackupDrive ? `<p class="suave">Último backup no seu Drive: ${esc(formatarInstanteFortaleza(a.ultimoBackupDrive))} (Fortaleza)</p>` : ""}
            <button class="botao" id="btn-drive-conectar" type="button">
              ${driveConectado() ? "Drive conectado" : "Conectar meu Drive"}</button>
-           ${driveConectado() && contaDrive() ? `<p class="suave">Conta do Drive: ${esc(contaDrive())}</p>` : ""}
+           ${driveConectado() && contaDrive() ? `<p class="suave">Conta do Drive: ${esc(contaDrive().email || contaDrive().nome || "")}</p>` : ""}
            <button class="botao principal" id="btn-drive-enviar" type="button">Enviar backup para o Drive</button>
            ${driveConectado() ? `<button class="botao" id="btn-drive-desconectar" type="button">Desconectar Drive</button>` : ""}`
         : `<p class="suave">Backup no Drive ainda não configurado neste endereço. Exportar arquivo funciona.</p>`}
@@ -2767,6 +2789,8 @@ function renderAjustes(alvo) {
       btnDriveEnviar.textContent = "Enviando…";
       const backup = gerarBackup(estado.dados, VERSAO, new Date().toISOString());
       await enviarBackupDrive(backup, nomeArquivoBackup(new Date()));
+      estado.dados.ajustes = { ...estado.dados.ajustes, ultimoBackupDrive: new Date().toISOString() };
+      salvar();
       aviso("Backup enviado para o seu Drive.");
       render();
     } catch (e) {
@@ -2795,6 +2819,7 @@ function renderAjustes(alvo) {
 async function abrirAgendaUsuario(perfil) {
   if (!estado.ehAdmin) return;
   const { fsMod, db } = estado.fb;
+  estado.ultimoBackupVerComo = await carregarUltimoBackup(perfil.id);
   const snap = await fsMod.getDoc(fsMod.doc(db, "users", perfil.id));
   const bruto = snap.exists() ? snap.data() : null;
   const ajustesCompletos = { ...(bruto?.ajustes || {}) };
@@ -2840,7 +2865,7 @@ async function renderAdministracao(alvo) {
   alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
     <p class="suave">Carregando cadastros…</p></section>`;
   const { fsMod, db } = estado.fb;
-  let espera = [], perfis = [], convites = [], codigos = [], feedbacks = [], erroFeedback = "";
+  let espera = [], perfis = [], convites = [], codigos = [], feedbacks = [], backups = {}, erroFeedback = "";
   try {
     const [sEspera, sPerfis, sConvites, sCodigos] = await Promise.all([
       fsMod.getDocs(fsMod.collection(db, "waitlist")),
@@ -2852,6 +2877,10 @@ async function renderAdministracao(alvo) {
     perfis = sPerfis.docs.map((d) => ({ id: d.id, ...d.data() }));
     convites = sConvites.docs.map((d) => ({ id: d.id, ...d.data() }));
     codigos = sCodigos.docs.map((d) => ({ id: d.id, ...d.data() }));
+    try {
+      const sBackups = await fsMod.getDocs(fsMod.collection(db, "backups"));
+      backups = Object.fromEntries(sBackups.docs.map((d) => [d.id, d.data()]));
+    } catch { backups = {}; }
     try {
       const sFeedback = await fsMod.getDocs(fsMod.collection(db, "feedback"));
       feedbacks = sFeedback.docs.map((d) => ({ id: d.id, ...d.data() }))
@@ -2941,7 +2970,7 @@ async function renderAdministracao(alvo) {
         <div class="feriado-linha">
           <span class="info"><strong>${esc(perfil.nome || "Sem nome")}</strong>
             ${perfil.role === "admin" ? `<span class="etiqueta">administrador</span>` : ""}<br>
-            <span class="suave">${esc(perfil.email)} · ${rotuloStatus[perfil.status] || esc(perfil.status)}</span></span>
+            <span class="suave">${esc(perfil.email)} · ${rotuloStatus[perfil.status] || esc(perfil.status)}<br>${esc(textoUltimoBackup(backups[perfil.id]))}</span></span>
           <button class="botao botao-pequeno" type="button" data-ver-agenda="${esc(perfil.id)}">Ver como usuário</button>
           ${perfil.id === padraoUid ? `<span class="etiqueta">calendário padrão</span>` : ""}
           <button class="botao botao-pequeno" type="button" data-calendario-padrao="${esc(perfil.id)}">${perfil.id === padraoUid ? "Tirar padrão" : "Definir padrão"}</button>

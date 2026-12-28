@@ -301,6 +301,20 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Estado do último backup por usuário (D79): a rotina diária
+    // grava, como administrador, depois de conferir a cópia no
+    // Drive. A pessoa lê só o dela; administrador lê todos.
+    // Ninguém apaga, e usuário comum nunca grava.
+    match /backups/{uid} {
+      allow get: if dono(uid) || ehAdmin();
+      allow list: if ehAdmin();
+      allow create, update: if ehAdmin()
+        && request.resource.data.keys().hasOnly(['ultimoBackupEm', 'arquivo'])
+        && textoValido(request.resource.data.ultimoBackupEm, 40)
+        && textoValido(request.resource.data.arquivo, 120);
+      allow delete: if false;
+    }
+
     // Qualquer outra coleção: fechado.
     match /{document=**} {
       allow read, write: if false;

@@ -59,7 +59,7 @@ async function buscarConta() {
   }
 }
 
-export async function conectarDrive() {
+export async function conectarDrive(silencioso = false) {
   if (!driveConfigurado()) {
     throw new Error("Backup no Drive ainda não configurado neste endereço.");
   }
@@ -83,7 +83,7 @@ export async function conectarDrive() {
       },
       error_callback: () => reject(new Error("Autorização do Drive não concluída.")),
     });
-    tokenClient.requestAccessToken({ prompt: conta ? "" : "consent" });
+    tokenClient.requestAccessToken({ prompt: silencioso || conta ? "" : "consent" });
   });
   conta = await buscarConta();
   return conta;

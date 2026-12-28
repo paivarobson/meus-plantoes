@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.37.20261228.1642.58", data: "28/12/2026",
+    melhorias: ["Na Conta agora aparece a data e a hora do último backup dos seus plantões, no horário de Fortaleza."],
+    correcoes: [] },
   { versao: "1.36.20261228.1630.57", data: "28/12/2026",
     melhorias: ["Novidades agora mostram só o que vale para o seu perfil."],
     correcoes: [] },
