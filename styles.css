@@ -589,7 +589,10 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .hist-desfeita{opacity:.65}.hist-desfeita .hist-antes-depois{text-decoration:line-through}
 .hist-estado{color:var(--texto-suave);font-size:13px;font-weight:700}
 @media(max-width:480px){.hist-topo{align-items:flex-start}.hist-datas{min-width:0;flex-basis:100%;order:3}}
-.folha-fechar-flutuante{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;display:block;width:fit-content;min-width:160px;max-width:100%;margin:16px auto 0;box-shadow:0 4px 18px rgba(0,0,0,.22)}
+/* Espaço reservado: conteúdo rola até acima do Fechar flutuante, nunca atrás dele, em todo popup. */
+.folha{scroll-padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#folha-conteudo{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.folha-fechar-flutuante{position:sticky;min-height:48px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;display:block;width:fit-content;min-width:160px;max-width:100%;margin:16px auto 0;box-shadow:0 4px 18px rgba(0,0,0,.22)}
 
 /* Recuperar senha visível na entrada */
 .recuperar-senha{width:100%;min-height:48px;font-weight:800}
@@ -622,4 +625,5 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .menu-perfil>button{min-height:48px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--texto);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .menu-perfil>button:hover,.menu-perfil>button:focus-visible{background:var(--fundo)}
 
-.foto-ampliada{display:flex;justify-content:center;padding:12px 0}.avatar-ampliado{width:min(72vw,320px);height:min(72vw,320px);font-size:96px;border-radius:50%;object-fit:cover}
+.foto-ampliada{display:flex;justify-content:center;padding:12px 0;max-width:100%}.avatar-ampliado{width:min(60vw,260px);height:min(60vw,260px);max-width:100%;font-size:80px;border-radius:50%;object-fit:cover;flex:none}
+#folha-conteudo .foto-ampliada + p{text-align:center;overflow-wrap:anywhere}

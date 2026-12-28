@@ -23,3 +23,13 @@ test("todos os popups com um Fechar só, sem botão interno duplicado",()=>{
     assert.doesNotMatch(trecho.slice(0,3000),/id="folha-fechar"/,fn);
   }
 });
+
+test("Fechar nunca cobre conteúdo: espaço reservado em todo popup",()=>{
+  assert.match(css,/#folha-conteudo\{padding-bottom:calc\(84px \+ env\(safe-area-inset-bottom\)\)\}/);
+  assert.match(css,/\.folha\{scroll-padding-bottom:calc\(96px \+ env\(safe-area-inset-bottom\)\)\}/);
+  assert.match(css,/\.folha-fechar-flutuante\{[^}]*min-height:48px/);
+});
+test("foto ampliada sem foto não corta",()=>{
+  assert.match(css,/\.avatar-ampliado\{width:min\(60vw,260px\);height:min\(60vw,260px\);max-width:100%/);
+  assert.match(app,/Sem foto ainda\. Para adicionar, abra Conta\./);
+});

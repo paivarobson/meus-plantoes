@@ -6,6 +6,9 @@
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.35.20261228.1600.50", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Botão Fechar dos popups não cobre mais o conteúdo: todo popup reserva espaço embaixo para rolar até o fim. A foto ampliada sem foto também não fica cortada."] },
   { versao: "1.35.20261228.1557.49", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Novidades dos dias 18, 19 e 26 de dezembro agora mostram cada versão separada, com seu número final próprio, em vez de uma entrada agrupada por dia."] },
