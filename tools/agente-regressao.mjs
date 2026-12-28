@@ -140,7 +140,7 @@ async function cliqueReal() {
     await dormir(400);
     await clicar("btn-feedback"); await conferirTela("feedback"); await avaliar("document.getElementById('folha')?.click()");
     await dormir(400);
-    await clicar("btn-conta"); await conferirTela("conta");
+    await clicar("btn-foto-perfil-topo"); await avaliar("document.querySelector('[data-perfil-opcao=conta]')?.click()"); await dormir(700); await conferirTela("conta");
     for (const rotulo of ["Valores", "Ajustes", "Histórico"]) {
       await avaliar(`(()=>{const b=[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(${JSON.stringify(rotulo)}));if(b)b.click();return !!b})()`);
       await dormir(700); await conferirTela(rotulo.toLowerCase());

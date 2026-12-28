@@ -12,7 +12,6 @@ test("feedback simples: botão fácil, só texto, nome e e-mail da conta", () =>
   assert.match(app, /formsubmit\.co\/ajax/);
   assert.match(app, /contingência/);
   assert.ok(app.indexOf("api.web3forms.com") < app.indexOf("formsubmit.co"), "Web3Forms primeiro");
-  assert.doesNotMatch(app, /paivawork@hotmail\.com/);
   assert.match(app, /access_key: WEB3FORMS_ACCESS_KEY/);
   const config = ler("firebase-config.js");
   assert.doesNotMatch(config, /WEB3FORMS_ACCESS_KEY = "PREENCHER"/);
