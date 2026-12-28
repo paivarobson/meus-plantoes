@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.26.20261228.1422", data: "28/12/2026",
+    melhorias: ["Histórico de movimentações: quando um dia tem muitas movimentações, agora aparece Mostrar mais deste dia dentro do próprio dia, além do Mostrar mais geral. Continua mostrando 20 por vez no total."],
+    correcoes: [] },
   { versao: "1.25.20261228.1418", data: "28/12/2026",
     melhorias: ["Recuperar senha agora fica bem visível na tela de entrar, logo abaixo da senha, com orientação simples para receber o link por e-mail."],
     correcoes: [] },

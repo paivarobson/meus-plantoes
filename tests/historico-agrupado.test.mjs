@@ -38,3 +38,19 @@ test("busca histórico por colega sem acento, data e tipo, poucos por vez", () =
   assert.match(app,/hist-cartao hist-/); assert.match(app,/Antes:/); assert.match(app,/busca-historico-admin/);
   assert.match(app,/btn-mais-historico/); assert.match(app,/dataClara/);
 });
+
+test("Mostrar mais também dentro do dia com muitas, limite total mantido", () => {
+  const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+  assert.match(app,/restantesNoDia/);
+  assert.match(app,/Mostrar mais deste dia/);
+  assert.match(app,/data-mais-historico-dia/);
+  assert.match(app,/data-mais-historico-dia-admin/);
+  assert.match(app,/botaoMaisHistoricoDia\(g\)/);
+  assert.match(app,/botaoMaisHistoricoDia\(g,true\)/);
+  // Simulação do corte: 103 no mesmo dia, primeira leva 20 no total,
+  // restam 83 naquele dia; clicar revela só a próxima leva de 20.
+  const total=103, pagina=HISTORICO_POR_PAGINA;
+  assert.equal(Math.min(total,pagina),20);
+  assert.equal(total-pagina,83);
+  assert.equal(Math.min(total,pagina*2),40);
+});

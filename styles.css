@@ -579,3 +579,5 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 /* Recuperar senha visível na entrada */
 .recuperar-senha{width:100%;min-height:48px;font-weight:800}
 .msg-recuperar{margin:0;padding:12px;border-radius:12px;background:var(--aviso-fundo);color:var(--aviso-texto);font-weight:650;line-height:1.45}
+
+.historico-dia>.botao{align-self:flex-start;max-width:100%}

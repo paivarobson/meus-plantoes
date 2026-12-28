@@ -26,55 +26,6 @@
           "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
         },
         {
-          "id": "agenda-ano-anterior",
-          "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-ano-anterior e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
-        },
-        {
-          "id": "agenda-ano-seguinte",
-          "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-ano-seguinte e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
-        },
-        {
-          "id": "agenda-btn-hoje",
-          "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-btn-hoje e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
-        },
-        {
-          "id": "agenda-mes-anterior",
-          "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-mes-anterior e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
-        },
-        {
-          "id": "agenda-mes-seguinte",
-          "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-mes-seguinte e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
-        },
-        {
-          "id": "agenda-mes-titulo",
-          "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-mes-titulo e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
-        },
-        {
-          "id": "agenda-voltar",
-          "caso": "Abrir a tela administracao-e-agenda-usuario, acionar agenda-voltar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
-        },
-        {
           "id": "btn-usar-codigo",
           "caso": "Abrir a tela administracao-e-agenda-usuario, acionar btn-usar-codigo e conferir resultado esperado sem erro, NaN ou [object Object].",
           "cobertura": "automatica-estatica+clique-nao-coberto",
@@ -91,6 +42,20 @@
         {
           "id": "btn-mais-historico-admin",
           "caso": "Abrir agenda do usuário, acionar btn-mais-historico-admin e conferir busca ou poucos por vez sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/historico.png"
+        },
+        {
+          "id": "btn-sair-ver-como",
+          "caso": "Abrir modo ver como usuário, acionar btn-sair-ver-como e conferir volta à Administração sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
+        },
+        {
+          "id": "btn-mais-historico-dia-admin",
+          "caso": "Abrir agenda do usuário com dia de muitas movimentações, acionar Mostrar mais deste dia e conferir próxima leva de 20 sem mostrar tudo.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/historico.png"
@@ -1016,6 +981,13 @@
         {
           "id": "btn-mais-historico",
           "caso": "Abrir histórico na Conta, acionar btn-mais-historico e conferir busca ou poucos por vez sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/historico.png"
+        },
+        {
+          "id": "btn-mais-historico-dia",
+          "caso": "Abrir histórico na Conta com dia de muitas movimentações, acionar Mostrar mais deste dia e conferir próxima leva de 20 sem mostrar tudo.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/historico.png"

@@ -21,7 +21,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.25.20261228.1418";
+const VERSAO = "1.26.20261228.1422";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1530,15 +1530,22 @@ function cartaoMovHistorico(m, desfazer=false){
 }
 function gruposHistoricoLimitados(movs, limite){
   // Limite é do total exibido (20 por vez), não de cada dia: cortar
-  // grupo a grupo mostrava o histórico inteiro de uma vez.
+  // grupo a grupo mostrava o histórico inteiro de uma vez. O dia
+  // cortado pelo limite guarda quantas restam nele, para o botão
+  // Mostrar mais deste dia aparecer dentro do próprio dia.
   let restantes=Math.max(limite||0,0); const grupos=[];
   for(const g of agruparHistoricoPorDia(movs)){
     if(restantes<=0) break;
     const movimentacoes=g.movimentacoes.slice(0,restantes);
     restantes-=movimentacoes.length;
-    if(movimentacoes.length) grupos.push({...g,movimentacoes});
+    if(movimentacoes.length) grupos.push({...g,movimentacoes,totalNoDia:g.movimentacoes.length,restantesNoDia:g.movimentacoes.length-movimentacoes.length});
   }
   return grupos;
+}
+function botaoMaisHistoricoDia(g, admin=false){
+  if(!g.restantesNoDia) return "";
+  if(admin) return `<button class="botao botao-pequeno" type="button" id="btn-mais-historico-dia-admin" data-mais-historico-dia-admin="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
+  return `<button class="botao botao-pequeno" type="button" id="btn-mais-historico-dia" data-mais-historico-dia="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
 }
 function historicoHtml() {
   const movs = estado.dados.movimentacoes;
@@ -1569,6 +1576,7 @@ function historicoHtml() {
     ${grupos.length ? grupos.map((g) => `
       <div class="historico-dia"><b>${dataClara(g.data)}</b>
       ${g.movimentacoes.map((m) => cartaoMovHistorico(m,true)).join("")}
+      ${botaoMaisHistoricoDia(g)}
       </div>`).join("")
       : `<p class="suave">Nada nesta busca ou filtro.</p>`}
     ${filtradas.length > visiveis ? `<button class="botao" type="button" id="btn-mais-historico">Mostrar mais</button>` : ""}
@@ -1703,6 +1711,7 @@ function renderConta(alvo) {
   if(buscaHist)buscaHist.addEventListener("input",()=>{estado.buscaHistorico=buscaHist.value;estado.limiteHistorico=HISTORICO_POR_PAGINA;const pos=buscaHist.selectionStart;render();const n=document.getElementById("busca-historico");if(n){n.focus();n.setSelectionRange(pos,pos);}});
   const maisHist=document.getElementById("btn-mais-historico");
   if(maisHist)maisHist.addEventListener("click",()=>{estado.limiteHistorico=(estado.limiteHistorico||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;render();});
+  document.querySelectorAll("#btn-mais-historico-dia").forEach((b)=>b.addEventListener("click",()=>{estado.limiteHistorico=(estado.limiteHistorico||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;render();}));
   const buscaAud = document.getElementById("busca-auditoria");
   if (buscaAud) buscaAud.addEventListener("input", () => {
     estado.buscaAuditoria = buscaAud.value;
@@ -2963,6 +2972,7 @@ function historicoAdminHtml(dados) {
     ${historico.length ? historico.map((g) => `
     <div class="historico-dia"><b>${dataClara(g.data)}</b>
     ${g.movimentacoes.map((m) => cartaoMovHistorico(m)).join("")}
+    ${botaoMaisHistoricoDia(g,true)}
     </div>`).join("") : `<p class="suave">Nada nesta busca.</p>`}
     ${filtradasHist.length > visiveisHist ? `<button class="botao" type="button" id="btn-mais-historico-admin">Mostrar mais</button>` : ""}
   </details></section>`;
@@ -2972,6 +2982,7 @@ function ligarHistoricoAdmin() {
   if (busca) busca.addEventListener("input", () => { estado.buscaHistoricoAdmin = busca.value; estado.limiteHistoricoAdmin = HISTORICO_POR_PAGINA; const pos = busca.selectionStart; render(); const n = document.getElementById("busca-historico-admin"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
   const mais = document.getElementById("btn-mais-historico-admin");
   if (mais) mais.addEventListener("click", () => { estado.limiteHistoricoAdmin = (estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA) + HISTORICO_POR_PAGINA; render(); });
+  document.querySelectorAll("#btn-mais-historico-dia-admin").forEach((b) => b.addEventListener("click", () => { estado.limiteHistoricoAdmin = (estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA) + HISTORICO_POR_PAGINA; render(); }));
 }
 function abrirDiaSomenteLeitura(data) {
   const visao = estado.modoVerComo; if (!visao?.dados) return;
