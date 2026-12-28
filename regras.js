@@ -178,7 +178,7 @@ export function agendaEfetiva(originais, movimentacoes) {
 }
 
 // Rótulo de exibição do dia: dia original de troca vinculada é
-// "Folga ⇄" (D84); "Cedido" é só cessão sem outro dia em troca. O tipo
+// "Folga" com marquinha no canto (D84/D86); "Cedido" é só cessão sem outro dia em troca. O tipo
 // interno segue "cedido" nos dois casos (não trabalha), então
 // cálculo, limite e descanso não mudam.
 // Classe visual do dia: folga de troca (original de troca) separada de Cedido
@@ -195,7 +195,7 @@ export function ehDiaDeTroca(p) {
 }
 export function rotuloTipoDia(p) {
   if (!p) return "Folga";
-  if (p.tipo === "cedido" && p.movimentacaoTipo === "troca") return "Folga ⇄";
+  if (p.tipo === "cedido" && p.movimentacaoTipo === "troca") return "Folga";
   return { original: "Original", extra: "Extra", troca: "Troca", cedido: "Cedido" }[p.tipo] || "Folga";
 }
 
@@ -207,8 +207,8 @@ export function detectarConflitosAgenda(originais, movimentacoes) {
 
 // Impedimento de registro (D48): diferente de descanso e limite, que
 // só alertam, troca para dia já de plantão não registra nada. Troca
-// válida cede um dia da escala original (vira Folga ⇄) e pega
-// um dia de folga para trabalhar (vira Troca; o cedido vira Folga ⇄). Dia já trabalhado como
+// válida cede um dia da escala original (vira Folga com marquinha) e pega
+// um dia de folga para trabalhar (vira Troca; o cedido vira Folga com marquinha). Dia já trabalhado como
 // Extra ou Troca não pode ser o dia cedido nem o dia recebido, porque
 // a cessão só vale sobre a escala original. A mesma conferência vale
 // para cessão (só sobre original) e extra (só em dia de folga).

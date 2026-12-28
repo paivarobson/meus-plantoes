@@ -32,9 +32,9 @@ test("agenda efetiva: original intacta, cedido tracejado, troca roxa", () => {
   assert.equal(agenda.get("2027-01-04").tipo, "original");
 });
 
-test("rótulo: dia original de troca é Folga ⇄, cessão sozinha é Cedido (D84)", () => {
+test("rótulo: dia original de troca é Folga, símbolo só no canto, cessão sozinha é Cedido (D84)", () => {
   const agenda = agendaEfetiva(originais, movimentacoes);
-  assert.equal(rotuloTipoDia(agenda.get("2027-01-22")), "Folga ⇄");
+  assert.equal(rotuloTipoDia(agenda.get("2027-01-22")), "Folga");
   assert.equal(rotuloTipoDia(agenda.get("2027-01-23")), "Troca");
   assert.equal(rotuloTipoDia(agenda.get("2027-01-13")), "Cedido");
   // Tipo interno igual: nenhum dos dois conta como trabalho.
@@ -315,9 +315,9 @@ test("folga de troca: legenda, detalhe, histórico e cor (D84)", async () => {
   const { readFile } = await import("node:fs/promises");
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
   const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
-  assert.equal((app.match(/>Folga ⇄<\/span>/g) || []).length, 1); // legenda única, também no modo ver como usuário
+  assert.equal((app.match(/>Folga por troca<\/span>/g) || []).length, 1); assert.doesNotMatch(app, /Folga ⇄/); assert.match(app, /troca-marca/);
   assert.doesNotMatch(app, /Trocado/);
-  assert.equal((app.match(/Folga ⇄ neste dia\. Dia da/g) || []).length, 1); // detalhe único, também na simulação
+  assert.equal((app.match(/Folga neste dia\. Dia da/g) || []).length, 1); // detalhe único, também na simulação
   assert.match(css, /--trocado:#d3e9c8/);
   assert.match(css, /--folga: #d3e9c8/);
 });

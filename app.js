@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.1735.65";
+const VERSAO = "1.43.20261228.1752.66";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1748,9 +1748,9 @@ function antesDepoisMov(m){
   const dia=(papel)=>m.dias.find(d=>d.papel===papel);
   if(m.tipo==="extra"){const d=dia("extra")||m.dias[0];return `Antes: folga em ${fmtData(d.data)} → Depois: trabalha Extra${m.origem==="cedido_colega"?" cedido por colega":m.origem==="vaga_aberta"?" de vaga aberta":""}.`;}
   if(m.tipo==="troca"){const c=dia("cedido"),r=dia("recebido");
-    if(c&&r)return `Antes: trabalha em ${fmtData(c.data)} e folga em ${fmtData(r.data)} → Depois: folga ⇄ em ${fmtData(c.data)} e trabalha (Troca) em ${fmtData(r.data)}.`;
+    if(c&&r)return `Antes: trabalha em ${fmtData(c.data)} e folga em ${fmtData(r.data)} → Depois: folga em ${fmtData(c.data)} e trabalha (Troca) em ${fmtData(r.data)}.`;
     if(r)return `Depois: trabalha (Troca) em ${fmtData(r.data)}. Dia cedido não registrado no histórico antigo.`;
-    if(c)return `Antes: trabalha em ${fmtData(c.data)} → Depois: folga ⇄ em ${fmtData(c.data)}.`;}
+    if(c)return `Antes: trabalha em ${fmtData(c.data)} → Depois: folga em ${fmtData(c.data)}.`;}
   const c=dia("cedido")||m.dias[0];return `Antes: trabalha em ${fmtData(c.data)} → Depois: folga (Cedido) em ${fmtData(c.data)}.`;
 }
 function cartaoMovHistorico(m, desfazer=false){
@@ -2136,8 +2136,8 @@ function renderCalendario(alvo) {
       <div class="legenda">
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
-        <span><i class="amostra troca"></i>Troca ⇄</span>
-        <span><i class="amostra trocado"></i>Folga ⇄</span>
+        <span><i class="amostra troca"></i>Troca</span>
+        <span><i class="amostra trocado"></i>Folga por troca</span>
         <span><i class="amostra cedido"></i>Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
@@ -2300,7 +2300,7 @@ function abrirDia(data) {
   else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
   else if (tipo === "cedido" && mov?.tipo === "troca") {
     const outro = mov.dias.find((d) => d.data !== data);
-    descricao = "Folga ⇄ neste dia. Dia da sua escala trocado: você não trabalha neste dia." +
+    descricao = "Folga neste dia. Dia da sua escala trocado: você não trabalha neste dia." +
       (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : "") +
       " A escala original continua guardada.";
   }
@@ -2310,7 +2310,7 @@ function abrirDia(data) {
   } else if (tipo === "troca") {
     const outro = mov?.dias.find((d) => d.data !== data);
     descricao = `Plantão recebido em troca, ${rotuloTurno(p.turno)}.` +
-      (outro ? ` Folga ⇄ em ${fmtData(outro.data)}.` : " O dia de folga da troca não foi registrado.");
+      (outro ? ` Folga em ${fmtData(outro.data)}.` : " O dia de folga da troca não foi registrado.");
   }
   if (mov?.colega) descricao += ` Com ${mov.colega}.`;
   if (mov?.nota) descricao += ` ${mov.nota}`;
@@ -2368,7 +2368,7 @@ function abrirDia(data) {
     <p class="suave">${diaSemana(data)} · ${rotuloDia(agenda, data)}${cat === "feriado" ? " · valor de fim de semana" : cat === "fds" ? " · fim de semana" : ""}</p>
     ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
     <p>${esc(descricao)}</p>
-    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Folga ⇄"}: ${fmtData(outroTroca)}</button>` : ""}
+    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Folga em"}: ${fmtData(outroTroca)}</button>` : ""}
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
     ${acoes}`);

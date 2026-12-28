@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.1752.66", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Folga por troca ficou mais limpa no calendário: o símbolo de troca fica só no canto do dia, com a borda tracejada, sem repetir depois da palavra Folga."] },
   { versao: "1.43.20261228.1735.65", data: "28/12/2026",
     melhorias: ["Valores e Conta saíram de baixo da agenda. O acesso fica só no menu da foto do perfil.", "Dia de escala que vira folga por troca agora aparece como Folga ⇄ no calendário, na legenda, no detalhe e no histórico. O símbolo mostra que houve troca."],
     correcoes: [] },
