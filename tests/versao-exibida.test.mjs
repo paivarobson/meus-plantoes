@@ -28,7 +28,7 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
     }
   }
   const hoje = dias[0].versoes;
-  assert.equal(hoje[0].exibida, "1.43.20261228.69");
+  assert.equal(hoje[0].exibida, "1.43.20261228.70");
   assert.equal(hoje.at(-1).exibida, "1.11.20261228.1");
   assert.equal(versaoExibidaRegistrada("1.34.20261228.1524"), "1.34.20261228.47");
   assert.equal(versaoExibidaRegistrada("1.0.20261218.2210"), "1.0.20261218.1");

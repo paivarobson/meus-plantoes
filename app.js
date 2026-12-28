@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.1759.69";
+const VERSAO = "1.43.20261228.1802.70";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2293,10 +2293,12 @@ function abrirDia(data) {
   const original = estado.dados.originais.find((o) => o.data === data);
   const mov = movimentacaoDoDia(data);
   const cat = categoriaDoDia(data, a);
+  const projetado = diasProjetados(agenda, mesDe(data), a).has(data);
 
   let descricao = "";
-  if (tipo === "folga") descricao = rotuloDia(agenda, data) === "Folga após dobra"
-    ? `Folga após dobra de 24h, sai às ${a.inicioDiurno}.` : "Dia de folga na escala efetiva.";
+  if (projetado) descricao = "Projeção pela escala padrão. Ainda não é plantão registrado.";
+  else if (tipo === "folga") descricao = rotuloDia(agenda, data) === "Folga após dobra"
+    ? `Folga após dobra de 24h, sai às ${a.inicioDiurno}.` : "Você não trabalha neste dia.";
   else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
   else if (tipo === "cedido" && mov?.tipo === "troca") {
     const outro = mov.dias.find((d) => d.data !== data);
@@ -2323,26 +2325,38 @@ function abrirDia(data) {
   let acoes = "";
   if (tipo === "folga") {
     acoes = `
-      <h3>Marcar neste dia</h3>
-      <label class="campo">Turno
-        <select id="acao-turno">${opcoesTurno("diurno")}</select>
-      </label>
-      <button class="botao" id="acao-original" type="button">Marcar plantão original</button>
-      <label class="campo">Origem do extra
-        <select id="acao-origem">
-          <option value="vaga_aberta">Vaga aberta</option>
-          <option value="cedido_colega">Cedido por colega</option>
-          <option value="a_confirmar">A confirmar</option>
-        </select>
-      </label>
-      <label class="campo">Com quem foi (opcional)
-        <input type="text" id="acao-colega">
-      </label>
-      <button class="botao" id="acao-extra" type="button">Marcar extra</button>
-      <label class="campo">Troca: trabalhar aqui e ceder qual dia seu?
-        ${campoData("acao-troca-outro")}
-      </label>
-      <button class="botao" id="acao-troca" type="button">Registrar troca</button>`;
+      <div class="dia-acoes">
+        <section class="dia-acao">
+          <h3>Plantão original</h3>
+          <label class="campo">Turno
+            <select id="acao-turno">${opcoesTurno("diurno")}</select>
+          </label>
+          <button class="botao" id="acao-original" type="button">Marcar original</button>
+        </section>
+        <section class="dia-acao">
+          <h3>Extra</h3>
+          <div class="dia-campos">
+            <label class="campo">Origem
+              <select id="acao-origem">
+                <option value="vaga_aberta">Vaga aberta</option>
+                <option value="cedido_colega">Cedido por colega</option>
+                <option value="a_confirmar">A confirmar</option>
+              </select>
+            </label>
+            <label class="campo">Com quem foi (opcional)
+              <input type="text" id="acao-colega">
+            </label>
+          </div>
+          <button class="botao" id="acao-extra" type="button">Marcar extra</button>
+        </section>
+        <section class="dia-acao">
+          <h3>Troca</h3>
+          <label class="campo">Trabalhar aqui e ceder qual dia seu?
+            ${campoData("acao-troca-outro")}
+          </label>
+          <button class="botao" id="acao-troca" type="button">Registrar troca</button>
+        </section>
+      </div>`;
   } else if (tipo === "cedido") {
     acoes = `
       <button class="botao principal" id="acao-desfazer" type="button">Desfazer a cessão ou troca</button>`;
@@ -2364,10 +2378,17 @@ function abrirDia(data) {
   }
 
   abrirFolha(`
-    <h2 id="folha-titulo">${fmtData(data)}</h2>
-    <p class="suave">${diaSemana(data)} · ${rotuloDia(agenda, data)}${cat === "feriado" ? " · valor de fim de semana" : cat === "fds" ? " · fim de semana" : ""}</p>
-    ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
-    <p>${esc(descricao)}</p>
+    <div class="dia-detalhe ${projetado ? "projecao" : classeVisualDia(p)}">
+      <div class="dia-detalhe-topo">
+        <div>
+          <h2 id="folha-titulo">${fmtData(data)}</h2>
+          <p class="suave">${diaSemana(data)}${cat === "feriado" ? " · valor de fim de semana" : cat === "fds" ? " · fim de semana" : ""}</p>
+        </div>
+        <span class="dia-selo">${projetado ? "Projeção" : rotuloDia(agenda, data)}</span>
+      </div>
+      ${feriado ? `<p class="dia-feriado">Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
+      <p class="dia-descricao">${esc(descricao)}</p>
+    </div>
     ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Folga em"}: ${fmtData(outroTroca)}</button>` : ""}
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>

@@ -638,3 +638,24 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 
 .foto-ampliada{display:flex;justify-content:center;padding:12px 0;max-width:100%}.avatar-ampliado{width:min(60vw,260px);height:min(60vw,260px);max-width:100%;font-size:80px;border-radius:50%;object-fit:cover;flex:none}
 #folha-conteudo .foto-ampliada + p{text-align:center;overflow-wrap:anywhere}
+
+/* Detalhe do dia compacto e componentizado (D90): cabeçalho com selo,
+   descrição curta e ações agrupadas, cabendo na tela do celular. */
+.dia-detalhe{display:flex;flex-direction:column;gap:6px;background:var(--fundo);border:1px solid var(--borda);border-radius:14px;padding:12px 14px}
+.dia-detalhe.projecao{border-style:dashed}
+.dia-detalhe-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.dia-detalhe-topo h2{margin:0;font-size:19px;line-height:1.2}
+.dia-detalhe-topo p{margin:2px 0 0;font-size:13px}
+.dia-selo{flex:none;background:var(--folga);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;color:var(--texto)}
+.dia-detalhe.original .dia-selo{background:var(--original)}
+.dia-detalhe.extra .dia-selo{background:var(--extra)}
+.dia-detalhe.troca .dia-selo{background:var(--troca)}
+.dia-detalhe.projecao .dia-selo{background:transparent;border:1px dashed var(--borda);color:var(--texto-suave)}
+.dia-feriado,.dia-descricao{margin:0;font-size:14px;line-height:1.4}
+.dia-acoes{display:flex;flex-direction:column;gap:10px}
+.dia-acao{display:flex;flex-direction:column;gap:8px;border:1px solid var(--borda);border-radius:14px;padding:12px}
+.dia-acao h3{margin:0;font-size:15px}
+.dia-acao .campo{margin:0}
+.dia-campos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dia-acao .botao{width:100%}
+@media (max-width:480px){.dia-campos{grid-template-columns:1fr}.dia-detalhe{padding:10px 12px}.dia-acao{padding:10px}}
