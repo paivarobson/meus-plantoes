@@ -178,10 +178,10 @@ export function agendaEfetiva(originais, movimentacoes) {
 }
 
 // Rótulo de exibição do dia: dia original de troca vinculada é
-// "Trocado"; "Cedido" é só cessão sem outro dia em troca. O tipo
+// "Folga ⇄" (D84); "Cedido" é só cessão sem outro dia em troca. O tipo
 // interno segue "cedido" nos dois casos (não trabalha), então
 // cálculo, limite e descanso não mudam.
-// Classe visual do dia: Trocado (original de troca) separado de Cedido
+// Classe visual do dia: folga de troca (original de troca) separada de Cedido
 // (cessão sem outro dia), com cor e legenda próprias (D43).
 export function classeVisualDia(p) {
   if (!p) return "folga";
@@ -195,7 +195,7 @@ export function ehDiaDeTroca(p) {
 }
 export function rotuloTipoDia(p) {
   if (!p) return "Folga";
-  if (p.tipo === "cedido" && p.movimentacaoTipo === "troca") return "Trocado";
+  if (p.tipo === "cedido" && p.movimentacaoTipo === "troca") return "Folga ⇄";
   return { original: "Original", extra: "Extra", troca: "Troca", cedido: "Cedido" }[p.tipo] || "Folga";
 }
 
@@ -207,8 +207,8 @@ export function detectarConflitosAgenda(originais, movimentacoes) {
 
 // Impedimento de registro (D48): diferente de descanso e limite, que
 // só alertam, troca para dia já de plantão não registra nada. Troca
-// válida cede um dia da escala original (vira Trocado, folga) e pega
-// um dia de folga para trabalhar (vira Troca). Dia já trabalhado como
+// válida cede um dia da escala original (vira Folga ⇄) e pega
+// um dia de folga para trabalhar (vira Troca; o cedido vira Folga ⇄). Dia já trabalhado como
 // Extra ou Troca não pode ser o dia cedido nem o dia recebido, porque
 // a cessão só vale sobre a escala original. A mesma conferência vale
 // para cessão (só sobre original) e extra (só em dia de folga).
@@ -672,11 +672,6 @@ export function previsaoDaJanela(originais, movimentacoes, ajustes, dataRef) {
 // Líquido previsto só com desconto configurado pela pessoa (D80).
 // Percentual incide sobre o bruto previsto; fixo é valor da janela.
 // Sem desconto ativo, líquido vem null: nunca inventar percentual.
-export const DESCONTOS_DEMONSTRATIVO = [
-  { id: "inss", nome: "INSS", tipo: "percentual", percentual: 20, baseCalculo: "bruto", valorCentavos: null, ativo: true },
-  { id: "fc", nome: "FC", tipo: "percentual", percentual: 0.5, baseCalculo: "apos_primeiro", valorCentavos: null, ativo: true },
-  { id: "fpdj", nome: "FPDJ", tipo: "percentual", percentual: 1, baseCalculo: "apos_primeiro", valorCentavos: null, ativo: true },
-];
 export function previsaoLiquida(brutoCentavos, ajustes) {
   const a = ajustesComPadrao(ajustes);
   const lista = Array.isArray(a.descontosFolha) ? a.descontosFolha : [];

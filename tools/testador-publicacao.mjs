@@ -11,6 +11,8 @@ const BASE = "https://paivarobson.github.io/meus-plantoes/";
 const defeitos = [];
 const ok = [];
 const semLocais = process.argv.includes("--sem-testes-locais");
+try { execFileSync("node", ["tools/auditar-publico.mjs"], { stdio: "pipe" }); ok.push("auditoria de privacidade do código público"); }
+catch (e) { defeitos.push("auditoria de privacidade: " + String(e.stdout || e.stderr || e.message).slice(-800)); }
 
 if (!semLocais) {
   try {

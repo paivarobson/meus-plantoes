@@ -26,7 +26,7 @@ export const DRIVE_CLIENT_ID = "278150783801-a8bf0h2oqpveid9b6tdbs0plo73aitrk.ap
 // Feedback por e-mail, padrão já decidido no Painel do fim de
 // semana: Web3Forms primeiro e FormSubmit só como contingência.
 // Chave e apelido são públicos por desenho dos serviços e só
-// direcionam o feedback para paivawork@hotmail.com; são os mesmos
+// direcionam o feedback para o e-mail do administrador; são os mesmos
 // já usados no painel, com o assunto marcando Meus Plantões.
 // Formulário Web3Forms próprio desta aplicação fica como melhoria
 // opcional, pois criar exige confirmação por código no e-mail.

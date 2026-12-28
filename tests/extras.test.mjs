@@ -8,10 +8,10 @@ import {
 
 const ajustes = {
   capitalUf: "CE",
-  taxaDiurnaSemanaCentavos: 2748,
-  taxaDiurnaFdsCentavos: 3004,
-  taxaNoturnaSemanaCentavos: 3298,
-  taxaNoturnaFdsCentavos: 3604,
+  taxaDiurnaSemanaCentavos: 1000,
+  taxaDiurnaFdsCentavos: 1100,
+  taxaNoturnaSemanaCentavos: 1200,
+  taxaNoturnaFdsCentavos: 1300,
   janelaInicioDia: 21,
   janelaFimDia: 20,
 };
@@ -44,7 +44,7 @@ test("demonstrativo: confere e aponta diferença em horas e valor", () => {
     { diurnaSemana: 0, diurnaFds: 0, noturnaSemana: 0, noturnaFds: 0 });
   assert.equal(dif.confere, false);
   assert.equal(dif.categorias.diurnaSemana.diferencaHoras, -12);
-  assert.equal(dif.diferencaValorCentavos, -12 * 2748);
+  assert.equal(dif.diferencaValorCentavos, -12 * 1000);
 });
 
 test("auditoria encadeada verifica e detecta adulteração", () => {

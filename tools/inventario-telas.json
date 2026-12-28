@@ -289,13 +289,6 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real logado não coberto nesta máquina",
           "evidencia": "evidencias/<versao>/ajustes.png"
-        },
-        {
-          "id": "aj-desc-demonstrativo",
-          "caso": "Abrir Ajustes, acionar aj-desc-demonstrativo e conferir descontos configurados sem erro.",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "clique real logado não coberto nesta máquina",
-          "evidencia": "evidencias/<versao>/ajustes.png"
         }
       ],
       "evidencia": "evidencias/<versao>/ajustes.png"
@@ -313,13 +306,6 @@
           "id": "ano-seguinte",
           "caso": "Clicar no nome do mês e ano: botões mostram ano anterior e seguinte como números, nunca NaN ou [object PointerEvent]; trocar ano e escolher mês navega.",
           "cobertura": "automatica-estatica",
-          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
-        },
-        {
-          "id": "btn-conta",
-          "caso": "Abrir a tela calendario-e-seletor-mes-ano, acionar btn-conta e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         },
         {
@@ -375,13 +361,6 @@
           "cobertura": "nao-coberta-automaticamente",
           "motivo": "Clique real com service worker exige navegador e publicação nova; presença e regra cobertas em teste estático.",
           "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
-        },
-        {
-          "id": "btn-valores-atalho",
-          "caso": "Abaixo da agenda tocar Valores e abrir a tela Valores sem valor na principal.",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "clique real exige navegador com conta de teste",
-          "evidencia": "evidencias/<versao>/calendario.png"
         }
       ],
       "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"

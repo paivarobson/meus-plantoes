@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { previsaoLiquida, DESCONTOS_DEMONSTRATIVO } from "../regras.js";
+import { previsaoLiquida } from "../regras.js";
 import { readFileSync } from "node:fs";
 
 test("líquido: sem desconto configurado não inventa percentual", () => {
@@ -8,11 +8,13 @@ test("líquido: sem desconto configurado não inventa percentual", () => {
   assert.equal(r.liquidoCentavos, null);
   assert.equal(r.configurado, false);
 });
-test("líquido: demonstrativo INSS 20 FC 0,5 FPDJ 1 fecha demonstrativo out/2026", () => {
-  const r = previsaoLiquida(378096, { descontosFolha: DESCONTOS_DEMONSTRATIVO });
-  assert.equal(r.totalDescontosCentavos, 80156);
-  assert.equal(r.liquidoCentavos, 297940);
-  assert.match(r.itens[0].base, /20% do bruto/); assert.match(r.itens[1].base, /saldo/);
+test("líquido: percentuais fictícios sobre bruto e saldo", () => {
+  const r = previsaoLiquida(100000, { descontosFolha: [
+    { nome: "Desconto A", tipo: "percentual", percentual: 10, baseCalculo: "bruto", ativo: true },
+    { nome: "Desconto B", tipo: "percentual", percentual: 5, baseCalculo: "apos_primeiro", ativo: true }] });
+  assert.equal(r.totalDescontosCentavos, 14500);
+  assert.equal(r.liquidoCentavos, 85500);
+  assert.match(r.itens[0].base, /10% do bruto/); assert.match(r.itens[1].base, /saldo/);
 });
 test("líquido: fixo, inativo e inválido", () => {
   const r = previsaoLiquida(100000, { descontosFolha: [
@@ -26,7 +28,6 @@ test("tela mostra líquido, base e configuração", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /Valor líquido previsto/);
   assert.match(app, /Base: bruto previsto menos/);
-  assert.match(app, /aj-desc-demonstrativo/);
   assert.match(app, /Nenhum percentual é aplicado sozinho/);
 });
 

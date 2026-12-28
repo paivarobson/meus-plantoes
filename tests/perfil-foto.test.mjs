@@ -22,7 +22,7 @@ test("foto ou iniciais no topo abre menu sem setinha, ampliada dentro da Conta",
   assert.match(app, /Toque no redondo com suas iniciais ou foto para ver ampliada e trocar/);
   assert.match(css, /\.perfil-foto-selo\{/);
   // Conta continua abaixo da agenda.
-  assert.match(app, /id="btn-conta"[^>]*>Conta/);
+  assert.doesNotMatch(app, /id="btn-conta"/);
 });
 
 test("foto opcional comprimida, removível, iniciais sem foto", () => {
@@ -33,7 +33,7 @@ test("foto opcional comprimida, removível, iniciais sem foto", () => {
   assert.equal(fotoPerfilValida("data:image/jpeg;base64,abc"), true);
   assert.equal(fotoPerfilValida("data:image/png;base64,abc"), false);
   assert.equal(fotoPerfilValida("x".repeat(120001)), false);
-  assert.equal(iniciaisDoNome("Kettleyn Alves Paiva"), "KA");
+  assert.equal(iniciaisDoNome("Maria Alves Silva"), "MA");
   assert.equal(iniciaisDoNome(""), "PU");
   assert.match(app, /comprimirFotoPerfil/);
   assert.match(app, /drawImage\(bitmap, x, y, ladoOrigem, ladoOrigem, 0, 0, lado, lado\)/);

@@ -8,8 +8,8 @@ test("ver como usuário fiel: todas as funções simuladas, sem persistência", 
   assert.match(app, /btn-sair-ver-como/);
   // Mesma tela: lançar escala, atalhos Valores/Conta e detalhe com ações.
   assert.match(app, /id="btn-lancar-escala"/);
-  assert.match(app, /id="btn-valores-atalho"/);
-  assert.match(app, /id="btn-conta"/);
+  assert.doesNotMatch(app, /id="btn-valores-atalho"/);
+  assert.doesNotMatch(app, /id="btn-conta"/);
   assert.doesNotMatch(app, /abrirDiaSomenteLeitura/);
   assert.match(app, /abrirDia\(b\.dataset\.dia\)/);
   // Cópia em memória, salvar simulado sem gravar, sair descarta.

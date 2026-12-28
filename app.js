@@ -6,7 +6,7 @@
 import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCESS_KEY, FORMSUBMIT_ALIAS, feedbackEmailConfigurado } from "./firebase-config.js";
 import {
   AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, rotuloTipoDia, diasDeTrabalho,
-  movimentacoesQueContam, agruparHistoricoPorDia, buscarHistorico, HISTORICO_POR_PAGINA, simular, impedimentoMovimentacao, categoriaDoDia, previsaoDaJanela, previsaoLiquida, DESCONTOS_DEMONSTRATIVO,
+  movimentacoesQueContam, agruparHistoricoPorDia, buscarHistorico, HISTORICO_POR_PAGINA, simular, impedimentoMovimentacao, categoriaDoDia, previsaoDaJanela, previsaoLiquida,
   formatarReais, somarDias, horaNoQuadro, horaCompletaTurno, classeVisualDia, ehDiaDeTroca,
 } from "./regras.js";
 import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno, validarFeriadoPersonalizado } from "./feriados.js";
@@ -23,8 +23,8 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.42.20261228.1726.64";
-// E-mail de destino do feedback: paivawork@hotmail.com, ligado à
+const VERSAO = "1.43.20261228.1735.65";
+// E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
 document.getElementById("versao-app").textContent = versaoExibidaRegistrada(VERSAO);
@@ -1748,9 +1748,9 @@ function antesDepoisMov(m){
   const dia=(papel)=>m.dias.find(d=>d.papel===papel);
   if(m.tipo==="extra"){const d=dia("extra")||m.dias[0];return `Antes: folga em ${fmtData(d.data)} → Depois: trabalha Extra${m.origem==="cedido_colega"?" cedido por colega":m.origem==="vaga_aberta"?" de vaga aberta":""}.`;}
   if(m.tipo==="troca"){const c=dia("cedido"),r=dia("recebido");
-    if(c&&r)return `Antes: trabalha em ${fmtData(c.data)} e folga em ${fmtData(r.data)} → Depois: folga (Trocado) em ${fmtData(c.data)} e trabalha (Troca) em ${fmtData(r.data)}.`;
+    if(c&&r)return `Antes: trabalha em ${fmtData(c.data)} e folga em ${fmtData(r.data)} → Depois: folga ⇄ em ${fmtData(c.data)} e trabalha (Troca) em ${fmtData(r.data)}.`;
     if(r)return `Depois: trabalha (Troca) em ${fmtData(r.data)}. Dia cedido não registrado no histórico antigo.`;
-    if(c)return `Antes: trabalha em ${fmtData(c.data)} → Depois: folga (Trocado) em ${fmtData(c.data)}.`;}
+    if(c)return `Antes: trabalha em ${fmtData(c.data)} → Depois: folga ⇄ em ${fmtData(c.data)}.`;}
   const c=dia("cedido")||m.dias[0];return `Antes: trabalha em ${fmtData(c.data)} → Depois: folga (Cedido) em ${fmtData(c.data)}.`;
 }
 function cartaoMovHistorico(m, desfazer=false){
@@ -2137,7 +2137,7 @@ function renderCalendario(alvo) {
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
         <span><i class="amostra troca"></i>Troca ⇄</span>
-        <span><i class="amostra trocado"></i>Trocado = folga ⇄</span>
+        <span><i class="amostra trocado"></i>Folga ⇄</span>
         <span><i class="amostra cedido"></i>Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
@@ -2162,7 +2162,6 @@ function renderCalendario(alvo) {
       <div class="linha-botoes">
         <button class="botao" id="btn-lancar-escala" type="button">Lançar escala do mês</button>
       </div>`}
-      <div class="conta-row"><button class="link-botao" id="btn-valores-atalho" type="button">Valores</button><button class="link-botao" id="btn-conta" type="button">Conta</button></div>
     </section>`;
 
   document.getElementById("mes-anterior").addEventListener("click", () => {
@@ -2194,8 +2193,6 @@ function renderCalendario(alvo) {
       }
       abrirDia(b.dataset.dia);
     }));
-  document.getElementById("btn-conta")?.addEventListener("click", () => { estado.aba = "conta"; render(); });
-  document.getElementById("btn-valores-atalho")?.addEventListener("click", () => { estado.aba = "valores"; render(); });
   const btnEscala = document.getElementById("btn-lancar-escala");
   if (btnEscala) btnEscala.addEventListener("click", () => {
     estado.lancandoEscala = true;
@@ -2303,7 +2300,7 @@ function abrirDia(data) {
   else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
   else if (tipo === "cedido" && mov?.tipo === "troca") {
     const outro = mov.dias.find((d) => d.data !== data);
-    descricao = "Folga neste dia. Dia da sua escala trocado: você não trabalha neste dia." +
+    descricao = "Folga ⇄ neste dia. Dia da sua escala trocado: você não trabalha neste dia." +
       (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : "") +
       " A escala original continua guardada.";
   }
@@ -2313,7 +2310,7 @@ function abrirDia(data) {
   } else if (tipo === "troca") {
     const outro = mov?.dias.find((d) => d.data !== data);
     descricao = `Plantão recebido em troca, ${rotuloTurno(p.turno)}.` +
-      (outro ? ` Dia trocado: ${fmtData(outro.data)}.` : " O dia trocado não foi registrado.");
+      (outro ? ` Folga ⇄ em ${fmtData(outro.data)}.` : " O dia de folga da troca não foi registrado.");
   }
   if (mov?.colega) descricao += ` Com ${mov.colega}.`;
   if (mov?.nota) descricao += ` ${mov.nota}`;
@@ -2371,7 +2368,7 @@ function abrirDia(data) {
     <p class="suave">${diaSemana(data)} · ${rotuloDia(agenda, data)}${cat === "feriado" ? " · valor de fim de semana" : cat === "fds" ? " · fim de semana" : ""}</p>
     ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
     <p>${esc(descricao)}</p>
-    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}
+    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Folga ⇄"}: ${fmtData(outroTroca)}</button>` : ""}
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
     ${acoes}`);
@@ -2737,7 +2734,6 @@ function renderAjustes(alvo) {
         </div>`).join("") || `<p class="suave">Nenhum desconto configurado.</p>`}
       </div>
       <button class="botao" type="button" id="aj-desc-adicionar">Adicionar desconto</button>
-      <button class="botao" type="button" id="aj-desc-demonstrativo">Usar descontos do demonstrativo (INSS 20%, FC 0,5%, FPDJ 1%)</button>
     </section>
 
     <details class="cartao secao"><summary>Backup</summary>
@@ -2839,11 +2835,6 @@ function renderAjustes(alvo) {
     estado.dados.ajustes = { ...estado.dados.ajustes, descontosFolha: [...atual,
       { id: "desconto-" + Date.now(), nome: "Novo desconto", tipo: "percentual", percentual: null, valorCentavos: null, ativo: true }] };
     salvar(); render();
-  });
-  campo("aj-desc-demonstrativo")?.addEventListener("click", () => {
-    estado.dados.ajustes = { ...estado.dados.ajustes,
-      descontosFolha: DESCONTOS_DEMONSTRATIVO.map((d) => ({ ...d })) };
-    salvar(); render(); aviso("Descontos do demonstrativo configurados.");
   });
   alvo.querySelectorAll("[data-remover-desconto]").forEach((b) =>
     b.addEventListener("click", () => {

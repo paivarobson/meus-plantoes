@@ -307,7 +307,6 @@ input,select,textarea{min-height:50px;padding:11px 13px;border:1.5px solid var(-
 .dia{min-height:58px;border-radius:12px}
 .resumo-linha{margin-top:2px;padding-top:16px;border-top:1px solid var(--borda);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .resumo-linha span{color:var(--texto-suave)}
-.conta-row{display:flex;justify-content:flex-end}
 .perfil{display:flex;gap:14px;align-items:center}
 .avatar{width:52px;height:52px;border-radius:50%;background:#d7eff1;color:#0e7c86;display:grid;place-items:center;font-weight:800;flex:none}
 .item-conta{display:flex;align-items:center;gap:14px;padding:16px 0;border-top:1px solid var(--borda)}

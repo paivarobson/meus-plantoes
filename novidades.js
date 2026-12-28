@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.1735.65", data: "28/12/2026",
+    melhorias: ["Valores e Conta saíram de baixo da agenda. O acesso fica só no menu da foto do perfil.", "Dia de escala que vira folga por troca agora aparece como Folga ⇄ no calendário, na legenda, no detalhe e no histórico. O símbolo mostra que houve troca."],
+    correcoes: [] },
   { versao: "1.42.20261228.1726.64", data: "28/12/2026",
     melhorias: ["Foto de perfil mais simples: toque na foto ou nas iniciais para abrir Conta, Valores, Ajustes, Novidades, Feedback e Sair, sem setinha ao lado. A foto ampliada fica dentro da Conta."],
     correcoes: ["O X de fechar janela agora fica num círculo alinhado e fixo no topo, visível ao rolar sem cobrir o texto."] },
