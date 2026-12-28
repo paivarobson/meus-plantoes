@@ -574,4 +574,4 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .hist-desfeita{opacity:.65}.hist-desfeita .hist-antes-depois{text-decoration:line-through}
 .hist-estado{color:var(--texto-suave);font-size:13px;font-weight:700}
 @media(max-width:480px){.hist-topo{align-items:flex-start}.hist-datas{min-width:0;flex-basis:100%;order:3}}
-.folha-fechar-flutuante{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;display:block;width:100%;margin-top:16px;box-shadow:0 4px 18px rgba(0,0,0,.22)}
+.folha-fechar-flutuante{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:5;display:block;width:fit-content;min-width:160px;max-width:100%;margin:16px auto 0;box-shadow:0 4px 18px rgba(0,0,0,.22)}

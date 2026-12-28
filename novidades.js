@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.23.20261228.1410", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Botão Fechar flutuante dos popups agora fica centralizado e menor, sem ocupar a largura inteira."] },
   { versao: "1.23.20261228.1405", data: "28/12/2026",
     melhorias: ["Atalho Valores abaixo da agenda, sem mostrar nenhum valor na tela principal.", "Popups como Novidades agora têm botão Fechar flutuante embaixo, sempre visível sem procurar fora da janela.", "Histórico de movimentações mais claro: cartão com cor por tipo, data com dia da semana, como era antes e como ficou depois, busca por colega, data ou tipo e poucos itens por vez com Mostrar mais. Vale na sua Conta e na agenda que o administrador vê."],
     correcoes: [] },
