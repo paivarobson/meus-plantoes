@@ -662,13 +662,6 @@
           "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         },
         {
-          "id": "folha-fechar",
-          "caso": "Abrir a tela detalhe-dia-e-movimentar, acionar folha-fechar e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
-        },
-        {
           "id": "dia-outro-troca",
           "caso": "Abrir detalhe de dia de troca, tocar na outra data e conferir que navega ao mês dela e abre o detalhe, sem erro.",
           "cobertura": "nao-coberta-automaticamente",

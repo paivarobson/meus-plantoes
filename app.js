@@ -22,7 +22,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData } from "./novidades.js";
 
-const VERSAO = "1.31.20261228.1507";
+const VERSAO = "1.31.20261228.1509";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -191,6 +191,8 @@ function aviso(texto) {
 }
 
 let focoAntesFolha = null;
+// Um Fechar só em todo popup: o flutuante centralizado do index.
+// Nenhum popup coloca botão Fechar/Cancelar/Voltar próprio dentro.
 function abrirFolha(html) {
   focoAntesFolha = document.activeElement;
   const folha = document.getElementById("folha");
@@ -377,9 +379,7 @@ function abrirFeedback() {
       <button class="link-botao" id="feedback-imagem-remover" type="button">Remover imagem</button>
     </div>
     <p class="erro" id="feedback-erro" hidden></p>
-    <button class="botao principal" id="feedback-enviar" type="button">Enviar</button>
-    <button class="link-botao" id="folha-fechar" type="button">Cancelar</button>`);
-  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+    <button class="botao principal" id="feedback-enviar" type="button">Enviar</button>`);
   const campoFeedback = document.getElementById("feedback-texto");
   campoFeedback.addEventListener("input", () => { document.getElementById("feedback-contador").textContent = `${campoFeedback.value.length} de 2000`; });
   const erro = document.getElementById("feedback-erro");
@@ -511,15 +511,13 @@ function abrirNovidades() {
         ${dia.melhorias.length ? `<h4>Melhorias</h4>${dia.melhorias.map((g) => `<div class="novidade-versao"><h5>Versão ${esc(g.versao)}</h5><ul>${g.itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}` : ""}
         ${dia.correcoes.length ? `<h4>Correções</h4>${dia.correcoes.map((g) => `<div class="novidade-versao"><h5>Versão ${esc(g.versao)}</h5><ul>${g.itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}` : ""}
       </details>`).join("")}
-    <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>
-    <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
+    <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>`);
   const folhaNovidades = document.querySelector(".folha");
   folhaNovidades.scrollTop = 0;
   document.getElementById("btn-voltar-topo-novidades").addEventListener("click", () => {
     const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     folhaNovidades.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
   });
-  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
   localStorage.setItem("novidades-vista", VERSAO);
   atualizarMarcaNovidades();
 }
@@ -2133,9 +2131,7 @@ function renderCalendario(alvo) {
       <h2 id="folha-titulo">Conferir escala de ${tituloMes(mes)}</h2>
       <p>${selecionados.length} dia(s) de plantão: ${selecionados.map((d) => fmtDataCurta(d)).join(", ") || "nenhum"}.</p>
       <p class="suave">${novos.length} novo(s), ${removidos.length} removido(s). O turno escolhido vale para todos os dias marcados, inclusive os já existentes. Movimentações não são apagadas.</p>
-      <button class="botao principal" id="escala-confirmar" type="button">Lançar escala</button>
-      <button class="link-botao" id="folha-fechar" type="button">Voltar</button>`);
-    document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+      <button class="botao principal" id="escala-confirmar" type="button">Lançar escala</button>`);
     document.getElementById("escala-confirmar").addEventListener("click", async () => {
       estado.dados.originais = [
         ...estado.dados.originais.filter((o) => !o.data.startsWith(mes)),
@@ -2179,8 +2175,7 @@ function abrirIrParaMes(anoRascunho, mesAtual = estado.mes, setMes = (m) => { es
       ${MESES.map((nome, i) =>
         `<button class="botao" type="button" data-mes-ir="${ano}-${String(i + 1).padStart(2, "0")}">${nome}</button>`).join("")}
     </div>
-    <button class="botao principal" id="ir-hoje" type="button">Ir para hoje</button>
-    <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
+    <button class="botao principal" id="ir-hoje" type="button">Ir para hoje</button>`);
   const trocarAno = (novoAno) => abrirIrParaMes(novoAno, mesAtual, setMes);
   document.getElementById("ano-anterior").addEventListener("click", () => trocarAno(ano - 1));
   document.getElementById("ano-seguinte").addEventListener("click", () => trocarAno(ano + 1));
@@ -2189,7 +2184,6 @@ function abrirIrParaMes(anoRascunho, mesAtual = estado.mes, setMes = (m) => { es
   document.getElementById("ir-hoje").addEventListener("click", () => {
     setMes(mesDe(hoje())); fecharFolha(); render();
   });
-  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
 }
 
 // ---------- detalhe do dia e ações ----------
@@ -2361,9 +2355,7 @@ function abrirDia(data) {
     abrirFolha(`
       <h2 id="folha-titulo">Remover da escala original?</h2>
       <p>O plantão de ${fmtData(data)} sai da escala original. Movimentações não apagam a original; esta remoção é só para corrigir lançamento errado.</p>
-      <button class="botao perigo" id="confirmar-remover" type="button">Remover</button>
-      <button class="link-botao" id="folha-fechar" type="button">Cancelar</button>`);
-    document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+      <button class="botao perigo" id="confirmar-remover" type="button">Remover</button>`);
     document.getElementById("confirmar-remover").addEventListener("click", async () => {
       const removidoOriginal = estado.dados.originais.find((o) => o.data === data) || null;
       estado.dados.originais = estado.dados.originais.filter((o) => o.data !== data);
@@ -3220,9 +3212,7 @@ function abrirPreviaImportacao(dados, previa) {
       ? `<div class="alerta vermelho">Isto substitui os dados atuais desta conta
          (${estado.dados.originais.length} originais e ${estado.dados.movimentacoes.length} movimentações).
          Exporte um backup antes se quiser guardar o estado de agora.</div>` : ""}
-    <button class="botao principal" id="confirmar-importar" type="button">Importar e substituir</button>
-    <button class="link-botao" id="folha-fechar" type="button">Cancelar</button>`);
-  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+    <button class="botao principal" id="confirmar-importar" type="button">Importar e substituir</button>`);
   document.getElementById("confirmar-importar").addEventListener("click", () => {
     estado.dados = {
       primeiroUsoFeito: true,

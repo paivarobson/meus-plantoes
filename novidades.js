@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.31.20261228.1509", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Popups como Novidades, Feedback e detalhe do dia agora têm um botão Fechar só, centralizado embaixo. Antes apareciam dois."] },
   { versao: "1.31.20261228.1507", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Novidades com a data como título principal do dia e a versão mantida dentro de Melhorias e Correções, como subtítulo de cada grupo."] },

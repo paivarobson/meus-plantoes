@@ -14,3 +14,12 @@ test("detalhe do dia com um Fechar só, o flutuante centralizado",()=>{
   }
   assert.equal((html.match(/id="btn-fechar-folha-flutuante"/g)||[]).length,1);
 });
+
+test("todos os popups com um Fechar só, sem botão interno duplicado",()=>{
+  assert.doesNotMatch(app,/id="folha-fechar"/);
+  assert.equal((html.match(/id="btn-fechar-folha-flutuante"/g)||[]).length,1);
+  for(const fn of ["abrirFeedback","abrirNovidades","abrirDia"]){
+    const trecho=app.slice(app.indexOf("function "+fn+"("));
+    assert.doesNotMatch(trecho.slice(0,3000),/id="folha-fechar"/,fn);
+  }
+});
