@@ -6,7 +6,7 @@
 import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCESS_KEY, FORMSUBMIT_ALIAS, feedbackEmailConfigurado } from "./firebase-config.js";
 import {
   AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, rotuloTipoDia, diasDeTrabalho,
-  movimentacoesQueContam, agruparHistoricoPorDia, simular, categoriaDoDia, previsaoDaJanela,
+  movimentacoesQueContam, agruparHistoricoPorDia, simular, impedimentoMovimentacao, categoriaDoDia, previsaoDaJanela,
   formatarReais, somarDias, horaNoQuadro, horaCompletaTurno, classeVisualDia, ehDiaDeTroca,
 } from "./regras.js";
 import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno, validarFeriadoPersonalizado } from "./feriados.js";
@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.14.20261228.1130";
+const VERSAO = "1.14.20261228.1144";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1595,7 +1595,12 @@ function abrirDia(data) {
     const aposDobra = (d) => { const q = agenda.get(somarDias(d, -1)); return q?.turno === "24h" && q.tipo !== "cedido"; };
     if (aposDobra(outro)) { aviso("O outro dia é folga após dobra de 24h, já ocupado."); return; }
     if (tipo === "folga") {
-      if (!trabalho.has(outro)) { aviso("O dia a ceder precisa ser um dia de plantão seu."); return; }
+      if (agenda.get(outro)?.tipo !== "original") {
+        aviso(trabalho.has(outro)
+          ? `Você já tem plantão em ${fmtData(outro)} (${rotuloDia(agenda, outro)}). Para trocar, o dia a ceder precisa ser da sua escala original. Nada foi registrado.`
+          : "O dia a ceder precisa ser um dia de plantão da sua escala original. Nada foi registrado.");
+        return;
+      }
       confirmarMovimentacao({
         id: novoId(), tipo: "troca", origem: null,
         colega: campo("acao-colega")?.value.trim() || "", nota: "", desfeita: false,
@@ -1605,7 +1610,7 @@ function abrirDia(data) {
         ],
       });
     } else {
-      if (trabalho.has(outro)) { aviso("Você já tem plantão no outro dia escolhido."); return; }
+      if (trabalho.has(outro)) { aviso(`Você já tem plantão em ${fmtData(outro)} (${rotuloDia(agenda, outro)}). Para trocar, escolha um dia de folga para trabalhar. Nada foi registrado.`); return; }
       confirmarMovimentacao({
         id: novoId(), tipo: "troca", origem: null,
         colega: campo("acao-colega")?.value.trim() || "", nota: "", desfeita: false,
@@ -1638,6 +1643,12 @@ function abrirDia(data) {
 // Simula descanso e limite antes de gravar. Alerta nunca impede:
 // a pessoa confirma e salva mesmo assim, se quiser.
 function confirmarMovimentacao(candidata) {
+  // Troca para dia já de plantão não registra (D48): aviso simples e
+  // para aqui, sem opção de salvar mesmo assim. Descanso e limite
+  // seguem só alertando, abaixo.
+  const impedimento = impedimentoMovimentacao(
+    estado.dados.originais, estado.dados.movimentacoes, candidata);
+  if (impedimento) { aviso(impedimento); return; }
   const { alertas } = simular(
     estado.dados.originais, estado.dados.movimentacoes, candidata, ajustes());
   const gravar = () => {

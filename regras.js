@@ -204,6 +204,49 @@ export function detectarConflitosAgenda(originais, movimentacoes) {
   return agendaEfetiva(originais, movimentacoes).conflitos;
 }
 
+// Impedimento de registro (D48): diferente de descanso e limite, que
+// só alertam, troca para dia já de plantão não registra nada. Troca
+// válida cede um dia da escala original (vira Trocado, folga) e pega
+// um dia de folga para trabalhar (vira Troca). Dia já trabalhado como
+// Extra ou Troca não pode ser o dia cedido nem o dia recebido, porque
+// a cessão só vale sobre a escala original. A mesma conferência vale
+// para cessão (só sobre original) e extra (só em dia de folga).
+// Devolve o aviso simples para a tela, ou null quando pode registrar.
+export function impedimentoMovimentacao(originais, movimentacoes, candidata) {
+  const agenda = agendaEfetiva(originais, movimentacoes);
+  const rotulo = (data) => rotuloTipoDia(agenda.get(data));
+  const aposDobra = (data) => {
+    const anterior = agenda.get(somarDias(data, -1));
+    return anterior?.turno === "24h" && anterior.tipo !== "cedido";
+  };
+  for (const d of candidata?.dias || []) {
+    if (!d || !dataValida(d.data)) return "Dia da movimentação inválido. Confira a data.";
+    const atual = agenda.get(d.data);
+    if (d.papel === "cedido") {
+      if (!atual || atual.tipo !== "original") {
+        return atual
+          ? `Você já tem plantão nesse dia (${rotulo(d.data)}). Para trocar ou ceder, o dia a ceder precisa ser da sua escala original. Nada foi registrado.`
+          : "O dia a ceder precisa ser um dia de plantão da sua escala original. Nada foi registrado.";
+      }
+    } else if (d.papel === "recebido" || d.papel === "extra") {
+      if (atual && atual.tipo !== "cedido") {
+        return `Você já tem plantão nesse dia (${rotulo(d.data)}). Escolha um dia de folga. Nada foi registrado.`;
+      }
+      if (atual?.tipo === "cedido") {
+        return "Esse dia já foi cedido ou trocado. Escolha um dia de folga. Nada foi registrado.";
+      }
+      if (aposDobra(d.data)) {
+        return "Esse dia é folga após dobra de 24h, já ocupado. Escolha outro dia. Nada foi registrado.";
+      }
+    }
+  }
+  const datas = (candidata?.dias || []).map((d) => d.data);
+  if (new Set(datas).size !== datas.length) {
+    return "Os dois dias da troca precisam ser diferentes. Nada foi registrado.";
+  }
+  return null;
+}
+
 // Dias de trabalho efetivo. Plantão 24h ocupa o dia de início e o seguinte.
 export function diasDeTrabalho(agenda) {
   const trabalho = new Set();
