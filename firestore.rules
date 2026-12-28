@@ -233,12 +233,30 @@ service cloud.firestore {
       allow list: if false;
     }
 
-    // Feedback: pessoa aprovada envia o próprio; só o administrador
-    // lê e remove. Nome e e-mail conferem com a conta.
+    // Feedback: pessoa aprovada envia o próprio, com uma imagem
+    // opcional já comprimida no aparelho (JPEG em data URL, até
+    // 500 mil caracteres, cerca de 350 KB); só o administrador lê
+    // e remove, imagem incluída. Nome e e-mail conferem com a conta.
     match /feedback/{id} {
       allow create: if emailConfirmado() && perfilAprovado(request.auth.uid)
         && request.resource.data.keys().hasOnly(
-             ['uid', 'nome', 'email', 'texto', 'versao', 'criadoEm', 'status'])
+             ['uid', 'nome', 'email', 'texto', 'versao', 'criadoEm', 'status',
+              'imagem', 'imagemNome', 'imagemTamanho', 'imagemLargura', 'imagemAltura'])
+        && (!('imagem' in request.resource.data)
+            || (request.resource.data.imagem is string
+                && request.resource.data.imagem.size() <= 500000
+                && request.resource.data.imagem.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
+                && request.resource.data.imagemNome is string
+                && request.resource.data.imagemNome.size() <= 120
+                && request.resource.data.imagemTamanho is int
+                && request.resource.data.imagemTamanho > 0
+                && request.resource.data.imagemTamanho <= 358400
+                && request.resource.data.imagemLargura is int
+                && request.resource.data.imagemLargura > 0
+                && request.resource.data.imagemLargura <= 1280
+                && request.resource.data.imagemAltura is int
+                && request.resource.data.imagemAltura > 0
+                && request.resource.data.imagemAltura <= 1280))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.email == email().lower()
         && request.resource.data.nome is string

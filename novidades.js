@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.22.20261228.1353", data: "28/12/2026",
+    melhorias: ["Feedback agora aceita uma imagem opcional, com prévia antes de enviar. Ela é comprimida no aparelho e só o administrador vê."],
+    correcoes: [] },
   { versao: "1.21.20261228.1348", data: "28/12/2026",
     melhorias: ["Nome agora é obrigatório ao criar conta, com convite ou na lista de espera. Quem já tinha conta sem nome recebe um convite para completar, sem travar o uso, e nenhum nome é preenchido sem a pessoa escrever e confirmar."],
     correcoes: [] },

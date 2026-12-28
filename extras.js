@@ -481,3 +481,26 @@ export function sugerirDiasVizinhos(originais, movimentacoes, candidata, ajustes
   }
   return sugestoes.sort((x, y) => x.pontos - y.pontos).slice(0, 3);
 }
+
+// ---------- imagem do feedback ----------
+// Uma imagem opcional, comprimida no aparelho antes de guardar:
+// maior lado até 1280 px, JPEG até 350 KB. O original aceito tem
+// até 10 MB. Só o administrador lê, pelas regras do Firestore.
+export const FEEDBACK_IMAGEM = {
+  originalMaxBytes: 10 * 1024 * 1024,
+  comprimidaMaxBytes: 350 * 1024,
+  maiorLadoMax: 1280,
+  tiposAceitos: ["image/jpeg", "image/png", "image/webp"],
+};
+export function dimensoesFeedbackImagem(largura, altura, maiorLado = FEEDBACK_IMAGEM.maiorLadoMax) {
+  const escala = Math.min(1, maiorLado / Math.max(largura, altura));
+  return {
+    largura: Math.max(1, Math.round(largura * escala)),
+    altura: Math.max(1, Math.round(altura * escala)),
+  };
+}
+export function imagemFeedbackValida(valor) {
+  return typeof valor === "string"
+    && valor.startsWith("data:image/jpeg;base64,")
+    && valor.length <= 500000;
+}

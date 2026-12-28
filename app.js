@@ -17,10 +17,11 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
   sanitizarAuditoria, diferencaAuditoria, buscarAuditoria,
   aplicarRetencaoAuditoria, RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA,
+  FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.21.20261228.1348";
+const VERSAO = "1.22.20261228.1353";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -216,21 +217,91 @@ document.getElementById("folha").addEventListener("click", (e) => {
   if (e.target.id === "folha") fecharFolha();
 });
 
-// Feedback simples: nome e e-mail vêm da conta; a pessoa só escreve.
-// Vai para o e-mail do administrador e fica cópia na administração.
+// Feedback com texto e, se a pessoa quiser, uma imagem. Nome e
+// e-mail vêm da conta. A imagem é comprimida no aparelho (maior
+// lado até 1280 px, JPEG até 350 KB, original até 10 MB), tem
+// prévia antes de enviar e fica guardada com o feedback, que só o
+// administrador lê pelas regras do Firestore. A imagem não vai no
+// e-mail: o e-mail avisa que há imagem na Administração.
+let imagemFeedback = null; // { dados, nome, tamanho, largura, altura }
+function formatarTamanho(bytes) {
+  return bytes < 1024 ? bytes + " B"
+    : bytes < 1024 * 1024 ? Math.round(bytes / 1024) + " KB"
+    : (bytes / (1024 * 1024)).toFixed(1).replace(".", ",") + " MB";
+}
+async function comprimirImagemFeedback(arquivo) {
+  if (!FEEDBACK_IMAGEM.tiposAceitos.includes(arquivo.type))
+    throw new Error("Escolha uma imagem JPG, PNG ou WebP.");
+  if (arquivo.size > FEEDBACK_IMAGEM.originalMaxBytes)
+    throw new Error("A imagem passa de 10 MB. Escolha uma menor.");
+  const bitmap = await createImageBitmap(arquivo);
+  try {
+    let { largura, altura } = dimensoesFeedbackImagem(bitmap.width, bitmap.height);
+    for (let tentativa = 0; tentativa < 8; tentativa++) {
+      const canvas = document.createElement("canvas");
+      canvas.width = largura; canvas.height = altura;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0, largura, altura);
+      for (const qualidade of [0.82, 0.72, 0.62, 0.52, 0.42]) {
+        const dados = canvas.toDataURL("image/jpeg", qualidade);
+        const tamanho = Math.ceil((dados.length - "data:image/jpeg;base64,".length) * 3 / 4);
+        if (tamanho <= FEEDBACK_IMAGEM.comprimidaMaxBytes && imagemFeedbackValida(dados))
+          return { dados, nome: arquivo.name || "imagem.jpg", tamanho, largura, altura };
+      }
+      largura = Math.max(1, Math.round(largura * 0.8));
+      altura = Math.max(1, Math.round(altura * 0.8));
+    }
+    throw new Error("Não foi possível deixar a imagem até 350 KB. Escolha outra.");
+  } finally { bitmap.close?.(); }
+}
 function abrirFeedback() {
   if (!estado.usuario) { aviso("Entre para enviar feedback."); return; }
+  imagemFeedback = null;
   abrirFolha(`
     <h2 id="folha-titulo">Feedback</h2>
     <label class="campo">Sua sugestão de melhoria
       <textarea id="feedback-texto" rows="5" maxlength="2000" placeholder="Escreva aqui"></textarea><small id="feedback-contador">0 de 2000</small>
     </label>
+    <label class="campo">Imagem (opcional)
+      <input type="file" id="feedback-imagem" accept="image/jpeg,image/png,image/webp">
+      <small class="suave">Uma imagem de até 10 MB. Ela é comprimida no aparelho e só o administrador vê.</small>
+    </label>
+    <div id="feedback-previa" hidden>
+      <img id="feedback-previa-img" alt="Prévia da imagem anexada">
+      <p class="suave" id="feedback-previa-info"></p>
+      <button class="link-botao" id="feedback-imagem-remover" type="button">Remover imagem</button>
+    </div>
     <p class="erro" id="feedback-erro" hidden></p>
     <button class="botao principal" id="feedback-enviar" type="button">Enviar</button>
     <button class="link-botao" id="folha-fechar" type="button">Cancelar</button>`);
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
   const campoFeedback = document.getElementById("feedback-texto");
   campoFeedback.addEventListener("input", () => { document.getElementById("feedback-contador").textContent = `${campoFeedback.value.length} de 2000`; });
+  const erro = document.getElementById("feedback-erro");
+  const campoImagem = document.getElementById("feedback-imagem");
+  campoImagem.addEventListener("change", async () => {
+    const arquivo = campoImagem.files?.[0];
+    imagemFeedback = null;
+    document.getElementById("feedback-previa").hidden = true;
+    if (!arquivo) return;
+    erro.hidden = true;
+    try {
+      imagemFeedback = await comprimirImagemFeedback(arquivo);
+      document.getElementById("feedback-previa-img").src = imagemFeedback.dados;
+      document.getElementById("feedback-previa-info").textContent =
+        `${imagemFeedback.nome} · ${imagemFeedback.largura}×${imagemFeedback.altura} · ${formatarTamanho(imagemFeedback.tamanho)} depois de comprimir`;
+      document.getElementById("feedback-previa").hidden = false;
+    } catch (e) {
+      campoImagem.value = "";
+      erro.textContent = e.message || "Não foi possível ler essa imagem.";
+      erro.hidden = false;
+    }
+  });
+  document.getElementById("feedback-imagem-remover").addEventListener("click", () => {
+    imagemFeedback = null;
+    campoImagem.value = "";
+    document.getElementById("feedback-previa").hidden = true;
+    document.getElementById("feedback-previa-img").removeAttribute("src");
+  });
   document.getElementById("feedback-enviar").addEventListener("click", enviarFeedback);
 }
 async function enviarFeedback() {
@@ -241,18 +312,36 @@ async function enviarFeedback() {
   botao.disabled = true; botao.textContent = "Enviando…";
   const nome = ajustes().nome || estado.perfil?.nome || "Pessoa usuária";
   const email = estado.usuario.email || "";
+  const imagem = imagemFeedback;
   let guardado = false, enviado = false;
   try {
     const { fsMod, db } = estado.fb;
     await fsMod.addDoc(fsMod.collection(db, "feedback"), {
       uid: estado.usuario.uid, nome, email, texto,
       versao: VERSAO, criadoEm: new Date().toISOString(), status: "novo",
+      ...(imagem ? {
+        imagem: imagem.dados,
+        imagemNome: String(imagem.nome).slice(0, 120),
+        imagemTamanho: imagem.tamanho,
+        imagemLargura: imagem.largura,
+        imagemAltura: imagem.altura,
+      } : {}),
     });
     guardado = true;
-  } catch { /* regras novas podem ainda não estar publicadas; o e-mail segue */ }
+  } catch { /* com imagem, sem guardar não há sucesso: ela só existe aqui */ }
+  if (imagem && !guardado) {
+    botao.disabled = false; botao.textContent = "Enviar";
+    erro.textContent = "Não foi possível guardar a imagem. Tente de novo ou remova a imagem.";
+    erro.hidden = false;
+    return;
+  }
   // Padrão já decidido no Painel do fim de semana: Web3Forms
   // primeiro; FormSubmit só se o principal falhar, nunca os dois
   // juntos, com a contingência marcada no assunto e no corpo.
+  // A imagem não vai no e-mail, só o aviso de que ela existe.
+  const textoEmail = imagem
+    ? texto + "\n\n[Imagem anexada: veja na Administração, em Feedback.]"
+    : texto;
   async function enviarEmail(url, corpo) {
     const r = await fetch(url, {
       method: "POST", signal: AbortSignal.timeout(12000),
@@ -266,7 +355,7 @@ async function enviarFeedback() {
     try {
       enviado = await enviarEmail("https://api.web3forms.com/submit", {
         access_key: WEB3FORMS_ACCESS_KEY,
-        name: nome, email, message: texto,
+        name: nome, email, message: textoEmail,
         subject: `Feedback Meus Plantões · ${nome}`,
         from_name: "Meus Plantões",
       });
@@ -274,7 +363,7 @@ async function enviarFeedback() {
     if (!enviado) {
       try {
         enviado = await enviarEmail(`https://formsubmit.co/ajax/${FORMSUBMIT_ALIAS}`, {
-          nome, email, mensagem: texto,
+          nome, email, mensagem: textoEmail,
           _subject: `Feedback Meus Plantões (contingência) · ${nome}`,
           _template: "table", _captcha: "false",
           contingencia: "Web3Forms falhou, enviado pelo FormSubmit",
@@ -283,6 +372,7 @@ async function enviarFeedback() {
     }
   }
   if (guardado || enviado) {
+    imagemFeedback = null;
     fecharFolha();
     aviso(guardado && enviado ? "Feedback enviado e guardado. Obrigado!"
       : enviado ? "Feedback enviado por e-mail. Obrigado!"
@@ -2585,7 +2675,8 @@ async function renderAdministracao(alvo) {
         <div class="feriado-linha">
           <span class="info"><strong>${esc(f.nome || "Sem nome")}</strong><br>
             <span class="suave">${esc(f.email || "")} · ${esc(String(f.criadoEm || "").slice(0, 10))}</span><br>
-            ${esc(f.texto || "")}</span>
+            ${esc(f.texto || "")}
+            ${imagemFeedbackValida(f.imagem) ? `<br><img class="feedback-imagem-admin" src="${f.imagem}" alt="Imagem anexada ao feedback de ${esc(f.nome || "pessoa usuária")}" loading="lazy"><br><span class="suave">${esc(f.imagemNome || "imagem.jpg")} · ${esc(formatarTamanho(Number(f.imagemTamanho) || 0))}</span>` : ""}</span>
           ${f.status === "lido" ? `<span class="etiqueta">lido</span>` : `<button class="botao botao-pequeno" type="button" data-ler-feedback="${esc(f.id)}">Marcar lido</button>`}
           <button class="botao botao-pequeno perigo" type="button" data-remover-feedback="${esc(f.id)}">Remover</button>
         </div>`).join("") : `<p class="suave">${busca ? "Nenhum feedback com essa busca." : "Nenhum feedback ainda."}</p>`}${mais("feedback", feedbacksFiltrados.length)}

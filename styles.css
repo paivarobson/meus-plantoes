@@ -556,3 +556,9 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
    senão todas as abas aparecem juntas (28/12/2026). */
 [hidden]{display:none!important}
 .auditoria-json{white-space:pre-wrap;word-break:break-word;font-size:.78rem;background:var(--superficie-2,#f4f4f5);border-radius:8px;padding:8px;max-height:240px;overflow:auto}
+
+/* Feedback com imagem: prévia antes de enviar e imagem na
+   Administração, sem estourar a largura no celular. */
+#feedback-previa{display:flex;flex-direction:column;gap:6px}
+#feedback-previa img,.feedback-imagem-admin{display:block;max-width:100%;max-height:320px;width:auto;height:auto;object-fit:contain;border:1px solid var(--borda);border-radius:12px}
+.feedback-imagem-admin{margin-top:8px}

@@ -45,7 +45,7 @@ for (const tela of inventario.telas) for (const c of tela.controles) {
 conferir("inventário no código (" + totalControles + " controles)", !defeitos.some((d) => d.startsWith("controle fora")));
 
 // Controles que o clique real nunca aciona, com motivo.
-const NAO_CLICAR = /sair|remover|confirmar|enviar|drive|importar|exportar|ics|google|esqueci|reenviar|ja-confirmei|convidar|usar-codigo|salvar|arquivo|atualizar-agora|ceder|extra$|troca$|desfazer|original$|adicionar-feriado|pular/;
+const NAO_CLICAR = /sair|remover|confirmar|enviar|drive|importar|exportar|ics|google|esqueci|reenviar|ja-confirmei|convidar|usar-codigo|salvar|arquivo|atualizar-agora|ceder|extra$|troca$|desfazer|original$|adicionar-feriado|pular|feedback-imagem/;
 const clicados = new Set(), vistos = new Set();
 
 async function cliqueReal() {

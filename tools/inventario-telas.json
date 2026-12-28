@@ -784,6 +784,27 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/feedback.png"
+        },
+        {
+          "id": "feedback-imagem",
+          "caso": "Escolher imagem JPG/PNG/WebP até 10 MB no feedback, conferir compressão até 1280 px e 350 KB e prévia; arquivo inválido ou grande mostra erro sem enviar.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real com arquivo exige navegador e conta de teste; caso automatizado cobre limites, compressão e ligação no código.",
+          "evidencia": "evidencias/<versao>/feedback.png"
+        },
+        {
+          "id": "feedback-imagem-remover",
+          "caso": "Com imagem escolhida e prévia visível, remover a imagem e conferir que a prévia some e o envio segue só com texto.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real com arquivo exige navegador e conta de teste; caso automatizado cobre limites, compressão e ligação no código.",
+          "evidencia": "evidencias/<versao>/feedback.png"
+        },
+        {
+          "id": "feedback-previa",
+          "caso": "Conferir a prévia da imagem anexada com nome, dimensões e tamanho depois de comprimir, sem estourar a largura.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real com arquivo exige navegador e conta de teste; caso automatizado cobre limites, compressão e ligação no código.",
+          "evidencia": "evidencias/<versao>/feedback.png"
         }
       ],
       "evidencia": "evidencias/<versao>/feedback.png"
