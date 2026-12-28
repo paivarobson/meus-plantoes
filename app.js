@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.19.20261228.1314";
+const VERSAO = "1.19.20261228.1315";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -603,8 +603,8 @@ async function entrarNaConta() {
   } else {
     estado.tela = "primeiro-uso";
   }
+  await abrirCalendarioPadraoSeHouver();
   render();
-  abrirCalendarioPadraoSeHouver();
   // Acompanha mudanças de outro aparelho e o estado de sincronização.
   if (estado.fb.pararEscuta) estado.fb.pararEscuta();
   estado.fb.pararEscuta = fsMod.onSnapshot(ref, { includeMetadataChanges: true }, (s) => {
@@ -1173,13 +1173,18 @@ function telaPrincipal() {
 function voltarCalendario(alvo) {
   const b = document.createElement("button");
   b.className = "link-botao voltar"; b.type = "button"; b.textContent = "← Calendário";
-  b.addEventListener("click", () => { estado.aba = "calendario"; render(); });
+  b.addEventListener("click", async () => {
+    // Calendário padrão definido vale também ao voltar: abre a
+    // agenda padrão, não a do administrador.
+    if (await abrirCalendarioPadraoSeHouver(true)) return;
+    estado.aba = "calendario"; render();
+  });
   alvo.prepend(b);
 }
 
 function historicoHtml() {
   const movs = [...estado.dados.movimentacoes].reverse();
-  if (!movs.length) return "";
+  if (!movs.length) return `<details class="historico secao"><summary>Histórico de movimentações</summary><p class="suave">Nenhuma movimentação ainda.</p></details>`;
   const meses = [...new Set(movs.flatMap((m) => m.dias.map((d) => d.data.slice(0, 7))))].sort().reverse();
   const filtradas = estado.dados.movimentacoes.filter((m) =>
     (!estado.histTipo || m.tipo === estado.histTipo) &&
@@ -1213,14 +1218,16 @@ function historicoHtml() {
 
 function auditoriaHtml() {
   const eventos = estado.dados.auditoria || [];
-  return `<div class="historico"><b>Auditoria</b>
-    <p class="suave">${eventos.length} evento(s) encadeados por hash.</p>
+  // Auditoria em seção que abre e fecha, como Histórico e Ajustes.
+  // Resultado da verificação fica visível: abre sozinha com ele.
+  return `<details class="historico secao" ${estado.resultadoAuditoria ? "open" : ""}><summary>Auditoria (${eventos.length})</summary>
+    <p class="suave">${eventos.length ? eventos.length + " evento(s) encadeados por hash." : "Nenhum evento ainda."}</p>
     ${estado.resultadoAuditoria ? `<p>${esc(estado.resultadoAuditoria)}</p>` : ""}
     <button class="botao" type="button" id="btn-verificar-auditoria">Verificar integridade</button>
     ${[...eventos].reverse().slice(0, 10).map((e) => `
       <div class="feriado-linha"><span class="info">${esc(e.acao)} · ${esc(e.detalhe)}<br>
       <span class="suave">${esc(String(e.em).slice(0, 16).replace("T", " "))}</span></span></div>`).join("")}
-  </div>`;
+  </details>`;
 }
 
 function exportarIcs() {
@@ -2229,17 +2236,18 @@ function calendarioPadraoAdmin() {
 // Calendário padrão selecionável: o administrador escolhe de quem é a
 // agenda que abre direto ao entrar, neste aparelho. Sem apagar conta
 // nem agenda de ninguém; voltar leva à Administração.
-async function abrirCalendarioPadraoSeHouver() {
-  if (!estado.ehAdmin || estado.calendarioPadraoAberto) return;
+async function abrirCalendarioPadraoSeHouver(forcar = false) {
+  if (!estado.ehAdmin || (estado.calendarioPadraoAberto && !forcar)) return false;
   const uid = calendarioPadraoAdmin();
-  if (!uid || uid === estado.usuario?.uid) return;
-  estado.calendarioPadraoAberto = true;
+  if (!uid || uid === estado.usuario?.uid) return false;
   try {
     const { fsMod, db } = estado.fb;
     const snap = await fsMod.getDoc(fsMod.doc(db, "profiles", uid));
-    if (!snap.exists()) return;
+    if (!snap.exists()) return false;
     await abrirAgendaUsuario({ id: uid, ...snap.data() });
-  } catch { /* sem acesso agora: fica na tela normal */ }
+    estado.calendarioPadraoAberto = true;
+    return true;
+  } catch { return false; /* sem acesso agora: fica na tela normal */ }
 }
 
 async function renderAdministracao(alvo) {
@@ -2300,7 +2308,7 @@ async function renderAdministracao(alvo) {
           <button class="botao botao-pequeno" type="button" data-aprovar-espera="${esc(w.email)}">Aprovar</button>
           <button class="botao botao-pequeno perigo" type="button" data-recusar-espera="${esc(w.email)}">Recusar</button>
         </div>`).join("")
-        : `<p class="suave">Ninguém aguardando.</p>`}${mais("espera", aguardando.length)}
+        : `<p class="suave">${busca ? "Ninguém aguardando com essa busca." : "Ninguém aguardando."}</p>`}${mais("espera", aguardando.length)}
     </section>
 
     <section class="cartao" ${abaAdmin === "convites" ? "" : "hidden"}>
@@ -2318,6 +2326,7 @@ async function renderAdministracao(alvo) {
             <span class="suave">${esc(c.email)} · ${c.status === "usado" ? "usado" : "ativo"}</span></span>
           <button class="botao botao-pequeno perigo" type="button" data-remover-codigo="${esc(c.id)}">Remover</button>
         </div>`).join("") : ""}
+      ${!codigosFiltrados.length && !convitesFiltrados.length ? `<p class="suave">${busca ? "Nenhum convite com essa busca." : "Nenhum convite ativo ainda. Gere um código acima para convidar."}</p>` : ""}
       ${convitesFiltrados.length ? `<h3>Convite por e-mail, sem código</h3>` + convitesFiltrados.slice(0, estado.limiteAdmin.convites).map((c) => `
         <div class="feriado-linha">
           <span class="info">${esc(c.email)}</span>
@@ -2335,7 +2344,7 @@ async function renderAdministracao(alvo) {
             ${esc(f.texto || "")}</span>
           ${f.status === "lido" ? `<span class="etiqueta">lido</span>` : `<button class="botao botao-pequeno" type="button" data-ler-feedback="${esc(f.id)}">Marcar lido</button>`}
           <button class="botao botao-pequeno perigo" type="button" data-remover-feedback="${esc(f.id)}">Remover</button>
-        </div>`).join("") : `<p class="suave">Nenhum feedback ainda.</p>`}${mais("feedback", feedbacksFiltrados.length)}
+        </div>`).join("") : `<p class="suave">${busca ? "Nenhum feedback com essa busca." : "Nenhum feedback ainda."}</p>`}${mais("feedback", feedbacksFiltrados.length)}
     </section>
 
     <section class="cartao" ${abaAdmin === "contas" ? "" : "hidden"}>
@@ -2358,7 +2367,7 @@ async function renderAdministracao(alvo) {
                 : `<button class="botao botao-pequeno" type="button" data-aprovar-perfil="${esc(perfil.id)}">Aprovar</button>
                    <button class="botao botao-pequeno perigo" type="button" data-recusar-perfil="${esc(perfil.id)}">Recusar</button>`}
         </div>`).join("")
-        : `<p class="suave">Nenhuma conta encontrada.</p>`}${mais("contas", perfisFiltrados.length)}
+        : `<p class="suave">${busca ? "Nenhuma conta com essa busca." : "Nenhuma conta ainda."}</p>`}${mais("contas", perfisFiltrados.length)}
     </section>`;
 
   const agora = () => new Date().toISOString();
