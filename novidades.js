@@ -5,6 +5,12 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.25.20261228.1418", data: "28/12/2026",
+    melhorias: ["Recuperar senha agora fica bem visível na tela de entrar, logo abaixo da senha, com orientação simples para receber o link por e-mail."],
+    correcoes: [] },
+  { versao: "1.24.20261228.1415", data: "28/12/2026",
+    melhorias: ["Quem administra agora tem o modo Ver como usuário: a mesma tela do calendário da pessoa, somente leitura e sem valores, com botão para sair do modo."],
+    correcoes: ["Histórico de movimentações agora mostra 20 por vez de verdade, nas duas agendas. Antes podia mostrar tudo de uma vez."] },
   { versao: "1.23.20261228.1410", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Botão Fechar flutuante dos popups agora fica centralizado e menor, sem ocupar a largura inteira."] },

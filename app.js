@@ -21,7 +21,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.23.20261228.1410";
+const VERSAO = "1.25.20261228.1418";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -51,7 +51,7 @@ const estado = {
   modoEntrar: "entrar", // entrar | criar
   abaCriar: "convite", // convite | espera
   passoPrimeiroUso: 1,
-  erroEntrar: "",
+  erroEntrar: "", msgRecuperarSenha: "",
   esperaStatus: "", // "" | aguardando | aprovado | recusado
   erroConvite: "",
   ultimoCodigoGerado: null, // { email, codigo } para o administrador copiar
@@ -68,7 +68,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "", buscaAuditoria: "", limiteAuditoria: 20,
-  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, // { perfil, dados, mes } só leitura do administrador
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, dados, mes } ver como usuário, só leitura, sem valores
 };
 
 // ---------- utilidades ----------
@@ -171,7 +171,8 @@ function guardarCodigoDigitado(codigo) {
 function codigoGuardado() {
   return normalizarCodigo(localStorage.getItem("mp-convite-codigo") || "");
 }
-function ajustes() { return ajustesComPadrao(estado.dados?.ajustes); }
+function dadosAtivos() { return estado.modoVerComo?.dados || estado.dados; }
+function ajustes() { return ajustesComPadrao(dadosAtivos()?.ajustes); }
 function rotuloTurno(turno) {
   return horaCompletaTurno(turno, ajustes());
 }
@@ -891,6 +892,7 @@ async function tentarBackupAutomatico() {
 // no aparelho e envia quando a conexão voltar.
 let filaSalvar = Promise.resolve();
 function salvar() {
+  if (estado.modoVerComo) { aviso("Modo ver como usuário: somente leitura, nada foi salvo."); return Promise.resolve(false); }
   // Toda escrita audita: se a ação não registrou evento próprio,
   // registra aqui a diferença antes/depois contra o último salvo.
   try {
@@ -1045,11 +1047,13 @@ function telaEntrar() {
           </span>
           <small class="ajuda">Pelo menos 6 caracteres.</small>
         </label>
+        ${criar ? "" : `<button class="botao recuperar-senha" id="btn-esqueci" type="button">Recuperar senha</button>
+        <small class="ajuda">Escreva seu e-mail acima e toque em Recuperar senha. Enviaremos um link para criar uma nova.</small>`}
+        ${estado.msgRecuperarSenha ? `<p class="msg-recuperar" role="status">${esc(estado.msgRecuperarSenha)}</p>` : ""}
         ${estado.erroEntrar ? `<p class="erro">${esc(estado.erroEntrar)}</p>` : ""}
         <button class="botao principal" type="submit">${espera ? "Entrar na lista" : criar ? "Criar conta" : "Entrar"}</button>
       </form>
       ${criar ? "" : `<div class="links">
-        <button class="link-botao" id="btn-esqueci" type="button">Esqueci minha senha</button>
         <button class="link-botao" id="btn-modo" type="button">Tenho um convite</button>
       </div>`}
     </section>`;
@@ -1127,11 +1131,36 @@ function telaEntrar() {
   const esqueci = document.getElementById("btn-esqueci");
   if (esqueci) esqueci.addEventListener("click", async () => {
     const email = document.getElementById("campo-email").value.trim();
-    if (!email) { aviso("Escreva seu e-mail acima primeiro."); return; }
+    estado.emailDigitado = email;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      estado.msgRecuperarSenha = "";
+      estado.erroEntrar = "Escreva um e-mail válido acima para recuperar a senha.";
+      render(); return;
+    }
+    esqueci.disabled = true;
+    esqueci.textContent = "Enviando…";
+    // Resposta igual exista conta ou não: nunca revelar cadastro.
+    const resposta = "Se este e-mail tiver conta, enviamos um link para criar uma nova senha. Confira a caixa de entrada e o lixo eletrônico.";
     try {
       await estado.fb.authMod.sendPasswordResetEmail(estado.fb.auth, email);
-      aviso("Enviamos um link para trocar a senha.");
-    } catch (e) { aviso(mensagemErro(e)); }
+      estado.erroEntrar = "";
+      estado.msgRecuperarSenha = resposta;
+    } catch (e) {
+      if (["auth/user-not-found", "auth/invalid-credential", "auth/invalid-email"].includes(e?.code)) {
+        estado.erroEntrar = "";
+        estado.msgRecuperarSenha = resposta;
+      } else if (e?.code === "auth/too-many-requests") {
+        estado.msgRecuperarSenha = "";
+        estado.erroEntrar = "Muitas tentativas. Aguarde um pouco e tente de novo.";
+      } else if (e?.code === "auth/network-request-failed") {
+        estado.msgRecuperarSenha = "";
+        estado.erroEntrar = "Sem conexão. Tente de novo quando a internet voltar.";
+      } else {
+        estado.msgRecuperarSenha = "";
+        estado.erroEntrar = "Não foi possível pedir a recuperação agora. Tente de novo.";
+      }
+    }
+    render();
   });
 }
 
@@ -1189,6 +1218,9 @@ function telaCompletarNome() {
         <label class="campo">Nome
           <input type="text" id="campo-nome" autocomplete="name" maxlength="120" placeholder="Seu nome" value="${esc(estado.nomeDigitado)}" required>
         </label>
+        ${criar ? "" : `<button class="botao recuperar-senha" id="btn-esqueci" type="button">Recuperar senha</button>
+        <small class="ajuda">Escreva seu e-mail acima e toque em Recuperar senha. Enviaremos um link para criar uma nova.</small>`}
+        ${estado.msgRecuperarSenha ? `<p class="msg-recuperar" role="status">${esc(estado.msgRecuperarSenha)}</p>` : ""}
         ${estado.erroEntrar ? `<p class="erro">${esc(estado.erroEntrar)}</p>` : ""}
         <button class="botao principal" type="submit">Salvar nome e continuar</button>
       </form>
@@ -1458,7 +1490,7 @@ function telaPrincipal() {
   if (estado.aba === "valores") renderValores(alvo);
   else if (estado.aba === "conta") renderConta(alvo);
   else if (estado.aba === "administracao" && estado.ehAdmin) renderAdministracao(alvo);
-  else if (estado.aba === "agenda-usuario" && estado.ehAdmin) renderAgendaUsuario(alvo);
+  else if (estado.aba === "agenda-usuario" && estado.ehAdmin) renderCalendario(alvo);
   else if (estado.aba === "ajustes") renderAjustes(alvo);
   else renderCalendario(alvo);
 }
@@ -1497,9 +1529,16 @@ function cartaoMovHistorico(m, desfazer=false){
     ${m.colega?`<p class="suave">Com ${esc(m.colega)}</p>`:""}</article>`;
 }
 function gruposHistoricoLimitados(movs, limite){
-  let restantes=limite;
-  return agruparHistoricoPorDia(movs).map(g=>({...g,movimentacoes:g.movimentacoes.slice(0,Math.max(restantes,0))}))
-    .filter(g=>{restantes-=g.movimentacoes.length;return g.movimentacoes.length;});
+  // Limite é do total exibido (20 por vez), não de cada dia: cortar
+  // grupo a grupo mostrava o histórico inteiro de uma vez.
+  let restantes=Math.max(limite||0,0); const grupos=[];
+  for(const g of agruparHistoricoPorDia(movs)){
+    if(restantes<=0) break;
+    const movimentacoes=g.movimentacoes.slice(0,restantes);
+    restantes-=movimentacoes.length;
+    if(movimentacoes.length) grupos.push({...g,movimentacoes});
+  }
+  return grupos;
 }
 function historicoHtml() {
   const movs = estado.dados.movimentacoes;
@@ -1717,7 +1756,7 @@ function diasProjetados(agenda, mes, a) {
   const projetados = new Set();
   if (a.projecaoLigada === false) return projetados;
   if (mes < mesDe(hoje())) return projetados;
-  const anteriores = estado.dados.originais.map((o) => o.data).filter((d) => d < mes + "-01").sort();
+  const anteriores = dadosAtivos().originais.map((o) => o.data).filter((d) => d < mes + "-01").sort();
   if (!anteriores.length) return projetados;
   const ancora = anteriores[anteriores.length - 1];
   const [ano, mesNum] = mes.split("-").map(Number);
@@ -1746,9 +1785,21 @@ function faixaHoje(agenda) {
 }
 
 function renderCalendario(alvo) {
+  const visao = estado.modoVerComo;
+  const dados = dadosAtivos();
   const a = ajustes();
-  const agenda = agendaEfetiva(estado.dados.originais, estado.dados.movimentacoes);
-  const mes = estado.mes;
+  if (visao?.visaoCalendario) a.visaoCalendario = visao.visaoCalendario;
+  const setMes = (novoMes) => { if (visao) visao.mes = novoMes; else estado.mes = novoMes; };
+  if (visao && !dados) {
+    alvo.innerHTML = `<section class="cartao"><h2>Vendo como ${esc(visao.perfil.nome || "Sem nome")}</h2>
+      <p class="suave">${esc(visao.perfil.email || "")} · somente leitura, sem valores</p>
+      <p>Esta conta ainda não tem agenda lançada.</p>
+      <button class="botao principal" id="btn-sair-ver-como" type="button">Sair do modo ver como usuário</button></section>`;
+    document.getElementById("btn-sair-ver-como").addEventListener("click", sairModoVerComo);
+    return;
+  }
+  const agenda = agendaEfetiva(dados.originais, dados.movimentacoes);
+  const mes = visao ? visao.mes : estado.mes;
   const [ano, mesNum] = mes.split("-").map(Number);
   const primeiro = `${mes}-01`;
   const ultimoDia = new Date(Date.UTC(ano, mesNum, 0)).getUTCDate();
@@ -1757,7 +1808,7 @@ function renderCalendario(alvo) {
     .filter(([d, p]) => d.startsWith(mes) && p.tipo !== "cedido").length;
   const extras = [...agenda.entries()]
     .filter(([d, p]) => d.startsWith(mes) && p.tipo === "extra").length;
-  const contam = movimentacoesQueContam(estado.dados.movimentacoes, mes);
+  const contam = movimentacoesQueContam(dados.movimentacoes, mes);
 
   const projetados = diasProjetados(agenda, mes, a);
   let corpo = "";
@@ -1802,6 +1853,9 @@ function renderCalendario(alvo) {
   }
 
   alvo.innerHTML = `
+    ${visao ? `<section class="cartao"><h2>Vendo como ${esc(visao.perfil.nome || "Sem nome")}</h2>
+      <p class="suave">${esc(visao.perfil.email || "")} · mesma tela do usuário, somente leitura, sem valores</p>
+      <button class="botao principal" id="btn-sair-ver-como" type="button">Sair do modo ver como usuário</button></section>` : ""}
     ${faixaHoje(agenda)}
     <section class="cartao">
       <div class="cal-cabecalho">
@@ -1828,7 +1882,7 @@ function renderCalendario(alvo) {
         <span>${projetados.size ? projetados.size + " dias projetados, sem escala fechada" : efetivos + " plantões no mês"}</span>
         <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
       </div>
-      ${estado.lancandoEscala ? `
+      ${visao ? "" : estado.lancandoEscala ? `
       <div class="alerta amarelo">Toque nos dias da escala de ${tituloMes(mes)}. Toque de novo para desmarcar.</div>
       <label class="campo">Turno
         <select id="escala-turno">
@@ -1844,28 +1898,33 @@ function renderCalendario(alvo) {
       <div class="linha-botoes">
         <button class="botao" id="btn-lancar-escala" type="button">Lançar escala do mês</button>
       </div>`}
-      <div class="conta-row"><button class="link-botao" id="btn-valores-atalho" type="button">Valores</button><button class="link-botao" id="btn-conta" type="button">Conta</button></div>
-    </section>`;
+      ${visao ? "" : `<div class="conta-row"><button class="link-botao" id="btn-valores-atalho" type="button">Valores</button><button class="link-botao" id="btn-conta" type="button">Conta</button></div>`}
+    </section>
+    ${visao ? historicoAdminHtml(dados) : ""}`;
+  document.getElementById("btn-sair-ver-como")?.addEventListener("click", sairModoVerComo);
+  ligarHistoricoAdmin();
 
   document.getElementById("mes-anterior").addEventListener("click", () => {
-    estado.mes = somarMes(estado.mes, -1); render();
+    setMes(somarMes(mes, -1)); render();
   });
   document.getElementById("mes-seguinte").addEventListener("click", () => {
-    estado.mes = somarMes(estado.mes, 1); render();
+    setMes(somarMes(mes, 1)); render();
   });
-  document.getElementById("mes-titulo").addEventListener("click", () => abrirIrParaMes());
+  document.getElementById("mes-titulo").addEventListener("click", () => abrirIrParaMes(undefined, mes, setMes));
   document.getElementById("btn-hoje").addEventListener("click", () => {
-    estado.mes = mesDe(hoje()); render();
+    setMes(mesDe(hoje())); render();
     document.querySelector(`[data-dia="${hoje()}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     document.querySelector(`[data-dia="${hoje()}"]`)?.focus();
   });
   alvo.querySelectorAll("[data-visao]").forEach((b) =>
     b.addEventListener("click", () => {
-      estado.dados.ajustes = { ...estado.dados.ajustes, visaoCalendario: b.dataset.visao };
-      salvar(); render();
+      if (visao) visao.visaoCalendario = b.dataset.visao;
+      else { estado.dados.ajustes = { ...estado.dados.ajustes, visaoCalendario: b.dataset.visao }; salvar(); }
+      render();
     }));
   alvo.querySelectorAll("[data-dia]").forEach((b) =>
     b.addEventListener("click", () => {
+      if (visao) { abrirDiaSomenteLeitura(b.dataset.dia); return; }
       if (estado.lancandoEscala) {
         if (!b.dataset.dia.startsWith(mes)) return;
         if (estado.escalaSelecionados.has(b.dataset.dia)) estado.escalaSelecionados.delete(b.dataset.dia);
@@ -1875,8 +1934,8 @@ function renderCalendario(alvo) {
       }
       abrirDia(b.dataset.dia);
     }));
-  document.getElementById("btn-conta").addEventListener("click", () => { estado.aba = "conta"; render(); });
-  document.getElementById("btn-valores-atalho").addEventListener("click", () => { estado.aba = "valores"; render(); });
+  document.getElementById("btn-conta")?.addEventListener("click", () => { estado.aba = "conta"; render(); });
+  document.getElementById("btn-valores-atalho")?.addEventListener("click", () => { estado.aba = "valores"; render(); });
   const btnEscala = document.getElementById("btn-lancar-escala");
   if (btnEscala) btnEscala.addEventListener("click", () => {
     estado.lancandoEscala = true;
@@ -1929,13 +1988,13 @@ function renderCalendario(alvo) {
     const dy = e.changedTouches[0].clientY - toqueY;
     toqueX = null;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    estado.mes = somarMes(estado.mes, dx < 0 ? 1 : -1);
+    setMes(somarMes(mes, dx < 0 ? 1 : -1));
     render();
   }, { passive: true });
 }
 
-function abrirIrParaMes(anoRascunho) {
-  const ano = Number.isInteger(anoRascunho) ? anoRascunho : Number(estado.mes.split("-")[0]);
+function abrirIrParaMes(anoRascunho, mesAtual = estado.mes, setMes = (m) => { estado.mes = m; }) {
+  const ano = Number.isInteger(anoRascunho) ? anoRascunho : Number(mesAtual.split("-")[0]);
   abrirFolha(`
     <h2 id="folha-titulo">Ir para mês e ano</h2>
     <div class="linha-botoes">
@@ -1948,13 +2007,13 @@ function abrirIrParaMes(anoRascunho) {
     </div>
     <button class="botao principal" id="ir-hoje" type="button">Ir para hoje</button>
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
-  const trocarAno = (novoAno) => abrirIrParaMes(novoAno);
+  const trocarAno = (novoAno) => abrirIrParaMes(novoAno, mesAtual, setMes);
   document.getElementById("ano-anterior").addEventListener("click", () => trocarAno(ano - 1));
   document.getElementById("ano-seguinte").addEventListener("click", () => trocarAno(ano + 1));
   document.querySelectorAll("[data-mes-ir]").forEach((b) =>
-    b.addEventListener("click", () => { estado.mes = b.dataset.mesIr; fecharFolha(); render(); }));
+    b.addEventListener("click", () => { setMes(b.dataset.mesIr); fecharFolha(); render(); }));
   document.getElementById("ir-hoje").addEventListener("click", () => {
-    estado.mes = mesDe(hoje()); fecharFolha(); render();
+    setMes(mesDe(hoje())); fecharFolha(); render();
   });
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
 }
@@ -1968,7 +2027,7 @@ const ROTULO_ORIGEM = {
 };
 
 function movimentacaoDoDia(data) {
-  return [...estado.dados.movimentacoes].reverse().find(
+  return [...dadosAtivos().movimentacoes].reverse().find(
     (m) => !m.desfeita && m.dias.some((d) => d.data === data));
 }
 
@@ -2583,8 +2642,8 @@ async function abrirAgendaUsuario(perfil) {
   for (const chave of Object.keys(ajustesLimpos)) {
     if (chave.startsWith("taxa") || chave.startsWith("janela")) delete ajustesLimpos[chave];
   }
-  estado.agendaUsuario = {
-    perfil, mes: mesDe(hoje()),
+  estado.modoVerComo = estado.agendaUsuario = {
+    perfil, mes: mesDe(hoje()), visaoCalendario: ajustesComPadrao(ajustesLimpos).visaoCalendario,
     dados: bruto ? {
       originais: bruto.originais || [],
       movimentacoes: bruto.movimentacoes || [],
@@ -2723,7 +2782,7 @@ async function renderAdministracao(alvo) {
           <span class="info"><strong>${esc(perfil.nome || "Sem nome")}</strong>
             ${perfil.role === "admin" ? `<span class="etiqueta">administrador</span>` : ""}<br>
             <span class="suave">${esc(perfil.email)} · ${rotuloStatus[perfil.status] || esc(perfil.status)}</span></span>
-          <button class="botao botao-pequeno" type="button" data-ver-agenda="${esc(perfil.id)}">Ver agenda</button>
+          <button class="botao botao-pequeno" type="button" data-ver-agenda="${esc(perfil.id)}">Ver como usuário</button>
           ${perfil.id === padraoUid ? `<span class="etiqueta">calendário padrão</span>` : ""}
           <button class="botao botao-pequeno" type="button" data-calendario-padrao="${esc(perfil.id)}">${perfil.id === padraoUid ? "Tirar padrão" : "Definir padrão"}</button>
           ${perfil.id === estado.usuario.uid ? `<span class="etiqueta">você</span>`
@@ -2884,189 +2943,66 @@ async function renderAdministracao(alvo) {
 }
 
 
-// Agenda de um usuário, aberta pelo administrador geral em somente
-// leitura (fase 1 do D38): mesmo calendário conhecido, sem valores e
-// sem nenhum botão de alterar. A escrita é negada nas regras do
-// servidor, não só escondida aqui.
-function renderAgendaUsuario(alvo) {
-  const visao = estado.agendaUsuario;
-  if (!visao) { estado.aba = "administracao"; renderAdministracao(alvo); return; }
-  const { perfil, dados } = visao;
-  const nome = perfil.nome || "Sem nome";
-  const voltar = `<button class="link-botao voltar" type="button" id="agenda-voltar">← Administração</button>`;
-  if (!dados) {
-    alvo.innerHTML = `${voltar}<section class="cartao">
-      <h2>Agenda de ${esc(nome)}</h2>
-      <p class="suave">${esc(perfil.email || "")}</p>
-      <p>Esta conta ainda não tem agenda lançada.</p></section>`;
-    document.getElementById("agenda-voltar").addEventListener("click", () => {
-      estado.agendaUsuario = null; estado.aba = "administracao"; render();
-    });
-    return;
-  }
-  const a = ajustesComPadrao(dados.ajustes);
-  const agenda = agendaEfetiva(dados.originais, dados.movimentacoes);
-  const mes = visao.mes;
-  const [ano, mesNum] = mes.split("-").map(Number);
-  const primeiro = `${mes}-01`;
-  const ultimoDia = new Date(Date.UTC(ano, mesNum, 0)).getUTCDate();
-  const ultimo = `${mes}-${String(ultimoDia).padStart(2, "0")}`;
-  const efetivos = [...agenda.entries()]
-    .filter(([d, p]) => d.startsWith(mes) && p.tipo !== "cedido").length;
-  const contam = movimentacoesQueContam(dados.movimentacoes, mes);
-  const movDoDia = (data) => [...dados.movimentacoes].reverse().find(
-    (m) => !m.desfeita && m.dias.some((d) => d.data === data));
-  const rotulo = (data) => {
-    const p = agenda.get(data);
-    if (!p) {
-      const ontem = agenda.get(somarDias(data, -1));
-      return ontem && ontem.turno === "24h" && ontem.tipo !== "cedido"
-        ? "Folga após dobra" : "Folga";
-    }
-    if (p.tipo === "extra") {
-      return movDoDia(data)?.origem === "cedido_colega" ? "Extra · cedido" : "Extra";
-    }
-    return rotuloTipoDia(p);
-  };
-  const turnoTexto = (turno) => horaCompletaTurno(turno, a);
-
-  const inicioGrade = somarDias(primeiro, -new Date(primeiro + "T12:00:00Z").getUTCDay());
-  const celulas = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
-    .map((d) => `<div class="dia-semana">${d}</div>`);
-  for (let i = 0; i < 42; i++) {
-    const data = somarDias(inicioGrade, i);
-    if (i >= 35 && data > ultimo && new Date(data + "T12:00:00Z").getUTCDay() === 0) break;
-    const fora = !data.startsWith(mes);
-    const tipo = tipoDoDia(agenda, data);
-    const p = agenda.get(data);
-    const feriado = fora ? null : feriadoNaData(data, a);
-    const excecao = !p || fora || tipo === "cedido" ? "" : horaNoQuadro(p.turno, a);
-    celulas.push(`
-      <button type="button" class="dia ${fora ? "fora" : classeVisualDia(p)} ${data === hoje() ? "hoje" : ""}"
-        data-dia-agenda="${data}" aria-label="${esc(fmtData(data))}, ${rotulo(data)}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
-        ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}${!fora && ehDiaDeTroca(p) ? `<span class="troca-marca" title="Troca" aria-hidden="true">⇄</span>` : ""}
-        <span class="numero">${Number(data.slice(8))}</span>
-        ${fora ? "" : `<span class="rotulo">${rotulo(data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
-      </button>`);
-  }
+// Modo ver como usuário (administrador): mesma tela do calendário
+// do usuário, somente leitura e sem valores. Taxas e janela da folha
+// são retiradas da cópia antes de exibir e nenhuma escrita sai daqui;
+// as regras do servidor também negam escrita em documento alheio.
+function sairModoVerComo() {
+  estado.modoVerComo = null; estado.agendaUsuario = null;
+  estado.aba = "administracao"; render(); window.scrollTo(0, 0);
+}
+function historicoAdminHtml(dados) {
+  if (!dados.movimentacoes.length) return "";
   const filtradasHist = buscarHistorico(dados.movimentacoes, estado.buscaHistoricoAdmin);
   const historico = gruposHistoricoLimitados(filtradasHist, estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA);
-  const visiveisHist = historico.reduce((n,g)=>n+g.movimentacoes.length,0);
-  alvo.innerHTML = `${voltar}
-    <section class="cartao">
-      <h2>Agenda de ${esc(nome)}</h2>
-      <p class="suave">${esc(perfil.email || "")} · somente leitura</p>
-      <div class="cal-cabecalho">
-        <button class="mes" id="agenda-mes-titulo" type="button">${tituloMes(mes)}</button>
-        <button class="seta" id="agenda-mes-anterior" type="button" aria-label="Mês anterior">‹</button>
-        <button class="hoje-btn" id="agenda-btn-hoje" type="button">Hoje</button>
-        <button class="seta" id="agenda-mes-seguinte" type="button" aria-label="Próximo mês">›</button>
-      </div>
-      <div class="grade">${celulas.join("")}</div>
-      <div class="legenda">
-        <span><i class="amostra original"></i>Original</span>
-        <span><i class="amostra extra"></i>Extra</span>
-        <span><i class="amostra troca"></i>Troca ⇄</span>
-        <span><i class="amostra trocado"></i>Trocado = folga ⇄</span>
-        <span><i class="amostra cedido"></i>Cedido</span>
-        <span><i class="amostra folga"></i>Folga</span>
-        <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
-      </div>
-      <div class="resumo-linha">
-        <span>${efetivos} plantões no mês</span>
-        <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
-      </div>
-      <p class="suave">Plantão ${esc(a.inicioDiurno)}–${esc(a.fimDiurno)} · limite de ${a.limiteMovimentacoesMes} movimentações por mês${dados.atualizadoEm ? ` · atualizado em ${esc(String(dados.atualizadoEm).slice(0, 10))}` : ""}</p>
-      ${dados.movimentacoes.length ? `<details class="historico secao" ${estado.buscaHistoricoAdmin?"open":""}><summary>Histórico de movimentações (${dados.movimentacoes.length})</summary>
-        <label class="campo">Buscar no histórico
-          <input type="search" id="busca-historico-admin" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistoricoAdmin)}"></label>
-        <p class="suave">Mostrando ${visiveisHist} de ${filtradasHist.length} movimentação(ões), mais recente primeiro.</p>
-        ${historico.length ? historico.map((g) => `
-        <div class="historico-dia"><b>${dataClara(g.data)}</b>
-        ${g.movimentacoes.map((m) => cartaoMovHistorico(m)).join("")}
-        </div>`).join("") : `<p class="suave">Nada nesta busca.</p>`}
-        ${filtradasHist.length > visiveisHist ? `<button class="botao" type="button" id="btn-mais-historico-admin">Mostrar mais</button>` : ""}
-      </details>` : ""}
-    </section>`;
-  document.getElementById("agenda-voltar").addEventListener("click", () => {
-    estado.agendaUsuario = null; estado.aba = "administracao"; render();
-  });
-  const buscaHistAdmin=document.getElementById("busca-historico-admin");
-  if(buscaHistAdmin)buscaHistAdmin.addEventListener("input",()=>{estado.buscaHistoricoAdmin=buscaHistAdmin.value;estado.limiteHistoricoAdmin=HISTORICO_POR_PAGINA;const pos=buscaHistAdmin.selectionStart;render();const n=document.getElementById("busca-historico-admin");if(n){n.focus();n.setSelectionRange(pos,pos);}});
-  const maisHistAdmin=document.getElementById("btn-mais-historico-admin");
-  if(maisHistAdmin)maisHistAdmin.addEventListener("click",()=>{estado.limiteHistoricoAdmin=(estado.limiteHistoricoAdmin||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;render();});
-  document.getElementById("agenda-mes-anterior").addEventListener("click", () => {
-    visao.mes = somarMes(visao.mes, -1); render();
-  });
-  document.getElementById("agenda-mes-seguinte").addEventListener("click", () => {
-    visao.mes = somarMes(visao.mes, 1); render();
-  });
-  document.getElementById("agenda-btn-hoje").addEventListener("click", () => {
-    visao.mes = mesDe(hoje()); render();
-  });
-  document.getElementById("agenda-mes-titulo").addEventListener("click", () => {
-    const anoAtual = Number(visao.mes.split("-")[0]);
-    const abrirAno = (anoEscolhido) => {
-      abrirFolha(`
-        <h2 id="folha-titulo">Ir para mês e ano</h2>
-        <div class="linha-botoes">
-          <button class="botao" id="agenda-ano-anterior" type="button">‹ ${anoEscolhido - 1}</button>
-          <button class="botao" id="agenda-ano-seguinte" type="button">${anoEscolhido + 1} ›</button>
-        </div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
-          ${MESES.map((nomeMes, i) =>
-            `<button class="botao" type="button" data-mes-agenda="${anoEscolhido}-${String(i + 1).padStart(2, "0")}">${nomeMes}</button>`).join("")}
-        </div>
-        <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
-      document.getElementById("agenda-ano-anterior").addEventListener("click", () => abrirAno(anoEscolhido - 1));
-      document.getElementById("agenda-ano-seguinte").addEventListener("click", () => abrirAno(anoEscolhido + 1));
-      document.querySelectorAll("[data-mes-agenda]").forEach((b) =>
-        b.addEventListener("click", () => { visao.mes = b.dataset.mesAgenda; fecharFolha(); render(); }));
-      document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
-    };
-    abrirAno(anoAtual);
-  });
-  alvo.querySelectorAll("[data-dia-agenda]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const data = b.dataset.diaAgenda;
-      const p = agenda.get(data);
-      const tipo = tipoDoDia(agenda, data);
-      const feriado = feriadoNaData(data, a);
-      const mov = movDoDia(data);
-      let descricao = "";
-      if (tipo === "folga") descricao = rotulo(data) === "Folga após dobra"
-        ? `Folga após dobra de 24h, sai às ${a.inicioDiurno}.` : "Dia de folga na escala efetiva.";
-      else if (tipo === "original") descricao = `Plantão da escala original, ${turnoTexto(p.turno)}.`;
-      else if (tipo === "cedido" && mov?.tipo === "troca") {
-        const outro = mov.dias.find((d) => d.data !== data);
-        descricao = "Folga neste dia. Dia da escala trocado: não trabalha neste dia." +
-          (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : "");
-      }
-      else if (tipo === "cedido") descricao = "Dia da escala cedido: não trabalha neste dia.";
-      else if (tipo === "extra") descricao = `Plantão extra (${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}), ${turnoTexto(p.turno)}.`;
-      else if (tipo === "troca") {
-        const outro = mov?.dias.find((d) => d.data !== data);
-        descricao = `Plantão recebido em troca, ${turnoTexto(p.turno)}.` +
-          (outro ? ` Dia trocado: ${fmtData(outro.data)}.` : "");
-      }
-      if (mov?.colega) descricao += ` Com ${mov.colega}.`;
-      if (mov?.nota) descricao += ` ${mov.nota}`;
-      const outroTroca = mov?.tipo === "troca"
-        ? mov.dias.find((d) => d.data !== data)?.data : null;
-      abrirFolha(`
-        <h2 id="folha-titulo">${fmtData(data)}</h2>
-        <p class="suave">${diaSemana(data)} · ${rotulo(data)} · agenda de ${esc(nome)}, somente leitura</p>
-        ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
-        <p>${esc(descricao)}</p>
-        ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}
-        <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
-      document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
-      if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
-        visao.mes = mesDe(outroTroca); fecharFolha(); render();
-        document.querySelector(`[data-dia-agenda="${outroTroca}"]`)?.click();
-      });
-    }));
+  const visiveisHist = historico.reduce((n, g) => n + g.movimentacoes.length, 0);
+  return `<section class="cartao"><details class="historico secao" ${estado.buscaHistoricoAdmin ? "open" : ""}><summary>Histórico de movimentações (${dados.movimentacoes.length})</summary>
+    <label class="campo">Buscar no histórico
+      <input type="search" id="busca-historico-admin" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistoricoAdmin)}"></label>
+    <p class="suave">Mostrando ${visiveisHist} de ${filtradasHist.length} movimentação(ões), mais recente primeiro. Sem valores.</p>
+    ${historico.length ? historico.map((g) => `
+    <div class="historico-dia"><b>${dataClara(g.data)}</b>
+    ${g.movimentacoes.map((m) => cartaoMovHistorico(m)).join("")}
+    </div>`).join("") : `<p class="suave">Nada nesta busca.</p>`}
+    ${filtradasHist.length > visiveisHist ? `<button class="botao" type="button" id="btn-mais-historico-admin">Mostrar mais</button>` : ""}
+  </details></section>`;
 }
+function ligarHistoricoAdmin() {
+  const busca = document.getElementById("busca-historico-admin");
+  if (busca) busca.addEventListener("input", () => { estado.buscaHistoricoAdmin = busca.value; estado.limiteHistoricoAdmin = HISTORICO_POR_PAGINA; const pos = busca.selectionStart; render(); const n = document.getElementById("busca-historico-admin"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
+  const mais = document.getElementById("btn-mais-historico-admin");
+  if (mais) mais.addEventListener("click", () => { estado.limiteHistoricoAdmin = (estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA) + HISTORICO_POR_PAGINA; render(); });
+}
+function abrirDiaSomenteLeitura(data) {
+  const visao = estado.modoVerComo; if (!visao?.dados) return;
+  const dados = visao.dados, a = ajustes();
+  const agenda = agendaEfetiva(dados.originais, dados.movimentacoes);
+  const p = agenda.get(data), tipo = tipoDoDia(agenda, data);
+  const feriado = feriadoNaData(data, a), mov = movimentacaoDoDia(data);
+  const nome = visao.perfil.nome || "Sem nome";
+  let descricao = "";
+  if (tipo === "folga") descricao = rotuloDia(agenda, data) === "Folga após dobra" ? `Folga após dobra de 24h, sai às ${a.inicioDiurno}.` : "Dia de folga na escala efetiva.";
+  else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
+  else if (tipo === "cedido" && mov?.tipo === "troca") { const outro = mov.dias.find((d) => d.data !== data); descricao = "Folga neste dia. Dia da escala trocado: não trabalha neste dia." + (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : ""); }
+  else if (tipo === "cedido") descricao = "Dia da escala cedido: não trabalha neste dia.";
+  else if (tipo === "extra") descricao = `Plantão extra (${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}), ${rotuloTurno(p.turno)}.`;
+  else if (tipo === "troca") { const outro = mov?.dias.find((d) => d.data !== data); descricao = `Plantão recebido em troca, ${rotuloTurno(p.turno)}.` + (outro ? ` Dia trocado: ${fmtData(outro.data)}.` : ""); }
+  if (mov?.colega) descricao += ` Com ${mov.colega}.`;
+  if (mov?.nota) descricao += ` ${mov.nota}`;
+  const outroTroca = mov?.tipo === "troca" ? mov.dias.find((d) => d.data !== data)?.data : null;
+  abrirFolha(`
+    <h2 id="folha-titulo">${fmtData(data)}</h2>
+    <p class="suave">${diaSemana(data)} · ${rotuloDia(agenda, data)} · vendo como ${esc(nome)}, somente leitura, sem valores</p>
+    ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
+    <p>${esc(descricao)}</p>
+    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}
+    <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
+  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+  if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
+    visao.mes = mesDe(outroTroca); fecharFolha(); render(); abrirDiaSomenteLeitura(outroTroca);
+  });
+}
+function renderAgendaUsuario(alvo) { renderCalendario(alvo); }
 
 // ---------- backup: exportar e importar ----------
 
