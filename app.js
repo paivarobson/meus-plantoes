@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, paginarNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.2031.78";
+const VERSAO = "1.43.20261228.2049.79";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");

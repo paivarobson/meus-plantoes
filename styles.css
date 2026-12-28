@@ -169,7 +169,7 @@ input:focus, select:focus, textarea:focus {
   border: 2px dashed #a98f6d;
   color: var(--texto-suave);
 }
-.dia.hoje { box-shadow: inset 0 0 0 2px var(--destaque); }
+.dia.hoje { box-shadow: inset 0 0 0 2px #ea580c; }
 .dia .feriado-ponto {
   position: absolute; top: 5px; right: 6px; width: 7px; height: 7px;
   border-radius: 50%; background: #c98a12;
@@ -200,7 +200,7 @@ input:focus, select:focus, textarea:focus {
 .tempo-dia .selo.troca { background: var(--troca); }
 .tempo-dia .selo.cedido { background: var(--cedido); border: 2px dashed #a98f6d; }
 .tempo-dia .detalhe { flex: 1; }
-.tempo-dia.hoje { box-shadow: inset 0 0 0 2px var(--destaque); }
+.tempo-dia.hoje { box-shadow: inset 0 0 0 2px #ea580c; }
 
 /* Resumo e valores */
 .resumo { display: flex; gap: 10px; }
