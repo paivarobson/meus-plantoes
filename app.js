@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261228.0958";
+const VERSAO = "1.11.20261228.1017";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -188,7 +188,9 @@ function abrirFolha(html) {
   document.getElementById("folha-conteudo").innerHTML = html;
   folha.hidden = false;
   folha.setAttribute("role", "dialog"); folha.setAttribute("aria-modal", "true");
-  (folha.querySelector("input,select,textarea,button") || folha).focus?.();
+  // Sem foco automático em campo: no celular, focar select abre o
+  // combo sozinho e focar input abre o teclado. Foco só ao tocar.
+  folha.querySelector(".folha")?.focus?.({ preventScroll: true });
 }
 function fecharFolha() {
   document.getElementById("folha").hidden = true;
@@ -225,7 +227,6 @@ function abrirFeedback() {
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
   const campoFeedback = document.getElementById("feedback-texto");
   campoFeedback.addEventListener("input", () => { document.getElementById("feedback-contador").textContent = `${campoFeedback.value.length} de 2000`; });
-  campoFeedback.focus();
   document.getElementById("feedback-enviar").addEventListener("click", enviarFeedback);
 }
 async function enviarFeedback() {
@@ -1115,7 +1116,6 @@ function renderConta(alvo) {
   const btnEditarNome = document.getElementById("btn-editar-nome");
   if (btnEditarNome) btnEditarNome.addEventListener("click", () => {
     estado.editandoNome = true; render();
-    document.getElementById("campo-nome-conta")?.focus();
   });
   const btnCancelarNome = document.getElementById("btn-cancelar-nome");
   if (btnCancelarNome) btnCancelarNome.addEventListener("click", () => {
