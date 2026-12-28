@@ -576,6 +576,13 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
+        },
+        {
+          "id": "dia-outro-troca",
+          "caso": "Abrir detalhe de dia de troca, tocar na outra data e conferir que navega ao mês dela e abre o detalhe, sem erro.",
+          "cobertura": "nao-coberta-automaticamente",
+          "motivo": "Clique real exige navegador com conta de teste; regra de classe e marquinha coberta em tests/regras.test.mjs.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
         }
       ],
       "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"

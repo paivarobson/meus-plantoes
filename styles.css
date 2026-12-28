@@ -466,3 +466,11 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
 .campo-senha{display:flex;align-items:center;gap:8px}
 .campo-senha input{flex:1;min-width:0}
 .campo-senha .link-botao{flex:none;padding:10px 6px;font-size:14px}
+
+/* Trocado separado de Cedido, marquinha igual nos dois dias da troca (D43) */
+:root{--trocado:#e7dcf7;--trocado-borda:#7a5aa8}
+@media (prefers-color-scheme:dark){:root{--trocado:#3a2d57;--trocado-borda:#b79ce0}}
+.dia.trocado{background:var(--trocado);border:2px dashed var(--trocado-borda);color:var(--texto-suave)}
+.amostra.trocado{background:var(--trocado);border:2px dashed var(--trocado-borda)}
+.tempo-dia .selo.trocado{background:var(--trocado);border:2px dashed var(--trocado-borda)}
+.dia .troca-marca{position:absolute;top:3px;left:5px;font-size:11px;font-weight:800;line-height:1;color:var(--trocado-borda)}

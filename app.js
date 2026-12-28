@@ -7,7 +7,7 @@ import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCES
 import {
   AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, rotuloTipoDia, diasDeTrabalho,
   movimentacoesQueContam, simular, categoriaDoDia, previsaoDaJanela,
-  formatarReais, somarDias, horaNoQuadro, horaCompletaTurno,
+  formatarReais, somarDias, horaNoQuadro, horaCompletaTurno, classeVisualDia, ehDiaDeTroca,
 } from "./regras.js";
 import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno, validarFeriadoPersonalizado } from "./feriados.js";
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261228.1028";
+const VERSAO = "1.11.20261228.1029";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1241,7 +1241,7 @@ function renderCalendario(alvo) {
       const feriado = feriadoNaData(data, a);
       linhas.push(`
         <button type="button" class="tempo-dia ${projetados.has(data) ? "projecao" : ""} ${data === hoje() ? "hoje" : ""}" data-dia="${data}">
-          <span class="selo ${tipo}">${d}<br><small>${diaSemana(data).slice(0, 3)}</small></span>
+          <span class="selo ${classeVisualDia(p)}">${d}<br><small>${diaSemana(data).slice(0, 3)}</small></span>
           <span class="detalhe"><strong>${projetados.has(data) ? "Projeção" : rotuloDia(agenda, data)}</strong>
             ${p && tipo !== "cedido" ? `<span class="suave">${esc(rotuloTurno(p.turno))}</span>` : ""}
             ${feriado ? `<br><span class="suave">Feriado: ${esc(feriado.nome)}</span>` : ""}
@@ -1262,9 +1262,9 @@ function renderCalendario(alvo) {
       const feriado = fora ? null : feriadoNaData(data, a);
       const excecao = !p || fora || tipo === "cedido" ? "" : horaNoQuadro(p.turno, a);
       celulas.push(`
-        <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : tipo} ${data === hoje() ? "hoje" : ""} ${estado.lancandoEscala && estado.escalaSelecionados.has(data) ? "selecionado" : ""}"
+        <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : classeVisualDia(p)} ${data === hoje() ? "hoje" : ""} ${estado.lancandoEscala && estado.escalaSelecionados.has(data) ? "selecionado" : ""}"
           data-dia="${data}" aria-label="${esc(fmtData(data))}, ${projetados.has(data) ? "Projeção" : rotuloDia(agenda, data)}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
-          ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
+          ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}${!fora && ehDiaDeTroca(p) ? `<span class="troca-marca" title="Troca" aria-hidden="true">⇄</span>` : ""}
           <span class="numero">${Number(data.slice(8))}</span>
           ${fora ? "" : projetados.has(data) ? `<span class="rotulo">Projeção</span>` : `<span class="rotulo">${rotuloDia(agenda, data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
         </button>`);
@@ -1289,8 +1289,9 @@ function renderCalendario(alvo) {
       <div class="legenda">
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
-        <span><i class="amostra troca"></i>Troca</span>
-        <span><i class="amostra cedido"></i>Trocado/Cedido</span>
+        <span><i class="amostra troca"></i>Troca ⇄</span>
+        <span><i class="amostra trocado"></i>Trocado ⇄</span>
+        <span><i class="amostra cedido"></i>Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
       </div>
@@ -1471,6 +1472,8 @@ function abrirDia(data) {
   }
   if (mov?.colega) descricao += ` Com ${mov.colega}.`;
   if (mov?.nota) descricao += ` ${mov.nota}`;
+  const outroTroca = mov?.tipo === "troca"
+    ? mov.dias.find((d) => d.data !== data)?.data : null;
 
   const opcoesTurno = (selecionado) => ["diurno", "noturno", "24h"].map((t) =>
     `<option value="${t}" ${t === selecionado ? "selected" : ""}>${t === "diurno" ? "Diurno " + a.inicioDiurno + "–" + a.fimDiurno : t === "noturno" ? "Noturno " + a.inicioNoturno + "–" + a.fimNoturno : "24h"}</option>`).join("");
@@ -1523,11 +1526,15 @@ function abrirDia(data) {
     <p class="suave">${diaSemana(data)} · ${rotuloDia(agenda, data)}${cat === "feriado" ? " · valor de fim de semana" : cat === "fds" ? " · fim de semana" : ""}</p>
     ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
     <p>${esc(descricao)}</p>
+    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
     ${acoes}
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+  if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
+    estado.mes = mesDe(outroTroca); fecharFolha(); render(); abrirDia(outroTroca);
+  });
 
   const campo = (id) => document.getElementById(id);
   if (campo("acao-original")) campo("acao-original").addEventListener("click", () => {
@@ -2310,9 +2317,9 @@ function renderAgendaUsuario(alvo) {
     const feriado = fora ? null : feriadoNaData(data, a);
     const excecao = !p || fora || tipo === "cedido" ? "" : horaNoQuadro(p.turno, a);
     celulas.push(`
-      <button type="button" class="dia ${fora ? "fora" : tipo} ${data === hoje() ? "hoje" : ""}"
+      <button type="button" class="dia ${fora ? "fora" : classeVisualDia(p)} ${data === hoje() ? "hoje" : ""}"
         data-dia-agenda="${data}" aria-label="${esc(fmtData(data))}, ${rotulo(data)}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
-        ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
+        ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}${!fora && ehDiaDeTroca(p) ? `<span class="troca-marca" title="Troca" aria-hidden="true">⇄</span>` : ""}
         <span class="numero">${Number(data.slice(8))}</span>
         ${fora ? "" : `<span class="rotulo">${rotulo(data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
       </button>`);
@@ -2332,8 +2339,9 @@ function renderAgendaUsuario(alvo) {
       <div class="legenda">
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
-        <span><i class="amostra troca"></i>Troca</span>
-        <span><i class="amostra cedido"></i>Trocado/Cedido</span>
+        <span><i class="amostra troca"></i>Troca ⇄</span>
+        <span><i class="amostra trocado"></i>Trocado ⇄</span>
+        <span><i class="amostra cedido"></i>Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
       </div>
@@ -2406,13 +2414,20 @@ function renderAgendaUsuario(alvo) {
       }
       if (mov?.colega) descricao += ` Com ${mov.colega}.`;
       if (mov?.nota) descricao += ` ${mov.nota}`;
+      const outroTroca = mov?.tipo === "troca"
+        ? mov.dias.find((d) => d.data !== data)?.data : null;
       abrirFolha(`
         <h2 id="folha-titulo">${fmtData(data)}</h2>
         <p class="suave">${diaSemana(data)} · ${rotulo(data)} · agenda de ${esc(nome)}, somente leitura</p>
         ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
         <p>${esc(descricao)}</p>
+        ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}
         <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
       document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+      if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
+        visao.mes = mesDe(outroTroca); fecharFolha(); render();
+        document.querySelector(`[data-dia-agenda="${outroTroca}"]`)?.click();
+      });
     }));
 }
 

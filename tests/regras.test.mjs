@@ -4,7 +4,7 @@ import {
   agendaEfetiva, detectarConflitosAgenda, diasDeTrabalho, rotuloTipoDia,
   movimentacoesQueContam, simular, avaliarDescanso, categoriaDoDia,
   janelaDaFolha, horasDoTurno, previsaoDaJanela, somarDias,
-  AJUSTES_PADRAO, horaNoQuadro, horaCompletaTurno,
+  AJUSTES_PADRAO, horaNoQuadro, horaCompletaTurno, classeVisualDia, ehDiaDeTroca,
 } from "../regras.js";
 
 // Mês fictício: 10 originais, 1 cedido, 2 extras, 1 troca.
@@ -293,4 +293,20 @@ test("hora no quadro só fora do padrão, completa no detalhe (D43)", () => {
   assert.equal(horaCompletaTurno("diurno", {}), "07:00–19:00");
   assert.equal(horaCompletaTurno("noturno", {}), "Noturno 19:00–07:00");
   assert.equal(horaCompletaTurno("24h", {}), "24h, 07:00 às 07:00 do dia seguinte");
+});
+
+test("trocado separado de cedido, marquinha nos dois dias da troca (D43)", () => {
+  const agenda = agendaEfetiva(
+    [{ id: "o1", data: "2027-01-04", turno: "diurno" },
+     { id: "o2", data: "2027-01-07", turno: "diurno" }],
+    [{ id: "m1", tipo: "troca", dias: [
+        { data: "2027-01-04", papel: "cedido" },
+        { data: "2027-01-05", papel: "recebido", turno: "diurno" }] },
+     { id: "m2", tipo: "cessao", dias: [{ data: "2027-01-07", papel: "cedido" }] }]);
+  assert.equal(classeVisualDia(agenda.get("2027-01-04")), "trocado");
+  assert.equal(classeVisualDia(agenda.get("2027-01-07")), "cedido");
+  assert.equal(classeVisualDia(agenda.get("2027-01-05")), "troca");
+  assert.equal(ehDiaDeTroca(agenda.get("2027-01-04")), true);
+  assert.equal(ehDiaDeTroca(agenda.get("2027-01-05")), true);
+  assert.equal(ehDiaDeTroca(agenda.get("2027-01-07")), false);
 });

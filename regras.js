@@ -180,6 +180,18 @@ export function agendaEfetiva(originais, movimentacoes) {
 // "Trocado"; "Cedido" é só cessão sem outro dia em troca. O tipo
 // interno segue "cedido" nos dois casos (não trabalha), então
 // cálculo, limite e descanso não mudam.
+// Classe visual do dia: Trocado (original de troca) separado de Cedido
+// (cessão sem outro dia), com cor e legenda próprias (D43).
+export function classeVisualDia(p) {
+  if (!p) return "folga";
+  if (p.tipo === "cedido" && p.movimentacaoTipo === "troca") return "trocado";
+  return p.tipo;
+}
+// Os dois dias de uma troca levam a mesma marquinha no quadro.
+export function ehDiaDeTroca(p) {
+  return !!p && (p.tipo === "troca" ||
+    (p.tipo === "cedido" && p.movimentacaoTipo === "troca"));
+}
 export function rotuloTipoDia(p) {
   if (!p) return "Folga";
   if (p.tipo === "cedido" && p.movimentacaoTipo === "troca") return "Trocado";
