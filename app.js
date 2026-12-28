@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararData, campoData, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome } from "./componentes.js";
 
-const VERSAO = "1.35.20261228.1601.51";
+const VERSAO = "1.35.20261228.1605.52";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2362,6 +2362,7 @@ function confirmarMovimentacao(candidata) {
 // ---------- valores ----------
 
 function renderValores(alvo) {
+  const valoresOcultos = !!estado.modoVerComo;
   const a = ajustes();
   const prev = previsaoDaJanela(
     estado.dados.originais, estado.dados.movimentacoes, a, estado.refValores);
@@ -2380,7 +2381,7 @@ function renderValores(alvo) {
       </div>
       <div class="previsao-destaque">
         <span class="previsao-rotulo">Valor bruto previsto</span>
-        <strong class="previsao-total">${prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</strong>
+        <strong class="previsao-total">${valoresOcultos ? "oculto" : prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</strong>
         <span class="previsao-folha">Folha de ${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)} · ${prev.plantoes} ${prev.plantoes === 1 ? "plantão" : "plantões"}</span>
       </div>
       ${linhas.length ? `
@@ -2389,11 +2390,11 @@ function renderValores(alvo) {
         <tr><th>Categoria</th><th>Horas</th><th>Valor</th></tr>
         ${linhas.map(([nome, c]) => `
           <tr><td>${nome}</td><td>${c.horas.toLocaleString("pt-BR")}h</td>
-          <td>${c.valorCentavos === null ? "sem taxa" : formatarReais(c.valorCentavos)}</td></tr>`).join("")}
+          <td>${valoresOcultos ? "oculto" : c.valorCentavos === null ? "sem taxa" : formatarReais(c.valorCentavos)}</td></tr>`).join("")}
         <tr class="total"><td>Total previsto</td><td></td>
-          <td>${(prev.temTaxaFaltando || prev.totalCentavos === null) ? "incompleto" : formatarReais(prev.totalCentavos)}</td></tr>
+          <td>${valoresOcultos ? "oculto" : (prev.temTaxaFaltando || prev.totalCentavos === null) ? "incompleto" : formatarReais(prev.totalCentavos)}</td></tr>
       </table></details>` : `<p>Nenhum plantão nesta janela ainda.</p>`}
-      ${prev.temTaxaFaltando ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
+      ${valoresOcultos ? `<p class="suave">Valores ocultos nesta visualização de propósito, para não expor os valores dela. Não é falta de taxa nem cadastro incompleto.</p>` : prev.temTaxaFaltando ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
       ${(prev.erros || []).map((e) => `<div class="alerta amarelo">${esc(e)}</div>`).join("")}
       ${prev.janela.fimAjustado ? `<p class="suave">Fim da janela ajustado para cobrir todos os dias sem sobrepor.</p>` : ""}
     </details>

@@ -14,7 +14,7 @@ test("data e hora pt-BR controlado, sem campo nativo", () => {
 });
 
 test("valores mostra total mesmo zerado", () => {
-  assert.match(app, /class="previsao-total">\$\{prev\.totalCentavos === null \? "incompleto" : formatarReais\(prev\.totalCentavos\)\}/);
+  assert.match(app, /class="previsao-total">\$\{valoresOcultos \? "oculto" : prev\.totalCentavos === null \? "incompleto" : formatarReais\(prev\.totalCentavos\)\}/);
 });
 
 test("previsão da folha: bruto em destaque, período claro, detalhe recolhível", () => {

@@ -35,3 +35,11 @@ test("histórico: limite de 20 é do total, nas duas agendas", () => {
   assert.match(trecho, /if\(restantes<=0\) break/);
   assert.ok((app.match(/gruposHistoricoLimitados\(/g) || []).length >= 2);
 });
+
+test("valores ocultos na visualização não parecem falta de taxa", () => {
+  const trecho = app.slice(app.indexOf("function renderValores"), app.indexOf("// ---------- ajustes ----------"));
+  assert.match(trecho, /const valoresOcultos = !!estado\.modoVerComo/);
+  assert.match(trecho, /Valores ocultos nesta visualização de propósito/);
+  assert.match(trecho, /Não é falta de taxa nem cadastro incompleto/);
+  assert.match(trecho, /valoresOcultos \? "oculto"/);
+});
