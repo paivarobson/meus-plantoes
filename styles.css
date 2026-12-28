@@ -509,3 +509,46 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
   .cal-cabecalho .visao{grid-area:visao;width:100%}
   .dia-semana{font-size:11px}
 }
+
+/* Auditoria responsiva 28/12/2026: aviso de nova versão em uma
+   linha só, sem quebrar nem cobrir conteúdo ao rolar; cabeçalhos e
+   botões conferidos em 320, 360, 390, 430, 768, 1024 e 1440px. */
+html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(76px + env(safe-area-inset-top))}
+.aviso-atualizacao{display:grid;grid-template-columns:minmax(0,1fr) auto auto;flex-wrap:nowrap;width:min(calc(100% - 24px),520px);max-width:calc(100vw - 24px);padding:8px 10px;gap:8px;text-align:left}
+.aviso-atualizacao .aviso-texto{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aviso-atualizacao button{white-space:nowrap;padding:8px 12px}
+.aviso-curto{display:none}
+.topo h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cartao h2,.cartao h3{overflow-wrap:break-word}
+.abas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.abas button,.tabs button{min-width:0;padding-inline:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(12px,3.6vw,14px)}
+.linha-botoes .botao{flex:1 1 150px;min-width:0}
+.item-conta .grow{flex:1 1 180px}
+.item-conta .botao{flex:1 1 auto}
+.feriado-linha .botao{flex:1 1 auto}
+.dia .rotulo{white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(8px,2.55vw,10px);letter-spacing:-.02em}
+.aviso{width:max-content;max-width:calc(100vw - 32px);border-radius:16px}
+@media (max-width:480px){
+  .aviso-atualizacao{font-size:14px;gap:6px;padding:7px 8px}
+  .aviso-atualizacao button{padding:8px 10px}
+  .aviso-longo{display:none}
+  .aviso-curto{display:inline}
+  .legenda{gap:7px 10px;font-size:12px}
+  .resumo-linha{flex-direction:column;gap:2px}
+}
+@media (max-width:380px){
+  .cal-cabecalho{grid-template-columns:44px minmax(0,1fr) 44px;grid-template-areas:"mes mes mes" "anterior hoje seguinte" "visao visao visao"}
+  .cal-cabecalho .mes{text-align:center}
+  .cal-cabecalho .hoje-btn{justify-self:center;min-width:84px}
+  .cartao,.cartao.entrada{padding:16px 12px}
+  .coluna{padding-inline:10px}
+}
+@media (min-width:768px){
+  .topo,.coluna,.rodape{max-width:640px}
+  .folha{max-width:640px}
+  .aviso-atualizacao{width:min(calc(100% - 32px),640px)}
+}
+@media (min-width:1200px){
+  .topo,.coluna,.rodape{max-width:720px}
+  .folha{max-width:680px}
+}

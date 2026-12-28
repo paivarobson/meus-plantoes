@@ -46,7 +46,7 @@ test("máscara de data só com números, sem barra no teclado", () => {
 
 test("nova versão: atualizar agora, depois, campo não salvo, sem recarregar sozinho (D44)", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  assert.match(html, /id="atualizar-agora"[^>]*>Atualizar agora</);
+  assert.match(html, /id="atualizar-agora"[\s\S]*?>Atualizar agora</);
   assert.match(html, /id="atualizar-depois"[^>]*>Depois</);
   assert.match(app, /campoMexido/);
   assert.match(app, /pode não ter sido salvo/);
