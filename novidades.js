@@ -6,6 +6,9 @@
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.35.20261228.1618.55", data: "28/12/2026",
+    melhorias: ["Rodapé agora diz Desenvolvido por Robson Paiva, com a versão exibida sem a hora."],
+    correcoes: [] },
   { versao: "1.35.20261228.1611.54", data: "28/12/2026",
     melhorias: ["Na simulação Ver como usuário, o popup da foto ampliada agora permite adicionar ou trocar a imagem ali, só na cópia e sem salvar nada."],
     correcoes: [] },
