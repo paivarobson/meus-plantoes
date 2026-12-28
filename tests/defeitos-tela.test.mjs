@@ -53,3 +53,19 @@ test("nova versão: atualizar agora, depois, campo não salvo, sem recarregar so
   assert.doesNotMatch(app, /controllerchange[\s\S]{0,120}location\.reload/);
   assert.equal((app.match(/location\.reload\(\)/g) || []).length, 1);
 });
+
+test("checagem de nova versão com aba aberta: foco, visível, online e periódica", () => {
+  assert.match(app, /async function checarNovaVersao/);
+  assert.match(app, /fetch\("novidades\.js", \{ cache: "no-store" \}\)/);
+  assert.match(app, /versaoMaisNova\(publicada, VERSAO\)/);
+  assert.match(app, /visibilitychange[\s\S]{0,120}checarNovaVersao/);
+  assert.match(app, /addEventListener\("focus", checarNovaVersao\)/);
+  assert.match(app, /addEventListener\("online", checarNovaVersao\)/);
+  assert.match(app, /setInterval\(checarNovaVersao, 5 \* 60 \* 1000\)/);
+  assert.match(app, /versaoDispensada = versaoNovaDetectada/);
+  const fn = app.match(/function versaoMaisNova[\s\S]*?\n}/)[0];
+  const versaoMaisNova = new Function(fn + "; return versaoMaisNova;")();
+  assert.equal(versaoMaisNova("1.13.20261228.1115", "1.13.20261228.1101"), true);
+  assert.equal(versaoMaisNova("1.13.20261228.1101", "1.13.20261228.1101"), false);
+  assert.equal(versaoMaisNova("1.9.20261228.9999", "1.13.20261228.1101"), false);
+});

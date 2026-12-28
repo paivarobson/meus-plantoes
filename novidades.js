@@ -2,6 +2,9 @@
 // Regra: o texto nasce junto da publicação. Toda versão nova entra
 // aqui, no topo, na mesma entrega que sobe a versão.
 export const NOVIDADES = [
+  { versao: "1.13.20261228.1115", data: "28/12/2026", itens: [
+    "Com o aplicativo já aberto, ele agora confere se saiu versão nova e mostra o aviso de atualizar, sem precisar fechar e abrir.",
+  ]},
   { versao: "1.13.20261228.1101", data: "28/12/2026", itens: [
     "Dia Trocado agora tem cor de folga e a legenda mostra Trocado = folga. O nome continua Trocado.",
   ]},

@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.13.20261228.1101";
+const VERSAO = "1.13.20261228.1115";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2543,7 +2543,7 @@ function render() {
   else if (estado.tela === "sem-convite") telaSemConvite();
   else if (estado.tela === "desativada") telaDesativada();
   else if (estado.tela === "primeiro-uso") telaPrimeiroUso();
-  else if (estado.tela === "principal") telaPrincipal();
+  else if (estado.tela === "principal") { telaPrincipal(); if (versaoNovaDetectada) mostrarAvisoAtualizacao(); }
   else appEl.innerHTML = `<p class="carregando">Carregando…</p>`;
 }
 
@@ -2554,12 +2554,55 @@ let campoMexido = false;
 document.addEventListener("input", (e) => {
   if (e.target.matches("input, select, textarea")) campoMexido = true;
 });
+// O sw.js não muda entre versões (o cache deriva da VERSAO), então o
+// navegador sozinho não detecta versão nova numa aba já aberta. A
+// checagem lê a versão publicada em novidades.js (arquivo leve, sem
+// cache) ao voltar o foco, ao ficar visível, ao reconectar e a cada
+// 5 minutos com a aba aberta. Depois dispensa aquela versão; uma
+// versão ainda mais nova avisa de novo.
+let versaoNovaDetectada = null;
+let versaoDispensada = null;
+let checandoNovaVersao = false;
+function versaoMaisNova(publicada, atual) {
+  const a = String(publicada).split(".").map(Number);
+  const b = String(atual).split(".").map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return false;
+}
 function mostrarAvisoAtualizacao() {
   if (estado.tela !== "principal") return;
+  if (versaoNovaDetectada && versaoNovaDetectada === versaoDispensada) return;
   const caixa = document.getElementById("aviso-atualizacao");
   if (caixa) caixa.hidden = false;
 }
+async function checarNovaVersao() {
+  if (checandoNovaVersao || !navigator.onLine) return;
+  checandoNovaVersao = true;
+  try {
+    const resposta = await fetch("novidades.js", { cache: "no-store" });
+    if (resposta.ok) {
+      const publicada = (await resposta.text())
+        .match(/versao:\s*"([\d.]+)"/)?.[1];
+      if (publicada && versaoMaisNova(publicada, VERSAO)) {
+        versaoNovaDetectada = publicada;
+        mostrarAvisoAtualizacao();
+      }
+    }
+  } catch { /* sem rede: tenta na próxima checagem */ }
+  finally { checandoNovaVersao = false; }
+  navigator.serviceWorker?.getRegistration()
+    .then((r) => r?.update()).catch(() => {});
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") checarNovaVersao();
+});
+window.addEventListener("focus", checarNovaVersao);
+window.addEventListener("online", checarNovaVersao);
+setInterval(checarNovaVersao, 5 * 60 * 1000);
 document.getElementById("atualizar-depois")?.addEventListener("click", () => {
+  versaoDispensada = versaoNovaDetectada;
   document.getElementById("aviso-atualizacao").hidden = true;
 });
 document.getElementById("atualizar-agora")?.addEventListener("click", () => {
@@ -2573,6 +2616,7 @@ if ("serviceWorker" in navigator) {
     if (e.data?.tipo === "meus-plantoes-atualizado") mostrarAvisoAtualizacao();
   });
   navigator.serviceWorker.register("sw.js").catch(() => aviso("Offline não pôde ser preparado neste aparelho."));
+  checarNovaVersao();
 }
 
 if (!firebaseConfigurado()) {
