@@ -305,7 +305,7 @@ export function verificarAuditoria(auditoria, ancoraEsperada = null) {
 // ---------- auditoria detalhada (D55) ----------
 // Quem, quando, antes, depois, origem, versão e ambiente em cada
 // evento; busca com poucos por vez na tela; retenção com marco na
-// cadeia. Valor de taxa/janela nunca entra no antes/depois: só o
+// cadeia. Valor da hora/janela nunca entra no antes/depois: só o
 // nome do campo que mudou, para a auditoria não virar cópia de valor.
 
 // Instante gravado em ISO (UTC) exibido em dia/mês/ano, hora 24h,

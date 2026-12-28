@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 // Fase 1 do desenho D38: administrador geral abre a agenda de cada
-// usuário em simulação fiel, sem valores e sem persistência.
+// usuário em simulação fiel completa, inclusive Valores reais só neste modo, sem persistência.
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
 test("admin: botão Ver agenda abre simulação fiel sem persistir", () => {
@@ -21,9 +21,10 @@ test("admin: botão Ver agenda abre simulação fiel sem persistir", () => {
   assert.ok(!trecho.includes("deleteDoc"));
 });
 
-test("admin: valores fora da cópia antes de exibir a agenda", () => {
-  assert.ok(app.includes('chave.startsWith("taxa")'));
-  assert.ok(app.includes('chave.startsWith("janela")'));
+test("admin: cópia completa com valores, só administrador abre", () => {
+  assert.ok(app.includes("ajustesCompletos"));
+  assert.ok(!app.includes("delete ajustesLimpos"));
+  assert.ok(app.includes("if (!estado.ehAdmin) return;"));
 });
 
 test("admin: abrir agenda volta ao topo, calendário primeiro", () => {

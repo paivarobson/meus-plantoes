@@ -267,7 +267,7 @@ function validarAjustes(ajustes) {
   ]) {
     const v = ajustes[chave];
     if (v !== undefined && v !== null && (!Number.isInteger(v) || v < 0)) {
-      throw new Error(`Taxa inválida no arquivo: ${String(v)} (esperado centavos inteiros, zero ou mais, ou em branco).`);
+      throw new Error(`Valor da hora inválido no arquivo: ${String(v)} (esperado centavos inteiros, zero ou mais, ou em branco).`);
     }
   }
   for (const chave of [

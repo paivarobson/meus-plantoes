@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 test("ver como usuário fiel: todas as funções simuladas, sem persistência", () => {
   assert.match(app, /Ver como usuário/);
-  assert.match(app, /simulação fiel, sem valores: todas as funções funcionam na cópia e nada é salvo/);
+  assert.match(app, /simulação fiel completa, inclusive Valores como ela vê: todas as funções funcionam na cópia e nada é salvo/);
   assert.match(app, /btn-sair-ver-como/);
   // Mesma tela: lançar escala, atalhos Valores/Conta e detalhe com ações.
   assert.match(app, /id="btn-lancar-escala"/);
@@ -23,9 +23,11 @@ test("ver como usuário fiel: todas as funções simuladas, sem persistência", 
   assert.match(app, /Exportação simulada: nenhum arquivo foi gerado/);
   assert.match(app, /Drive simulado: nada foi conectado/);
   assert.match(app, /Backup simulado: nada foi enviado/);
-  // Taxas e janela fora da cópia: sem valores reais.
-  assert.ok(app.includes('chave.startsWith("taxa")'));
-  assert.ok(app.includes('chave.startsWith("janela")'));
+  // Valores reais na cópia completa, só neste modo do administrador:
+  // taxas e janela entram, nada é retirado nem ocultado (D74).
+  assert.match(app, /ajustesCompletos/);
+  assert.ok(!app.includes('delete ajustesLimpos'));
+  assert.match(app, /if \(!estado\.ehAdmin\) return;/);
   // Snapshot da conta do administrador não sobrescreve a cópia.
   assert.match(app, /estado\.modoVerComo\.dadosAdmin = novo/);
 });
@@ -36,10 +38,12 @@ test("histórico: limite de 20 é do total, nas duas agendas", () => {
   assert.ok((app.match(/gruposHistoricoLimitados\(/g) || []).length >= 2);
 });
 
-test("valores ocultos na visualização não parecem falta de taxa", () => {
+test("Valores reais na visualização fiel, sem oculto", () => {
   const trecho = app.slice(app.indexOf("function renderValores"), app.indexOf("// ---------- ajustes ----------"));
-  assert.match(trecho, /const valoresOcultos = !!estado\.modoVerComo/);
-  assert.match(trecho, /Valores ocultos nesta visualização de propósito/);
-  assert.match(trecho, /Não é falta de taxa nem cadastro incompleto/);
-  assert.match(trecho, /valoresOcultos \? "oculto"/);
+  assert.ok(!trecho.includes("valoresOcultos"));
+  assert.ok(!trecho.includes('"oculto"'));
+  assert.match(trecho, /formatarReais\(prev\.totalCentavos\)/);
+  assert.match(trecho, /formatarReais\(c\.valorCentavos\)/);
+  // Falta real de valor da hora continua avisada como ela veria.
+  assert.match(trecho, /Falta valor da hora nos Ajustes/);
 });

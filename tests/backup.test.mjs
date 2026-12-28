@@ -125,7 +125,7 @@ test("backup incoerente é recusado antes da prévia, em português", () => {
       dias: [{ data: "2027-01-05", papel: "cedido", turno: "diurno" }] }] }, /incoerentes/],
     [{ ...base(), movimentacoes: [{ id: "m1", tipo: "cessao", origem: null, dias: [] }] },
       /sem dia/],
-    [{ ...base(), ajustes: { taxaDiurnaSemanaCentavos: -1 } }, /Taxa inválida/],
+    [{ ...base(), ajustes: { taxaDiurnaSemanaCentavos: -1 } }, /Valor da hora inválido/],
     [{ ...base(), ajustes: { janelaInicioDia: 99 } }, /fora da faixa/],
     [{ ...base(), ajustes: { feriadosPersonalizados: [
       { mesDia: "02-31", nome: "X", camada: "municipal" }] } }, /Feriado personalizado inválido/],

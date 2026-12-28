@@ -14,7 +14,7 @@ test("data e hora pt-BR controlado, sem campo nativo", () => {
 });
 
 test("valores mostra total mesmo zerado", () => {
-  assert.match(app, /class="previsao-total">\$\{valoresOcultos \? "oculto" : prev\.totalCentavos === null \? "incompleto" : formatarReais\(prev\.totalCentavos\)\}/);
+  assert.match(app, /class="previsao-total">\$\{prev\.totalCentavos === null \? "incompleto" : formatarReais\(prev\.totalCentavos\)\}/);
 });
 
 test("previsão da folha: bruto em destaque, período claro, detalhe recolhível", () => {
@@ -76,4 +76,15 @@ test("aviso de nova versão pela publicação no servidor, sem checagem periódi
   assert.equal(versaoMaisNova("1.13.20261228.1115", "1.13.20261228.1101"), true);
   assert.equal(versaoMaisNova("1.13.20261228.1101", "1.13.20261228.1101"), false);
   assert.equal(versaoMaisNova("1.9.20261228.9999", "1.13.20261228.1101"), false);
+});
+
+test("interface chama valor da hora, nunca taxa", () => {
+  const regras = readFileSync(new URL("../regras.js", import.meta.url), "utf8");
+  const backup = readFileSync(new URL("../backup.js", import.meta.url), "utf8");
+  for (const fonte of [app, regras, backup]) {
+    assert.doesNotMatch(fonte, /sem taxa|Falta taxa|Taxa bruta|Taxas de valor|taxa inválida|Taxa inválida/);
+  }
+  assert.match(app, /Valor bruto da hora/);
+  assert.match(app, /Falta valor da hora nos Ajustes/);
+  assert.match(app, /sem valor da hora/);
 });

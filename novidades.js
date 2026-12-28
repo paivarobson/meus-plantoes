@@ -6,9 +6,12 @@
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.35.20261228.1608.53", data: "28/12/2026",
+    melhorias: ["Ver como usuário agora mostra a visualização completa e fiel, inclusive a tela Valores como a pessoa vê, em simulação e sem salvar nada.", "Na interface, taxa agora se chama valor da hora."],
+    correcoes: [] },
   { versao: "1.35.20261228.1605.52", data: "28/12/2026",
     melhorias: [],
-    correcoes: ["Na visualização como usuário, a tela Valores agora diz que os valores estão ocultos de propósito, sem parecer falta de taxa ou cadastro incompleto."] },
+    correcoes: ["Na visualização como usuário, a tela Valores agora diz que os valores estão ocultos de propósito, sem parecer falta de valor da hora ou cadastro incompleto."] },
   { versao: "1.35.20261228.1601.51", data: "28/12/2026",
     melhorias: ["No menu do perfil, tocar no nome ou na foto abre a Conta. E-mail longo não quebra mais a linha, termina com reticências."],
     correcoes: [] },

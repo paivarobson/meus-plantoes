@@ -41,8 +41,8 @@ export const AJUSTES_PADRAO = {
   feriadoMunicipalComoFds: false,
   feriadosOcultos: [],
   feriadosPersonalizados: [],
-  // Previsão de valores: taxas brutas por hora, em centavos.
-  // Nascem em branco (null): sem taxa, a tela mostra só as horas.
+  // Previsão de valores: valor bruto da hora, em centavos.
+  // Nascem em branco (null): sem valor da hora, a tela mostra só as horas.
   taxaDiurnaSemanaCentavos: null,
   taxaDiurnaFdsCentavos: null,
   taxaNoturnaSemanaCentavos: null,
@@ -577,10 +577,10 @@ function dentroDoPeriodoDiurno(minutoDoDia, a) {
 // para sábado paga a parte de sábado como fim de semana; o trecho de
 // um 24h que cai depois do fim da janela fica para a janela seguinte
 // (e o trecho de plantão da véspera que entra na janela conta aqui).
-// Taxa ausente, inválida (negativa, não numérica) ou horário inválido
+// Valor da hora ausente, inválida (negativa, não numérica) ou horário inválido
 // nunca viram total silencioso: totalCentavos vem null e as bandeiras
 // temTaxaFaltando / temTaxaInvalida / temHorarioInvalido e erros dizem
-// o motivo. Sem taxa preenchida, a tela mostra só as horas.
+// o motivo. Sem valor da hora preenchido, a tela mostra só as horas.
 export function previsaoDaJanela(originais, movimentacoes, ajustes, dataRef) {
   const a = ajustesComPadrao(ajustes);
   const janela = janelaDaFolha(dataRef, a);
@@ -652,7 +652,7 @@ export function previsaoDaJanela(originais, movimentacoes, ajustes, dataRef) {
     }
   }
   const temHorarioInvalido = erros.length > 0;
-  if (temTaxaInvalida) erros.push("Há taxa inválida nos Ajustes (negativa ou não numérica); corrija para fechar a previsão.");
+  if (temTaxaInvalida) erros.push("Há valor da hora inválido nos Ajustes (negativo ou não numérico); corrija para fechar a previsão.");
   if (temHorarioInvalido) erros.push("Há horário ou turno inválido; a previsão não fecha até corrigir nos Ajustes.");
   const incompleto = temTaxaFaltando || temTaxaInvalida || temHorarioInvalido;
   return {

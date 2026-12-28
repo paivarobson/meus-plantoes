@@ -30,7 +30,8 @@ e Ajustes.
 - **Administração**: o administrador aprova e recusa a lista de espera,
   gera código de convite, desativa/reativa contas e, desde a fase 1 do
   desenho de perfis e setores, abre a agenda de cada usuário em
-  **somente leitura**, sem valores na tela. As regras deixam essa
+  **simulação fiel completa**, inclusive Valores como a pessoa vê,
+  só neste modo do administrador e sem persistência. As regras deixam essa
   leitura um usuário por vez e **não** deixam o administrador gravar
   nem apagar plantão de ninguém.
 - **Conta desativada** perde o acesso aos próprios dados na hora; os
@@ -43,8 +44,8 @@ e Ajustes.
   inicial com os conhecidos), lista editável nos Ajustes (ocultar da base,
   adicionar próprio). Valor: nacional e estadual como fim de semana,
   municipal como dia de semana, configurável por camada.
-- **Previsão de valores**: taxas brutas por hora e janela da folha
-  (padrão 21 a 20) configuráveis, nascendo em branco. Sem taxa, a tela
+- **Previsão de valores**: valor bruto da hora e janela da folha
+  (padrão 21 a 20) configuráveis, nascendo em branco. Sem valor da hora, a tela
   mostra só as horas.
 - **Backup**: exportar/importar JSON versionado com prévia e confirmação
   (aceita também o backup do aplicativo privado atual, convertendo a
@@ -191,7 +192,7 @@ acompanha o mesmo valor, e o teste do rodapé cobra os dois iguais.
 - Sem servidor próprio: e-mail de confirmação e de troca de senha são os
   padrão do Firebase.
 - Nenhum dado pessoal, nome de colega ou valor de contrato nasce no
-  código: taxas e ajustes começam em branco para cada conta.
+  código: valores da hora e ajustes começam em branco para cada conta.
 
 ## Regressão antes de publicar
 

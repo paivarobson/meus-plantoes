@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararData, campoData, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome } from "./componentes.js";
 
-const VERSAO = "1.35.20261228.1605.52";
+const VERSAO = "1.35.20261228.1608.53";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -72,7 +72,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "", buscaAuditoria: "", limiteAuditoria: POR_PAGINA,
-  emailDigitado: "", nomeDigitado: "", sobrenomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: ADMIN_POR_PAGINA, espera: ADMIN_POR_PAGINA, convites: ADMIN_POR_PAGINA, feedback: ADMIN_POR_PAGINA }, calendarioPadraoAberto: false, editandoNome: false, menuPerfilAberto: false, perfilNovo: false, nomeCompletarDigitado: "", sobrenomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, mes, dadosAdmin } simulação fiel sem persistência, sem valores
+  emailDigitado: "", nomeDigitado: "", sobrenomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: ADMIN_POR_PAGINA, espera: ADMIN_POR_PAGINA, convites: ADMIN_POR_PAGINA, feedback: ADMIN_POR_PAGINA }, calendarioPadraoAberto: false, editandoNome: false, menuPerfilAberto: false, perfilNovo: false, nomeCompletarDigitado: "", sobrenomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, mes, dadosAdmin } simulação fiel completa sem persistência, inclusive Valores reais só neste modo do administrador
 };
 
 // ---------- utilidades ----------
@@ -947,7 +947,7 @@ function ambienteAuditoria() {
   };
 }
 // Auditoria super detalhada (D55): quem, quando, antes, depois,
-// origem, versão do aplicativo e ambiente em cada evento. Taxa e
+// origem, versão do aplicativo e ambiente em cada evento. Valor da hora e
 // janela nunca entram com valor, só o campo que mudou.
 function auditar(acao, detalhe, extra = {}) {
   if (!estado.dados) return;
@@ -1458,7 +1458,7 @@ function telaPrimeiroUso() {
             <input type="number" id="pu-folga-apos" min="0" max="14" value="${a.folgaAposMaximo}"></label>
         </div>`
     : `
-        <p class="suave">Valores opcionais. Pode preencher depois nos Ajustes.</p>
+        <p class="suave">Valor da hora opcional. Pode preencher depois nos Ajustes.</p>
         <div class="grade-campos">
           ${campoTaxa("pu-taxa-diurna-semana", "Diurna, dia de semana (R$/h)", a.taxaDiurnaSemanaCentavos)}
           ${campoTaxa("pu-taxa-diurna-fds", "Diurna, fim de semana (R$/h)", a.taxaDiurnaFdsCentavos)}
@@ -1552,7 +1552,7 @@ function telaPrincipal() {
     && sessionStorage.getItem("mp-nome-depois") !== estado.usuario?.uid;
   appEl.innerHTML = `
     ${estado.modoVerComo ? `<section class="cartao"><h2>Vendo como ${esc(estado.modoVerComo.perfil.nome || "Sem nome")}</h2>
-      <p class="suave">${esc(estado.modoVerComo.perfil.email || "")} · simulação fiel, sem valores: todas as funções funcionam na cópia e nada é salvo. Sair descarta a simulação.</p>
+      <p class="suave">${esc(estado.modoVerComo.perfil.email || "")} · simulação fiel completa, inclusive Valores como ela vê: todas as funções funcionam na cópia e nada é salvo. Sair descarta a simulação.</p>
       <button class="botao principal" id="btn-sair-ver-como" type="button">Sair do modo ver como usuário</button></section>` : ""}
     ${pedirNome ? `<section class="cartao">
       <h2>Complete seu nome</h2>
@@ -2362,7 +2362,6 @@ function confirmarMovimentacao(candidata) {
 // ---------- valores ----------
 
 function renderValores(alvo) {
-  const valoresOcultos = !!estado.modoVerComo;
   const a = ajustes();
   const prev = previsaoDaJanela(
     estado.dados.originais, estado.dados.movimentacoes, a, estado.refValores);
@@ -2381,7 +2380,7 @@ function renderValores(alvo) {
       </div>
       <div class="previsao-destaque">
         <span class="previsao-rotulo">Valor bruto previsto</span>
-        <strong class="previsao-total">${valoresOcultos ? "oculto" : prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</strong>
+        <strong class="previsao-total">${prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</strong>
         <span class="previsao-folha">Folha de ${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)} · ${prev.plantoes} ${prev.plantoes === 1 ? "plantão" : "plantões"}</span>
       </div>
       ${linhas.length ? `
@@ -2390,11 +2389,11 @@ function renderValores(alvo) {
         <tr><th>Categoria</th><th>Horas</th><th>Valor</th></tr>
         ${linhas.map(([nome, c]) => `
           <tr><td>${nome}</td><td>${c.horas.toLocaleString("pt-BR")}h</td>
-          <td>${valoresOcultos ? "oculto" : c.valorCentavos === null ? "sem taxa" : formatarReais(c.valorCentavos)}</td></tr>`).join("")}
+          <td>${c.valorCentavos === null ? "sem valor da hora" : formatarReais(c.valorCentavos)}</td></tr>`).join("")}
         <tr class="total"><td>Total previsto</td><td></td>
-          <td>${valoresOcultos ? "oculto" : (prev.temTaxaFaltando || prev.totalCentavos === null) ? "incompleto" : formatarReais(prev.totalCentavos)}</td></tr>
+          <td>${(prev.temTaxaFaltando || prev.totalCentavos === null) ? "incompleto" : formatarReais(prev.totalCentavos)}</td></tr>
       </table></details>` : `<p>Nenhum plantão nesta janela ainda.</p>`}
-      ${valoresOcultos ? `<p class="suave">Valores ocultos nesta visualização de propósito, para não expor os valores dela. Não é falta de taxa nem cadastro incompleto.</p>` : prev.temTaxaFaltando ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
+      ${prev.temTaxaFaltando ? `<p class="suave">Falta valor da hora nos Ajustes.</p>` : ""}
       ${(prev.erros || []).map((e) => `<div class="alerta amarelo">${esc(e)}</div>`).join("")}
       ${prev.janela.fimAjustado ? `<p class="suave">Fim da janela ajustado para cobrir todos os dias sem sobrepor.</p>` : ""}
     </details>
@@ -2566,7 +2565,7 @@ function renderAjustes(alvo) {
 
     <section class="cartao">
       <h2>Previsão de valores</h2>
-      <p class="suave">Taxa bruta por hora.</p>
+      <p class="suave">Valor bruto da hora.</p>
       <div class="grade-campos">
         ${campoTaxa("aj-taxa-diurna-semana", "Diurna, dia de semana (R$/h)", a.taxaDiurnaSemanaCentavos)}
         ${campoTaxa("aj-taxa-diurna-fds", "Diurna, fim de semana (R$/h)", a.taxaDiurnaFdsCentavos)}
@@ -2751,27 +2750,28 @@ function renderAjustes(alvo) {
 // ---------- administração ----------
 // Cadastro e aprovação: lista de espera, convites e status das
 // contas. Desde a fase 1 do desenho D38, o administrador geral também
-// abre a agenda de cada usuário em simulação fiel, sem valores; as
+// abre a agenda de cada usuário em simulação fiel completa, inclusive Valores reais só neste modo do administrador; as
 // regras do servidor permitem essa leitura e negam qualquer escrita
 // dele no documento de outra pessoa.
 
 
-// Abre a agenda de uma pessoa em simulação fiel, sem valores:
-// mesma tela e funções, tudo numa cópia em memória. Nada persiste:
-// salvar responde como se salvasse sem gravar, e sair descarta.
+// Abre a agenda de uma pessoa em simulação fiel completa, inclusive
+// Valores reais como ela vê, só neste modo do administrador (D74):
+// mesma tela e funções, tudo numa cópia em memória com valores da hora e
+// janela da folha. Nada persiste: salvar responde como se salvasse
+// sem gravar, exportação, feedback e Drive são simulados e sair
+// descarta a cópia inteira.
 async function abrirAgendaUsuario(perfil) {
+  if (!estado.ehAdmin) return;
   const { fsMod, db } = estado.fb;
   const snap = await fsMod.getDoc(fsMod.doc(db, "users", perfil.id));
   const bruto = snap.exists() ? snap.data() : null;
-  const ajustesLimpos = { ...(bruto?.ajustes || {}) };
-  for (const chave of Object.keys(ajustesLimpos)) {
-    if (chave.startsWith("taxa") || chave.startsWith("janela")) delete ajustesLimpos[chave];
-  }
+  const ajustesCompletos = { ...(bruto?.ajustes || {}) };
   const copia = JSON.parse(JSON.stringify({
     primeiroUsoFeito: true,
     originais: bruto?.originais || [],
     movimentacoes: bruto?.movimentacoes || [],
-    ajustes: { ...ajustesLimpos, nome: ajustesLimpos.nome || perfil.nome || "" },
+    ajustes: { ...ajustesCompletos, nome: ajustesCompletos.nome || perfil.nome || "" },
     auditoria: bruto?.auditoria || [],
   }));
   estado.modoVerComo = estado.agendaUsuario = {
@@ -3072,11 +3072,11 @@ async function renderAdministracao(alvo) {
 }
 
 
-// Modo ver como usuário (administrador): simulação fiel, mesma tela
-// e funções da usuária numa cópia em memória, sem valores. Taxas e
-// janela da folha são retiradas da cópia antes de exibir, nenhuma
-// escrita sai daqui e sair descarta a simulação inteira; as regras
-// do servidor também negam escrita em documento alheio.
+// Modo ver como usuário (administrador): simulação fiel completa,
+// mesma tela e funções da usuária numa cópia em memória, inclusive
+// Valores reais com valores da hora e janela da folha, só neste modo (D74).
+// Nenhuma escrita sai daqui e sair descarta a simulação inteira; as
+// regras do servidor também negam escrita em documento alheio.
 function sairModoVerComo() {
   const visao = estado.modoVerComo;
   estado.dados = visao?.dadosAdmin || estado.dados;
@@ -3163,7 +3163,7 @@ function abrirPreviaImportacao(dados, previa) {
     <p class="suave">Auditoria no arquivo: ${previa.auditoria ?? 0} evento(s)${previa.nome ? " · nome " + esc(previa.nome) : ""}.</p>
     ${previa.auditoriaVazia && (estado.dados.auditoria || []).length ? `<div class="alerta amarelo">Arquivo sem auditoria: a auditoria atual será mantida.</div>` : ""}
     <p class="suave">Capital dos ajustes: ${cap ? esc(cap.capital) + " (" + cap.uf + ")" : "não informada"}.
-    Taxas de valor: ${previa.temTaxas ? "preenchidas no arquivo" : "em branco"}.</p>
+    Valores da hora: ${previa.temTaxas ? "preenchidas no arquivo" : "em branco"}.</p>
     ${atuais > 0
       ? `<div class="alerta vermelho">Isto substitui os dados atuais desta conta
          (${estado.dados.originais.length} originais e ${estado.dados.movimentacoes.length} movimentações).
