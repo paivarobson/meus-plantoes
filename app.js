@@ -20,7 +20,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.20.20261228.1344";
+const VERSAO = "1.21.20261228.1348";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -68,7 +68,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "", buscaAuditoria: "", limiteAuditoria: 20,
-  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, agendaUsuario: null, // { perfil, dados, mes } só leitura do administrador
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, // { perfil, dados, mes } só leitura do administrador
 };
 
 // ---------- utilidades ----------
@@ -239,7 +239,7 @@ async function enviarFeedback() {
   if (!texto) { erro.textContent = "Escreva sua sugestão."; erro.hidden = false; return; }
   const botao = document.getElementById("feedback-enviar");
   botao.disabled = true; botao.textContent = "Enviando…";
-  const nome = ajustes().nome || estado.perfil?.nome || estado.usuario.displayName || "Pessoa usuária";
+  const nome = ajustes().nome || estado.perfil?.nome || "Pessoa usuária";
   const email = estado.usuario.email || "";
   let guardado = false, enviado = false;
   try {
@@ -387,6 +387,46 @@ function mensagemErro(e) {
   return mapa[codigo] || e?.message || "Algo não deu certo. Tente de novo.";
 }
 
+// Nome do cadastro: só vale o que a pessoa digitou e confirmou.
+// Nome vindo do Google (displayName) nunca é gravado sozinho, sem
+// confirmação dela. O nome digitado ao criar a conta fica guardado
+// neste aparelho até o perfil nascer (confirmação de e-mail no meio).
+function guardarNomeCadastro(nome, email) {
+  try {
+    localStorage.setItem("mp-nome-cadastro",
+      JSON.stringify({ nome: String(nome || "").trim().slice(0, 120),
+        email: String(email || "").trim().toLowerCase() }));
+  } catch { /* aparelho sem armazenamento: completar nome pede de novo */ }
+}
+function nomeCadastroGuardado(email) {
+  try {
+    const g = JSON.parse(localStorage.getItem("mp-nome-cadastro") || "null");
+    if (!g?.nome) return "";
+    // Guardado para outro e-mail não se aplica a esta conta.
+    if (g.email && email && g.email !== String(email).toLowerCase()) return "";
+    return g.nome;
+  } catch { return ""; }
+}
+function nomeDaConta() {
+  return String(estado.perfil?.nome || estado.dados?.ajustes?.nome || "").trim();
+}
+// Salva nome confirmado pela pessoa no perfil e nos ajustes.
+async function salvarNomeConfirmado(nome) {
+  const limpo = String(nome || "").trim().slice(0, 120);
+  if (!limpo) throw new Error("Escreva seu nome.");
+  const { fsMod, db } = estado.fb;
+  await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid),
+    { nome: limpo, atualizadoEm: new Date().toISOString() });
+  estado.perfil = { ...estado.perfil, nome: limpo };
+  localStorage.removeItem("mp-nome-cadastro");
+  localStorage.removeItem("mp-espera-nome");
+  if (estado.dados) {
+    estado.dados.ajustes = { ...estado.dados.ajustes, nome: limpo };
+    salvar();
+  }
+  return limpo;
+}
+
 // Resgata o código de convite: aprova o cadastro e marca o código como
 // usado, na mesma gravação. As regras conferem código + e-mail
 // confirmado + uso único; código de outra pessoa não passa.
@@ -433,9 +473,10 @@ async function resgatarCodigoConvite(codigoBruto) {
   try { perfilSnap = await lerServidor(perfilRef); } catch { perfilSnap = null; }
   if (!perfilSnap || !perfilSnap.exists()) {
     await fsMod.setDoc(perfilRef, {
-      email, nome: usuario.displayName || "", role: "usuaria",
+      email, nome: nomeCadastroGuardado(email), role: "usuaria",
       status: "pending", criadoEm: agora, atualizadoEm: agora,
     });
+    estado.perfilNovo = true;
   } else if (perfilSnap.data().status === "approved") {
     localStorage.removeItem("mp-convite-codigo");
     estado.perfil = perfilSnap.data();
@@ -509,14 +550,33 @@ async function entrarNaConta() {
   // pelo resgate de convite por e-mail.
   const perfilRef = fsMod.doc(db, "profiles", usuario.uid);
   let perfilSnap = await fsMod.getDoc(perfilRef);
-  if (!perfilSnap.exists()) {
+  estado.perfilNovo = !perfilSnap.exists();
+  if (estado.perfilNovo) {
     await fsMod.setDoc(perfilRef, {
-      email, nome: usuario.displayName || "", role: "usuaria",
+      email, nome: nomeCadastroGuardado(email), role: "usuaria",
       status: "pending", criadoEm: agora, atualizadoEm: agora,
     });
     perfilSnap = await fsMod.getDoc(perfilRef);
   }
   estado.perfil = perfilSnap.data();
+  // Nome digitado ao criar a conta, confirmado por ela, completa o
+  // cadastro em andamento. Conta antiga aprovada não recebe nome
+  // guardado sem ela confirmar na tela de completar.
+  if (!String(estado.perfil.nome || "").trim()
+      && (estado.perfilNovo || estado.perfil.status === "pending")) {
+    const nomeGuardado = nomeCadastroGuardado(email)
+      || (estado.perfil.status === "pending"
+        ? String(localStorage.getItem("mp-espera-nome") || "").trim() : "");
+    if (nomeGuardado) {
+      try {
+        await fsMod.updateDoc(perfilRef,
+          { nome: nomeGuardado, atualizadoEm: agora });
+        estado.perfil = { ...estado.perfil, nome: nomeGuardado };
+        localStorage.removeItem("mp-nome-cadastro");
+        localStorage.removeItem("mp-espera-nome");
+      } catch { /* completar nome pede na tela, sem travar aqui */ }
+    }
+  }
 
   if (estado.ehAdmin && (estado.perfil.role !== "admin" || estado.perfil.status !== "approved")) {
     // Primeiro acesso do administrador: o cadastro acompanha o admins/{uid}.
@@ -526,6 +586,16 @@ async function entrarNaConta() {
 
   if (estado.perfil.status === "disabled") {
     estado.tela = "desativada";
+    render();
+    return;
+  }
+
+  // Cadastro novo sem nome confirmado completa o nome antes de
+  // seguir. Conta antiga sem nome não trava: entra normal e recebe
+  // convite dispensável na tela principal para completar depois.
+  if (estado.perfilNovo && !String(estado.perfil.nome || "").trim()
+      && !estado.ehAdmin) {
+    estado.tela = "completar-nome";
     render();
     return;
   }
@@ -869,9 +939,10 @@ function telaEntrar() {
       <button class="botao botao-google" id="btn-google" type="button"><svg class="icone-google" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44c11.045 0 20-8.955 20-20 0-1.341-.138-2.65-.389-3.917z"/></svg><span>Continuar com Google</span></button>
       <p class="suave divisor">ou</p>
       <form id="form-entrar" class="form-compacto" novalidate>
-        ${espera ? `<label class="campo">Nome
-          <input type="text" id="campo-nome" autocomplete="name" placeholder="Seu nome" value="${esc(estado.nomeDigitado)}">
-        </label>` : criar ? `<label class="campo">Código do convite
+        ${criar ? `<label class="campo">Nome
+          <input type="text" id="campo-nome" autocomplete="name" maxlength="120" placeholder="Seu nome" value="${esc(estado.nomeDigitado)}" required>
+        </label>` : ""}
+        ${espera ? "" : criar ? `<label class="campo">Código do convite
           <input type="text" id="campo-codigo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XX" value="${esc(formatarCodigo(codigoGuardado()))}" required>
         </label>` : ""}
         <label class="campo">E-mail
@@ -917,7 +988,8 @@ function telaEntrar() {
   document.getElementById("btn-google").addEventListener("click", async () => {
     estado.emailDigitado = document.getElementById("campo-email").value.trim();
     estado.nomeDigitado = document.getElementById("campo-nome")?.value.trim() || estado.nomeDigitado;
-    if (espera && !estado.nomeDigitado) { estado.erroEntrar = "Escreva seu nome para entrar na lista de espera."; render(); return; }
+    if (criar && !estado.nomeDigitado) { estado.erroEntrar = "Escreva seu nome para criar a conta."; render(); return; }
+    if (criar) guardarNomeCadastro(estado.nomeDigitado, estado.emailDigitado);
     if (espera) localStorage.setItem("mp-espera-nome", estado.nomeDigitado);
     if (criar && !espera && normalizarCodigo(document.getElementById("campo-codigo")?.value).length !== 10) {
       estado.erroEntrar = "Escreva o código do convite com 10 letras e números."; render(); return;
@@ -943,9 +1015,10 @@ function telaEntrar() {
     const senha = document.getElementById("campo-senha").value;
     estado.emailDigitado = email;
     estado.nomeDigitado = document.getElementById("campo-nome")?.value.trim() || estado.nomeDigitado;
+    if (criar && !estado.nomeDigitado) { estado.erroEntrar = "Escreva seu nome para criar a conta."; render(); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { estado.erroEntrar = "Escreva um e-mail válido."; render(); return; }
     if (senha.length < 6) { estado.erroEntrar = "A senha precisa de pelo menos 6 caracteres."; render(); return; }
-    if (espera && !estado.nomeDigitado) { estado.erroEntrar = "Escreva seu nome para entrar na lista de espera."; render(); return; }
+    if (criar) guardarNomeCadastro(estado.nomeDigitado, email);
     if (espera) localStorage.setItem("mp-espera-nome", estado.nomeDigitado);
     const campoCodigo = document.getElementById("campo-codigo");
     if (campoCodigo && !guardarCodigoDigitado(campoCodigo.value)) {
@@ -1014,11 +1087,47 @@ function telaVerificarEmail() {
   document.getElementById("btn-sair").addEventListener("click", sair);
 }
 
+// Cadastro novo que chegou sem nome confirmado (ex.: Google pela
+// tela Entrar): completa o nome para concluir o cadastro. Campo
+// nasce vazio, sem preencher nome do Google sem confirmação dela.
+function telaCompletarNome() {
+  appEl.innerHTML = `
+    <section class="cartao entrada">
+      <h2>Complete seu nome</h2>
+      <p class="suave">Para concluir o cadastro da conta <strong>${esc(estado.usuario.email)}</strong>, escreva seu nome.</p>
+      <form id="form-completar-nome" class="form-compacto" novalidate>
+        <label class="campo">Nome
+          <input type="text" id="campo-nome" autocomplete="name" maxlength="120" placeholder="Seu nome" value="${esc(estado.nomeDigitado)}" required>
+        </label>
+        ${estado.erroEntrar ? `<p class="erro">${esc(estado.erroEntrar)}</p>` : ""}
+        <button class="botao principal" type="submit">Salvar nome e continuar</button>
+      </form>
+      <button class="link-botao" id="btn-sair" type="button">Sair</button>
+    </section>`;
+  document.getElementById("btn-sair").addEventListener("click", sair);
+  const campo = document.getElementById("campo-nome");
+  campo.addEventListener("input", () => { estado.nomeDigitado = campo.value; });
+  document.getElementById("form-completar-nome").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const nome = campo.value.trim();
+    estado.nomeDigitado = nome;
+    if (!nome) { estado.erroEntrar = "Escreva seu nome para concluir o cadastro."; render(); return; }
+    try {
+      await salvarNomeConfirmado(nome);
+      estado.erroEntrar = "";
+      await entrarNaConta();
+    } catch (erro) { estado.erroEntrar = mensagemErro(erro); render(); }
+  });
+}
+
 function telaSemConvite() {
   appEl.innerHTML = `
     <section class="cartao">
       <h2>Entrada por convite</h2>
       <p>A conta <strong>${esc(estado.usuario.email)}</strong> ainda não tem convite.</p>
+      ${String(estado.perfil?.nome || "").trim() ? "" : `<label class="campo">Seu nome
+        <input type="text" id="campo-nome-espera" autocomplete="name" maxlength="120" placeholder="Seu nome" value="${esc(estado.nomeDigitado)}" required>
+      </label>`}
       <label class="campo">Código do convite
         <input type="text" id="campo-codigo-convite" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XX" value="${esc(formatarCodigo(codigoGuardado()))}">
       </label>
@@ -1030,23 +1139,35 @@ function telaSemConvite() {
         ? `<p>Seu pedido foi aprovado. Se ainda não entrou, use o código recebido ou fale com quem administra.</p>`
         : estado.esperaStatus === "recusado"
         ? `<p>Pedido não aprovado. Você pode pedir de novo abaixo.</p>
-           <label class="campo">Seu nome
-             <input type="text" id="campo-nome-espera" autocomplete="name">
-           </label>
            <button class="botao principal" id="btn-lista-espera" type="button">Pedir de novo</button>`
         : `<p class="suave">Sem convite, só pela lista de espera.</p>
-           <label class="campo">Seu nome
-             <input type="text" id="campo-nome-espera" autocomplete="name">
-           </label>
            <button class="botao principal" id="btn-lista-espera" type="button">Entrar na lista de espera</button>`}
       <button class="link-botao" id="btn-sair" type="button">Sair</button>
     </section>`;
   document.getElementById("btn-sair").addEventListener("click", sair);
+  const campoNomeEspera = document.getElementById("campo-nome-espera");
+  if (campoNomeEspera) campoNomeEspera.addEventListener("input", () => {
+    estado.nomeDigitado = campoNomeEspera.value;
+  });
+  // Cadastro sem nome: nome confirmado é obrigatório para concluir,
+  // seja usando código ou entrando na lista de espera.
+  const exigirNome = async () => {
+    if (String(estado.perfil?.nome || "").trim()) return true;
+    const nome = campoNomeEspera?.value.trim() || "";
+    estado.nomeDigitado = nome;
+    if (!nome) {
+      estado.erroConvite = "Escreva seu nome para concluir o cadastro.";
+      render(); return false;
+    }
+    await salvarNomeConfirmado(nome);
+    return true;
+  };
   document.getElementById("btn-usar-codigo").addEventListener("click", async () => {
     const codigo = guardarCodigoDigitado(
       document.getElementById("campo-codigo-convite").value);
     if (!codigo) { estado.erroConvite = "Escreva o código do convite."; render(); return; }
     try {
+      if (!await exigirNome()) return;
       await resgatarCodigoConvite(codigo);
       estado.erroConvite = "";
       entrarNaConta();
@@ -1055,18 +1176,14 @@ function telaSemConvite() {
   const btn = document.getElementById("btn-lista-espera");
   if (btn) btn.addEventListener("click", async () => {
     const email = (estado.usuario.email || "").toLowerCase();
-    const nome = document.getElementById("campo-nome-espera").value.trim();
     try {
+      if (!await exigirNome()) return;
+      const nome = String(estado.perfil?.nome || "").trim();
       const { fsMod, db } = estado.fb;
       await fsMod.setDoc(fsMod.doc(db, "waitlist", email), {
         email, nome, criadoEm: new Date().toISOString(), status: "aguardando",
       });
       estado.esperaStatus = "aguardando";
-      // O nome também vai para o cadastro, para o administrador reconhecer.
-      try {
-        await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid),
-          { nome, atualizadoEm: new Date().toISOString() });
-      } catch { /* nome é opcional */ }
       render();
     } catch (e) { aviso(mensagemErro(e)); }
   });
@@ -1093,7 +1210,7 @@ function telaPrimeiroUso() {
   const passo = estado.passoPrimeiroUso || 1;
   const corpo = passo === 1 ? `
         <label class="campo">Seu nome
-          <input type="text" id="pu-nome" autocomplete="name" value="${esc(a.nome)}">
+          <input type="text" id="pu-nome" autocomplete="name" maxlength="120" value="${esc(a.nome || estado.perfil?.nome || "")}">
         </label>
         <label class="campo">Sua cidade
           <select id="pu-capital">${opcoesCapitais(a.capitalUf)}</select>
@@ -1147,6 +1264,10 @@ function telaPrimeiroUso() {
       </form>
     </section>`;
   const concluirPrimeiroUso = () => {
+    // Pular não apaga nome já confirmado no cadastro.
+    if (!String(estado.dados.ajustes?.nome || "").trim() && estado.perfil?.nome) {
+      estado.dados.ajustes = { ...estado.dados.ajustes, nome: estado.perfil.nome };
+    }
     estado.dados.primeiroUsoFeito = true;
     estado.passoPrimeiroUso = 1;
     salvar();
@@ -1166,7 +1287,11 @@ function telaPrimeiroUso() {
     e.preventDefault();
     const dados = { ...estado.dados.ajustes };
     if (passo === 1) {
-      dados.nome = document.getElementById("pu-nome").value.trim();
+      dados.nome = document.getElementById("pu-nome").value.trim()
+        || String(estado.perfil?.nome || "").trim();
+      if (dados.nome && dados.nome !== estado.perfil?.nome) {
+        salvarNomeConfirmado(dados.nome).catch(() => {});
+      }
       dados.capitalUf = document.getElementById("pu-capital").value;
       dados.inicioDiurno = lerHoraBr(document.getElementById("pu-inicio").value, "07:00");
       dados.fimDiurno = lerHoraBr(document.getElementById("pu-fim").value, "19:00");
@@ -1197,9 +1322,47 @@ function telaPrimeiroUso() {
 // ---------- tela principal ----------
 
 function telaPrincipal() {
+  // Conta antiga sem nome: convite para completar, dispensável e
+  // sem travar o uso. Campo nasce vazio; só grava o que ela
+  // escrever e confirmar em Salvar nome.
+  const pedirNome = !nomeDaConta()
+    && sessionStorage.getItem("mp-nome-depois") !== estado.usuario?.uid;
   appEl.innerHTML = `
+    ${pedirNome ? `<section class="cartao">
+      <h2>Complete seu nome</h2>
+      <p class="suave">Sua conta ainda está sem nome. Escreva como quer aparecer. Pode deixar para depois, o aplicativo continua funcionando.</p>
+      <label class="campo">Nome
+        <input type="text" id="campo-completar-nome" autocomplete="name" maxlength="120" placeholder="Seu nome" value="${esc(estado.nomeCompletarDigitado)}">
+      </label>
+      <div class="linha-botoes">
+        <button class="botao principal" id="btn-completar-nome" type="button">Salvar nome</button>
+        <button class="botao" id="btn-completar-nome-depois" type="button">Agora não</button>
+      </div>
+    </section>` : ""}
     <div id="conteudo-aba" style="display:flex;flex-direction:column;gap:14px"></div>
     <p class="estado-sync" id="estado-sync" hidden></p>`;
+  if (pedirNome) {
+    const campo = document.getElementById("campo-completar-nome");
+    campo.addEventListener("input", () => { estado.nomeCompletarDigitado = campo.value; });
+    document.getElementById("btn-completar-nome-depois").addEventListener("click", () => {
+      sessionStorage.setItem("mp-nome-depois", estado.usuario.uid);
+      render();
+    });
+    document.getElementById("btn-completar-nome").addEventListener("click", async (e) => {
+      const nome = campo.value.trim();
+      if (!nome) { aviso("Escreva seu nome ou toque em Agora não."); return; }
+      e.currentTarget.disabled = true;
+      try {
+        await salvarNomeConfirmado(nome);
+        estado.nomeCompletarDigitado = "";
+        render();
+        aviso("Nome salvo.");
+      } catch (erro) {
+        e.currentTarget.disabled = false;
+        aviso(mensagemErro(erro));
+      }
+    });
+  }
   atualizarEstadoSync();
   const alvo = document.getElementById("conteudo-aba");
   if (estado.aba === "valores") renderValores(alvo);
@@ -2157,7 +2320,8 @@ function renderAjustes(alvo) {
         ...estado.dados.ajustes,
         backupAutomaticoDrive: !!estado.dados.ajustes.backupAutomaticoDrive,
         ultimoBackupDrive: estado.dados.ajustes.ultimoBackupDrive || "",
-        nome: campo("aj-nome").value.trim(),
+        nome: campo("aj-nome").value.trim()
+          || String(estado.perfil?.nome || "").trim(),
         capitalUf: campo("aj-capital").value,
         inicioDiurno: lerHoraBr(campo("aj-inicio-diurno").value, "07:00"),
         fimDiurno: lerHoraBr(campo("aj-fim-diurno").value, "19:00"),
@@ -2184,6 +2348,10 @@ function renderAjustes(alvo) {
         visaoCalendario: campo("aj-visao-calendario").value === "linha_do_tempo" ? "linha_do_tempo" : "mes",
       };
       salvar();
+      const nomeAjustes = estado.dados.ajustes.nome;
+      if (nomeAjustes && nomeAjustes !== estado.perfil?.nome) {
+        salvarNomeConfirmado(nomeAjustes).catch(() => {});
+      }
     }, 500);
   };
   alvo.querySelectorAll("input, select").forEach((el) => {
@@ -2854,6 +3022,7 @@ function render() {
   else if (estado.tela === "entrar") telaEntrar();
   else if (estado.tela === "verificar-email") telaVerificarEmail();
   else if (estado.tela === "sem-convite") telaSemConvite();
+  else if (estado.tela === "completar-nome") telaCompletarNome();
   else if (estado.tela === "desativada") telaDesativada();
   else if (estado.tela === "primeiro-uso") telaPrimeiroUso();
   else if (estado.tela === "principal") { telaPrincipal(); if (versaoNovaDetectada) mostrarAvisoAtualizacao(); }

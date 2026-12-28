@@ -528,6 +528,27 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "campo-completar-nome",
+          "caso": "Conta antiga sem nome vê convite dispensável na tela principal, campo vazio, sem travar o calendário.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real exige conta de teste no navegador; cobertura estática do código e teste automatizado do fluxo.",
+          "evidencia": "evidencias/<versao>/completar-nome-antigo.png"
+        },
+        {
+          "id": "btn-completar-nome",
+          "caso": "Salvar nome grava só o nome escrito e confirmado pela pessoa, no perfil e nos ajustes.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real exige conta de teste no navegador; cobertura estática do código e teste automatizado do fluxo.",
+          "evidencia": "evidencias/<versao>/completar-nome-antigo.png"
+        },
+        {
+          "id": "btn-completar-nome-depois",
+          "caso": "Agora não dispensa o convite na sessão e o aplicativo continua funcionando sem nome.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real exige conta de teste no navegador; cobertura estática do código e teste automatizado do fluxo.",
+          "evidencia": "evidencias/<versao>/completar-nome-antigo.png"
         }
       ],
       "evidencia": "evidencias/<versao>/conta-e-geral.png"
@@ -729,6 +750,13 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
+        },
+        {
+          "id": "form-completar-nome",
+          "caso": "Cadastro novo sem nome confirmado abre Complete seu nome, campo vazio, salvar sem nome bloqueia e com nome continua o cadastro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real exige conta de teste no navegador; cobertura estática do código e teste automatizado do fluxo.",
+          "evidencia": "evidencias/<versao>/completar-nome.png"
         }
       ],
       "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
