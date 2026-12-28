@@ -7,7 +7,7 @@ const ler = (a) => readFileSync(new URL(`../${a}`, import.meta.url), "utf8");
 test("inventário único: todo controle tem caso, sem cobertura fingida", () => {
   const inv = JSON.parse(ler("tools/inventario-telas.json"));
   const idsApp = new Set([...(ler("app.js") + ler("index.html")).matchAll(/id="([a-z][a-z0-9-]*)"/g)].map((m) => m[1]));
-  const naoControles = new Set(["conteudo-aba", "estado-sync", "folha-titulo", "feedback-contador", "feedback-erro", "feedback-previa-img", "feedback-previa-info", "demo-resultado", "acao-alertas", "aviso-atualizacao"]);
+  const naoControles = new Set(["conteudo-aba", "estado-sync", "folha-titulo", "feedback-contador", "feedback-erro", "feedback-previa-img", "feedback-previa-info", "demo-resultado", "acao-alertas", "aviso-atualizacao", "aj-descontos-lista"]);
   const noInventario = new Map();
   for (const tela of inv.telas) for (const c of tela.controles) {
     assert.ok(c.caso?.length > 10, `${c.id} sem caso`);
