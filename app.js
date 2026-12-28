@@ -22,7 +22,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.27.20261228.1447";
+const VERSAO = "1.27.20261228.1452";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2259,16 +2259,8 @@ function abrirDia(data) {
     ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
-    ${acoes}
-    <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>
-    <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
-  const folhaNovidades = document.querySelector(".folha");
-  folhaNovidades.scrollTop = 0;
-  document.getElementById("btn-voltar-topo-novidades").addEventListener("click", () => {
-    const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    folhaNovidades.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
-  });
-  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+    ${acoes}`);
+  // Um Fechar só: o flutuante centralizado da folha.
   if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
     estado.mes = mesDe(outroTroca); fecharFolha(); render(); abrirDia(outroTroca);
   });
@@ -3139,9 +3131,8 @@ function abrirDiaSomenteLeitura(data) {
     <p class="suave">${diaSemana(data)} · ${rotuloDia(agenda, data)} · vendo como ${esc(nome)}, somente leitura, sem valores</p>
     ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
     <p>${esc(descricao)}</p>
-    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}
-    <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
-  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}`);
+  // Um Fechar só: o flutuante centralizado da folha.
   if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
     visao.mes = mesDe(outroTroca); fecharFolha(); render(); abrirDiaSomenteLeitura(outroTroca);
   });
