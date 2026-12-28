@@ -4,7 +4,7 @@ import {
   agendaEfetiva, detectarConflitosAgenda, diasDeTrabalho, rotuloTipoDia,
   movimentacoesQueContam, simular, avaliarDescanso, categoriaDoDia,
   janelaDaFolha, horasDoTurno, previsaoDaJanela, somarDias,
-  AJUSTES_PADRAO,
+  AJUSTES_PADRAO, horaNoQuadro, horaCompletaTurno,
 } from "../regras.js";
 
 // Mês fictício: 10 originais, 1 cedido, 2 extras, 1 troca.
@@ -283,4 +283,14 @@ test("24h soma 24h, horário igual ou inválido e taxa inválida não fecham tot
   assert.equal(horarioRuim.totalCentavos, null);
   assert.equal(horarioRuim.temHorarioInvalido, true);
   assert.ok(horarioRuim.erros.length > 0);
+});
+
+test("hora no quadro só fora do padrão, completa no detalhe (D43)", () => {
+  assert.equal(horaNoQuadro("diurno", {}), "");
+  assert.equal(horaNoQuadro("noturno", {}), "19h–7h");
+  assert.equal(horaNoQuadro("24h", {}), "24h");
+  assert.equal(horaNoQuadro("noturno", { inicioNoturno: "18:30", fimNoturno: "06:30" }), "18h30–6h30");
+  assert.equal(horaCompletaTurno("diurno", {}), "07:00–19:00");
+  assert.equal(horaCompletaTurno("noturno", {}), "Noturno 19:00–07:00");
+  assert.equal(horaCompletaTurno("24h", {}), "24h, 07:00 às 07:00 do dia seguinte");
 });

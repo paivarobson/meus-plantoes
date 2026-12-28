@@ -62,6 +62,28 @@ export function ajustesComPadrao(ajustes) {
   return a;
 }
 
+// Hora no quadro do calendário (D43): só aparece quando foge do padrão
+// diurno da usuária. Diurno padrão não mostra hora; noite mostra a hora
+// curta configurada; 24h mostra a marca. Hora completa fica no detalhe.
+export function horaCurta(horario) {
+  if (typeof horario !== "string") return "";
+  const [h, m] = horario.split(":");
+  if (h === undefined || m === undefined) return horario;
+  return m === "00" ? `${Number(h)}h` : `${Number(h)}h${m}`;
+}
+export function horaNoQuadro(turno, ajustes) {
+  const a = ajustesComPadrao(ajustes);
+  if (turno === "noturno") return `${horaCurta(a.inicioNoturno)}–${horaCurta(a.fimNoturno)}`;
+  if (turno === "24h") return "24h";
+  return "";
+}
+export function horaCompletaTurno(turno, ajustes) {
+  const a = ajustesComPadrao(ajustes);
+  if (turno === "noturno") return `Noturno ${a.inicioNoturno}–${a.fimNoturno}`;
+  if (turno === "24h") return `24h, ${a.inicioDiurno} às ${a.inicioDiurno} do dia seguinte`;
+  return `${a.inicioDiurno}–${a.fimDiurno}`;
+}
+
 export function diasEntre(inicio, fim) {
   const out = [];
   for (let d = inicio; d <= fim; d = somarDias(d, 1)) out.push(d);

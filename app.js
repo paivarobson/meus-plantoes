@@ -7,7 +7,7 @@ import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCES
 import {
   AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, rotuloTipoDia, diasDeTrabalho,
   movimentacoesQueContam, simular, categoriaDoDia, previsaoDaJanela,
-  formatarReais, somarDias,
+  formatarReais, somarDias, horaNoQuadro, horaCompletaTurno,
 } from "./regras.js";
 import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno, validarFeriadoPersonalizado } from "./feriados.js";
 import { gerarBackup, lerBackup, nomeArquivoBackup } from "./backup.js";
@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261228.1022";
+const VERSAO = "1.11.20261228.1028";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -166,10 +166,7 @@ function codigoGuardado() {
 }
 function ajustes() { return ajustesComPadrao(estado.dados?.ajustes); }
 function rotuloTurno(turno) {
-  const a = ajustes();
-  if (turno === "noturno") return `Noturno ${a.inicioNoturno}–${a.fimNoturno}`;
-  if (turno === "24h") return "24h";
-  return `${a.inicioDiurno}–${a.fimDiurno}`;
+  return horaCompletaTurno(turno, ajustes());
 }
 
 let avisoTimer = null;
@@ -1263,7 +1260,7 @@ function renderCalendario(alvo) {
       const tipo = tipoDoDia(agenda, data);
       const p = agenda.get(data);
       const feriado = fora ? null : feriadoNaData(data, a);
-      const excecao = !p || fora ? "" : p.turno === "24h" ? "24h" : p.turno === "noturno" ? "Noite" : a.inicioDiurno.replace(":00","h") + "–" + a.fimDiurno.replace(":00","h");
+      const excecao = !p || fora || tipo === "cedido" ? "" : horaNoQuadro(p.turno, a);
       celulas.push(`
         <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : tipo} ${data === hoje() ? "hoje" : ""} ${estado.lancandoEscala && estado.escalaSelecionados.has(data) ? "selecionado" : ""}"
           data-dia="${data}" aria-label="${esc(fmtData(data))}, ${projetados.has(data) ? "Projeção" : rotuloDia(agenda, data)}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
@@ -1455,7 +1452,8 @@ function abrirDia(data) {
   const cat = categoriaDoDia(data, a);
 
   let descricao = "";
-  if (tipo === "folga") descricao = "Dia de folga na escala efetiva.";
+  if (tipo === "folga") descricao = rotuloDia(agenda, data) === "Folga após dobra"
+    ? `Folga após dobra de 24h, sai às ${a.inicioDiurno}.` : "Dia de folga na escala efetiva.";
   else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
   else if (tipo === "cedido" && mov?.tipo === "troca") {
     const outro = mov.dias.find((d) => d.data !== data);
@@ -2298,9 +2296,7 @@ function renderAgendaUsuario(alvo) {
     }
     return rotuloTipoDia(p);
   };
-  const turnoTexto = (turno) => turno === "noturno"
-    ? `Noturno ${a.inicioNoturno}–${a.fimNoturno}`
-    : turno === "24h" ? "24h" : `${a.inicioDiurno}–${a.fimDiurno}`;
+  const turnoTexto = (turno) => horaCompletaTurno(turno, a);
 
   const inicioGrade = somarDias(primeiro, -new Date(primeiro + "T12:00:00Z").getUTCDay());
   const celulas = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"]
@@ -2312,9 +2308,7 @@ function renderAgendaUsuario(alvo) {
     const tipo = tipoDoDia(agenda, data);
     const p = agenda.get(data);
     const feriado = fora ? null : feriadoNaData(data, a);
-    const excecao = !p || fora ? "" : p.turno === "24h" ? "24h"
-      : p.turno === "noturno" ? "Noite"
-      : a.inicioDiurno.replace(":00", "h") + "–" + a.fimDiurno.replace(":00", "h");
+    const excecao = !p || fora || tipo === "cedido" ? "" : horaNoQuadro(p.turno, a);
     celulas.push(`
       <button type="button" class="dia ${fora ? "fora" : tipo} ${data === hoje() ? "hoje" : ""}"
         data-dia-agenda="${data}" aria-label="${esc(fmtData(data))}, ${rotulo(data)}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
@@ -2396,7 +2390,7 @@ function renderAgendaUsuario(alvo) {
       const mov = movDoDia(data);
       let descricao = "";
       if (tipo === "folga") descricao = rotulo(data) === "Folga após dobra"
-        ? "Folga após dobra de 24h, sai às 7h." : "Dia de folga na escala efetiva.";
+        ? `Folga após dobra de 24h, sai às ${a.inicioDiurno}.` : "Dia de folga na escala efetiva.";
       else if (tipo === "original") descricao = `Plantão da escala original, ${turnoTexto(p.turno)}.`;
       else if (tipo === "cedido" && mov?.tipo === "troca") {
         const outro = mov.dias.find((d) => d.data !== data);
