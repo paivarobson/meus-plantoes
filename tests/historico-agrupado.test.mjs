@@ -54,3 +54,25 @@ test("Mostrar mais também dentro do dia com muitas, limite total mantido", () =
   assert.equal(total-pagina,83);
   assert.equal(Math.min(total,pagina*2),40);
 });
+
+test("Mostrar mais geral mantém histórico aberto e posição", () => {
+  const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+  assert.match(app,/historicoAberto: false/);
+  assert.match(app,/historicoAdminAberto: false/);
+  assert.match(app,/function mostrarMaisHistorico/);
+  assert.match(app,/estado\.historicoAberto=true/);
+  assert.match(app,/estado\.historicoAdminAberto=true/);
+  assert.match(app,/window\.scrollTo\(0,y\)/);
+  assert.match(app,/id="secao-historico" \$\{estado\.historicoAberto/);
+  assert.match(app,/id="secao-historico-admin" \$\{estado\.historicoAdminAberto/);
+  assert.match(app,/mostrarMaisHistorico\(false\)/);
+  assert.match(app,/mostrarMaisHistorico\(true\)/);
+});
+
+test("botões Mostrar mais do histórico claros e responsivos",()=>{
+ const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+ assert.match(app,/hist-mais-dia/); assert.match(app,/hist-mais-geral/);
+ assert.match(css,/\.hist-mais-dia\{align-self:center;width:fit-content;max-width:100%/);
+ assert.match(css,/@media\(max-width:380px\)\{\.hist-mais-dia,\.hist-mais-geral\{width:100%\}\}/);
+});

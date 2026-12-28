@@ -580,7 +580,10 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .recuperar-senha{width:100%;min-height:48px;font-weight:800}
 .msg-recuperar{margin:0;padding:12px;border-radius:12px;background:var(--aviso-fundo);color:var(--aviso-texto);font-weight:650;line-height:1.45}
 
-.historico-dia>.botao{align-self:flex-start;max-width:100%}
+.historico-dia>.botao{max-width:100%}
+.hist-mais-dia{align-self:center;width:fit-content;max-width:100%;min-height:44px;padding:10px 16px;white-space:normal;line-height:1.25;text-align:center}
+.hist-mais-geral{align-self:center;width:fit-content;max-width:100%;min-width:min(220px,100%);min-height:48px;padding:11px 22px;white-space:normal;line-height:1.25;text-align:center}
+@media(max-width:380px){.hist-mais-dia,.hist-mais-geral{width:100%}}
 
 /* Perfil no topo com foto ou iniciais e menu de opções. */
 .topo h1{flex:1}

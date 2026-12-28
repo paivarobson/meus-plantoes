@@ -22,7 +22,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.27.20261228.1435";
+const VERSAO = "1.27.20261228.1438";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -63,7 +63,7 @@ const estado = {
   baseAtualizadoEm: "", // atualizadoEm do servidor quando carregou
   fb: null, // módulos e referências do Firebase
   ultimoJson: "",
-  histMes: "", histTipo: "", buscaHistorico: "", limiteHistorico: 20, buscaHistoricoAdmin: "", limiteHistoricoAdmin: 20,
+  histMes: "", histTipo: "", buscaHistorico: "", limiteHistorico: 20, historicoAberto: false, buscaHistoricoAdmin: "", limiteHistoricoAdmin: 20, historicoAdminAberto: false,
   lancandoEscala: false,
   escalaSelecionados: new Set(),
   escalaTurno: "diurno",
@@ -1637,8 +1637,17 @@ function gruposHistoricoLimitados(movs, limite){
 }
 function botaoMaisHistoricoDia(g, admin=false){
   if(!g.restantesNoDia) return "";
-  if(admin) return `<button class="botao botao-pequeno" type="button" id="btn-mais-historico-dia-admin" data-mais-historico-dia-admin="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
-  return `<button class="botao botao-pequeno" type="button" id="btn-mais-historico-dia" data-mais-historico-dia="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
+  if(admin) return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia-admin" data-mais-historico-dia-admin="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
+  return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia" data-mais-historico-dia="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
+}
+function mostrarMaisHistorico(admin=false){
+  // Renderizar de novo recria o <details>: sem guardar o estado
+  // aberto, Mostrar mais recolhia a seção inteira. Guarda aberto e
+  // posição de rolagem, revela a próxima leva e volta ao mesmo ponto.
+  const y=window.scrollY;
+  if(admin){estado.historicoAdminAberto=true;estado.limiteHistoricoAdmin=(estado.limiteHistoricoAdmin||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;}
+  else{estado.historicoAberto=true;estado.limiteHistorico=(estado.limiteHistorico||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;}
+  render(); window.scrollTo(0,y);
 }
 function historicoHtml() {
   const movs = estado.dados.movimentacoes;
@@ -1650,7 +1659,7 @@ function historicoHtml() {
   const limite = estado.limiteHistorico || HISTORICO_POR_PAGINA;
   const grupos = gruposHistoricoLimitados(filtradas, limite);
   const visiveis = grupos.reduce((n,g)=>n+g.movimentacoes.length,0);
-  return `<details class="historico secao" ${estado.buscaHistorico?"open":""}><summary>Histórico de movimentações (${movs.length})</summary>
+  return `<details class="historico secao" id="secao-historico" ${estado.historicoAberto||estado.buscaHistorico?"open":""}><summary>Histórico de movimentações (${movs.length})</summary>
     <label class="campo">Buscar no histórico
       <input type="search" id="busca-historico" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistorico)}"></label>
     <div class="grade-campos">
@@ -1672,7 +1681,7 @@ function historicoHtml() {
       ${botaoMaisHistoricoDia(g)}
       </div>`).join("")
       : `<p class="suave">Nada nesta busca ou filtro.</p>`}
-    ${filtradas.length > visiveis ? `<button class="botao" type="button" id="btn-mais-historico">Mostrar mais</button>` : ""}
+    ${filtradas.length > visiveis ? `<button class="botao hist-mais-geral" type="button" id="btn-mais-historico">Mostrar mais</button>` : ""}
   </details>`;
 }
 
@@ -1815,15 +1824,16 @@ function renderConta(alvo) {
   document.getElementById("btn-exportar-conta").addEventListener("click", exportarArquivo);
   ligarImportacao("btn-importar-conta", "arquivo-importar-conta");
   document.getElementById("btn-ics-conta").addEventListener("click", exportarIcs);
+  document.getElementById("secao-historico")?.addEventListener("toggle",(e)=>{estado.historicoAberto=e.currentTarget.open;});
   const histMes = document.getElementById("hist-mes");
-  if (histMes) histMes.addEventListener("change", () => { estado.histMes = histMes.value; estado.limiteHistorico=HISTORICO_POR_PAGINA; render(); });
+  if (histMes) histMes.addEventListener("change", () => { estado.histMes = histMes.value; estado.limiteHistorico=HISTORICO_POR_PAGINA; estado.historicoAberto=true; render(); });
   const histTipo = document.getElementById("hist-tipo");
-  if (histTipo) histTipo.addEventListener("change", () => { estado.histTipo = histTipo.value; estado.limiteHistorico=HISTORICO_POR_PAGINA; render(); });
+  if (histTipo) histTipo.addEventListener("change", () => { estado.histTipo = histTipo.value; estado.limiteHistorico=HISTORICO_POR_PAGINA; estado.historicoAberto=true; render(); });
   const buscaHist=document.getElementById("busca-historico");
-  if(buscaHist)buscaHist.addEventListener("input",()=>{estado.buscaHistorico=buscaHist.value;estado.limiteHistorico=HISTORICO_POR_PAGINA;const pos=buscaHist.selectionStart;render();const n=document.getElementById("busca-historico");if(n){n.focus();n.setSelectionRange(pos,pos);}});
+  if(buscaHist)buscaHist.addEventListener("input",()=>{estado.buscaHistorico=buscaHist.value;estado.limiteHistorico=HISTORICO_POR_PAGINA;estado.historicoAberto=true;const pos=buscaHist.selectionStart;render();const n=document.getElementById("busca-historico");if(n){n.focus();n.setSelectionRange(pos,pos);}});
   const maisHist=document.getElementById("btn-mais-historico");
-  if(maisHist)maisHist.addEventListener("click",()=>{estado.limiteHistorico=(estado.limiteHistorico||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;render();});
-  document.querySelectorAll("#btn-mais-historico-dia").forEach((b)=>b.addEventListener("click",()=>{estado.limiteHistorico=(estado.limiteHistorico||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;render();}));
+  if(maisHist)maisHist.addEventListener("click",()=>mostrarMaisHistorico(false));
+  document.querySelectorAll("#btn-mais-historico-dia").forEach((b)=>b.addEventListener("click",()=>mostrarMaisHistorico(false)));
   const buscaAud = document.getElementById("busca-auditoria");
   if (buscaAud) buscaAud.addEventListener("input", () => {
     estado.buscaAuditoria = buscaAud.value;
@@ -3077,7 +3087,7 @@ function historicoAdminHtml(dados) {
   const filtradasHist = buscarHistorico(dados.movimentacoes, estado.buscaHistoricoAdmin);
   const historico = gruposHistoricoLimitados(filtradasHist, estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA);
   const visiveisHist = historico.reduce((n, g) => n + g.movimentacoes.length, 0);
-  return `<section class="cartao"><details class="historico secao" ${estado.buscaHistoricoAdmin ? "open" : ""}><summary>Histórico de movimentações (${dados.movimentacoes.length})</summary>
+  return `<section class="cartao"><details class="historico secao" id="secao-historico-admin" ${estado.historicoAdminAberto || estado.buscaHistoricoAdmin ? "open" : ""}><summary>Histórico de movimentações (${dados.movimentacoes.length})</summary>
     <label class="campo">Buscar no histórico
       <input type="search" id="busca-historico-admin" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistoricoAdmin)}"></label>
     <p class="suave">Mostrando ${visiveisHist} de ${filtradasHist.length} movimentação(ões), mais recente primeiro. Sem valores.</p>
@@ -3086,15 +3096,16 @@ function historicoAdminHtml(dados) {
     ${g.movimentacoes.map((m) => cartaoMovHistorico(m)).join("")}
     ${botaoMaisHistoricoDia(g,true)}
     </div>`).join("") : `<p class="suave">Nada nesta busca.</p>`}
-    ${filtradasHist.length > visiveisHist ? `<button class="botao" type="button" id="btn-mais-historico-admin">Mostrar mais</button>` : ""}
+    ${filtradasHist.length > visiveisHist ? `<button class="botao hist-mais-geral" type="button" id="btn-mais-historico-admin">Mostrar mais</button>` : ""}
   </details></section>`;
 }
 function ligarHistoricoAdmin() {
+  document.getElementById("secao-historico-admin")?.addEventListener("toggle", (e) => { estado.historicoAdminAberto = e.currentTarget.open; });
   const busca = document.getElementById("busca-historico-admin");
-  if (busca) busca.addEventListener("input", () => { estado.buscaHistoricoAdmin = busca.value; estado.limiteHistoricoAdmin = HISTORICO_POR_PAGINA; const pos = busca.selectionStart; render(); const n = document.getElementById("busca-historico-admin"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
+  if (busca) busca.addEventListener("input", () => { estado.buscaHistoricoAdmin = busca.value; estado.limiteHistoricoAdmin = HISTORICO_POR_PAGINA; estado.historicoAdminAberto = true; const pos = busca.selectionStart; render(); const n = document.getElementById("busca-historico-admin"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
   const mais = document.getElementById("btn-mais-historico-admin");
-  if (mais) mais.addEventListener("click", () => { estado.limiteHistoricoAdmin = (estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA) + HISTORICO_POR_PAGINA; render(); });
-  document.querySelectorAll("#btn-mais-historico-dia-admin").forEach((b) => b.addEventListener("click", () => { estado.limiteHistoricoAdmin = (estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA) + HISTORICO_POR_PAGINA; render(); }));
+  if (mais) mais.addEventListener("click", () => mostrarMaisHistorico(true));
+  document.querySelectorAll("#btn-mais-historico-dia-admin").forEach((b) => b.addEventListener("click", () => mostrarMaisHistorico(true)));
 }
 function abrirDiaSomenteLeitura(data) {
   const visao = estado.modoVerComo; if (!visao?.dados) return;

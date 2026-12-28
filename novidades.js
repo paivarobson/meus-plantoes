@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.27.20261228.1438", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["No Histórico de movimentações, tocar em Mostrar mais agora mantém a seção aberta e mostra a próxima leva, sem recolher tudo.", "Botão Mostrar mais deste dia agora fica centralizado e legível no celular."] },
   { versao: "1.27.20261228.1435", data: "28/12/2026",
     melhorias: ["Agora dá para colocar foto de perfil opcional na Conta. Sem foto, aparecem suas iniciais. No topo, tocar na foto ou nas iniciais abre Conta, Valores, Ajustes, Novidades, Feedback e Sair."],
     correcoes: [] },
