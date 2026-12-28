@@ -318,6 +318,6 @@ test("folga de troca: legenda, detalhe, histórico e cor (D84)", async () => {
   assert.equal((app.match(/>Folga por troca<\/span>/g) || []).length, 1); assert.doesNotMatch(app, /Folga ⇄/); assert.match(app, /troca-marca/);
   assert.doesNotMatch(app, /Trocado/);
   assert.equal((app.match(/Folga neste dia\. Dia da/g) || []).length, 1); // detalhe único, também na simulação
-  assert.match(css, /--trocado:#d3e9c8/);
+  assert.match(css, /\.dia\.trocado\{background:var\(--folga\);border:1px dashed/); assert.match(css, /padding:5px 1px 3px;color:var\(--texto\)/);
   assert.match(css, /--folga: #d3e9c8/);
 });

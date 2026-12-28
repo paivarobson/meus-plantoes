@@ -670,7 +670,10 @@ export function previsaoDaJanela(originais, movimentacoes, ajustes, dataRef) {
 }
 
 // Líquido previsto só com desconto configurado pela pessoa (D80).
-// Percentual incide sobre o bruto previsto; fixo é valor da janela.
+// Percentual incide sobre o bruto ou sobre o saldo após o primeiro
+// desconto ativo; fixo é valor da janela. "saldo" é nome antigo da
+// mesma base e continua aceito, para configuração já gravada não
+// mudar de base em silêncio.
 // Sem desconto ativo, líquido vem null: nunca inventar percentual.
 export function previsaoLiquida(brutoCentavos, ajustes) {
   const a = ajustesComPadrao(ajustes);
@@ -689,8 +692,10 @@ export function previsaoLiquida(brutoCentavos, ajustes) {
       if (saldoAposPrimeiroCentavos === null) saldoAposPrimeiroCentavos = saldoCentavos;
     } else {
       if (!Number.isFinite(d.percentual) || d.percentual < 0 || d.percentual > 100) { erros.push(`Desconto "${nome}" inválido nos Ajustes.`); continue; }
-      const sobreSaldo = d.baseCalculo === "apos_primeiro";
+      const sobreSaldo = d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo";
       const baseCentavos = sobreSaldo ? saldoAposPrimeiroCentavos : brutoCentavos;
+      if (sobreSaldo && baseCentavos === null && brutoCentavos !== null)
+        erros.push(`Desconto "${nome}" usa saldo após o primeiro desconto, mas não há desconto anterior ativo.`);
       const valor = baseCentavos === null ? null : Math.round(baseCentavos * d.percentual / 100);
       itens.push({ nome, tipo: "percentual", percentual: d.percentual, baseCalculo: sobreSaldo ? "apos_primeiro" : "bruto",
         valorCentavos: valor,

@@ -538,7 +538,7 @@
         },
         {
           "id": "menu-perfil",
-          "caso": "Abrir menu do perfil e conferir Conta, Valores, Ajustes, Novidades, Feedback e Sair, sem adicionar foto ali.",
+          "caso": "Abrir menu do perfil e conferir cabeçalho nome e e-mail abrindo Conta, sem opção Conta repetida, e Valores, Ajustes, Novidades, Feedback e Sair, sem adicionar foto ali.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
@@ -566,7 +566,7 @@
         },
         {
           "id": "btn-foto-perfil-topo",
-          "caso": "Tocar na foto ou iniciais no topo, sem setinha, e conferir menu Conta, Valores, Ajustes, Novidades, Feedback e Sair.",
+          "caso": "Tocar na foto ou iniciais no topo, sem setinha, e conferir menu sem opção Conta repetida, cabeçalho abre Conta, e Valores, Ajustes, Novidades, Feedback e Sair.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"

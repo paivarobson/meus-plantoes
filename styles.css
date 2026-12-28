@@ -480,12 +480,14 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
 .campo-senha input{flex:1;min-width:0}
 .campo-senha .link-botao{flex:none;padding:10px 6px;font-size:14px}
 
-/* Trocado é folga: cor da família da folga, tracejado e marquinha da troca (D43/D46) */
-:root{--trocado:#d3e9c8;--trocado-borda:#4a7a3a}
-@media (prefers-color-scheme:dark){:root{--trocado:#2e5b2e;--trocado-borda:#9fd08a}}
-.dia.trocado{background:var(--trocado);border:2px dashed var(--trocado-borda);color:var(--texto-suave)}
-.amostra.trocado{background:var(--trocado);border:2px dashed var(--trocado-borda)}
-.tempo-dia .selo.trocado{background:var(--trocado);border:2px dashed var(--trocado-borda)}
+/* Folga por troca é folga: mesma cor e alinhamento das folgas,
+   tracejado discreto e marquinha no canto (D84/D86/D89). Borda fina
+   com respiro compensado para número e rótulo não saírem do lugar. */
+:root{--trocado-borda:#7fa86f}
+@media (prefers-color-scheme:dark){:root{--trocado-borda:#7fa86f}}
+.dia.trocado{background:var(--folga);border:1px dashed var(--trocado-borda);padding:5px 1px 3px;color:var(--texto)}
+.amostra.trocado{background:var(--folga);border:1px dashed var(--trocado-borda)}
+.tempo-dia .selo.trocado{background:var(--folga);border:1px dashed var(--trocado-borda);color:var(--texto)}
 .dia .troca-marca{position:absolute;top:3px;left:5px;font-size:11px;font-weight:800;line-height:1;color:var(--trocado-borda)}
 
 /* Aviso de nova versão: nunca recarrega sozinho (D44). Preso no

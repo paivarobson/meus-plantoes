@@ -40,3 +40,18 @@ test("preenchimento pendente aplica na própria conta com auditoria de origem", 
   assert.match(regras, /match \/configuracoesPendentes\/\{uid\}/);
   assert.match(regras, /allow create, update: if ehAdmin\(\)/);
 });
+
+test("líquido: nome antigo saldo vale saldo após primeiro, arredonda por item", () => {
+  const r = previsaoLiquida(123456, { descontosFolha: [
+    { nome: "A", tipo: "percentual", percentual: 10, baseCalculo: "bruto", ativo: true },
+    { nome: "B", tipo: "percentual", percentual: 2.5, baseCalculo: "saldo", ativo: true },
+    { nome: "C", tipo: "percentual", percentual: 5, baseCalculo: "apos_primeiro", ativo: true }] });
+  assert.deepEqual(r.itens.map((i) => i.valorCentavos), [12346, 2778, 5556]);
+  assert.equal(r.liquidoCentavos, 102776);
+  assert.match(r.itens[1].base, /saldo após o primeiro/);
+});
+test("líquido: saldo sem desconto anterior não inventa base", () => {
+  const r = previsaoLiquida(100000, { descontosFolha: [
+    { nome: "B", tipo: "percentual", percentual: 5, baseCalculo: "saldo", ativo: true }] });
+  assert.equal(r.liquidoCentavos, null); assert.ok(r.erros.length);
+});

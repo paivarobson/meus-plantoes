@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.1752.66";
+const VERSAO = "1.43.20261228.1759.69";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -245,7 +245,8 @@ document.getElementById("folha").addEventListener("click", (e) => {
 
 
 // Perfil no topo (D83): sem setinha; tocar na foto ou nas iniciais
-// abre o menu Conta, Valores, Ajustes, Novidades, Feedback e Sair.
+// abre o menu; cabeçalho com nome e e-mail abre a Conta, e abaixo
+// ficam Valores, Ajustes, Novidades, Feedback e Sair, sem opção Conta repetida.
 // Foto ampliada fica dentro da Conta, tocando no redondo de lá.
 function avatarHtml(nome, foto, classe = "") {
   return fotoPerfilValida(foto) && foto
@@ -285,7 +286,6 @@ function atualizarPerfilTopo() {
         <span class="menu-perfil-identidade"><b>${esc(nome)}</b><small title="${esc(emailTopo || "")}">${esc(emailTopo || "")}</small></span>
         <span class="item-seta" aria-hidden="true">›</span>
       </button>
-      <button type="button" role="menuitem" data-perfil-opcao="conta">Conta</button>
       <button type="button" role="menuitem" data-perfil-opcao="valores">Valores</button>
       <button type="button" role="menuitem" data-perfil-opcao="ajustes">Ajustes</button>
       <button type="button" role="menuitem" data-perfil-opcao="novidades">Novidades</button>
@@ -2727,8 +2727,8 @@ function renderAjustes(alvo) {
             <option value="fixo" ${d.tipo === "fixo" ? "selected" : ""}>Valor fixo</option></select></label>
           <label class="campo">${d.tipo === "fixo" ? "Valor (R$)" : "Percentual (%)"}<input type="text" inputmode="decimal" id="aj-desc-valor-${i}" value="${d.tipo === "fixo" ? (Number.isFinite(d.valorCentavos) ? (d.valorCentavos/100).toFixed(2).replace(".", ",") : "") : (Number.isFinite(d.percentual) ? String(d.percentual).replace(".", ",") : "")}"></label>
           <label class="campo">Base<select id="aj-desc-base-${i}">
-            <option value="bruto" ${d.baseCalculo !== "apos_primeiro" ? "selected" : ""}>Bruto previsto</option>
-            <option value="apos_primeiro" ${d.baseCalculo === "saldo" ? "selected" : ""}>Saldo após primeiro desconto</option></select></label>
+            <option value="bruto" ${d.baseCalculo !== "apos_primeiro" && d.baseCalculo !== "saldo" ? "selected" : ""}>Bruto previsto</option>
+            <option value="apos_primeiro" ${d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo" ? "selected" : ""}>Saldo após primeiro desconto</option></select></label>
           <label class="interruptor">Ativo<input type="checkbox" id="aj-desc-ativo-${i}" ${d.ativo !== false ? "checked" : ""}></label>
           <button class="botao" type="button" id="aj-desc-remover-${i}" data-remover-desconto="${i}">Remover desconto</button>
         </div>`).join("") || `<p class="suave">Nenhum desconto configurado.</p>`}

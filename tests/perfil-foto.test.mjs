@@ -60,6 +60,7 @@ test("menu perfil: e-mail truncado com reticências, cabeçalho abre Conta",()=>
   const app = ler("app.js"), css = ler("styles.css");
   assert.match(app,/<button class="menu-perfil-cabecalho"[^>]*data-perfil-opcao="conta"/);
   assert.match(app,/<small title="\$\{esc\(emailTopo/);
+  assert.doesNotMatch(app, /data-perfil-opcao="conta">Conta<\/button>/);
   assert.match(css,/\.menu-perfil-identidade\{min-width:0;flex:1/);
   assert.match(css,/\.menu-perfil-cabecalho b,\.menu-perfil-cabecalho small\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
 });
