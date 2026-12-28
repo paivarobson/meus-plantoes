@@ -28,7 +28,7 @@ test("mostrar senha junto do campo", () => {
 });
 
 test("aviso de nova versão só na tela principal", () => {
-  assert.match(app, /meus-plantoes-atualizado" && estado\.tela === "principal"/);
+  assert.match(app, /function mostrarAvisoAtualizacao\(\) \{\n  if \(estado\.tela !== "principal"\) return;/);
 });
 
 test("máscara de data só com números, sem barra no teclado", () => {
@@ -42,4 +42,14 @@ test("máscara de data só com números, sem barra no teclado", () => {
   assert.equal(mascararData("09/01/2027"), "09/01/2027");
   assert.equal(mascararData("0901"), "09/01");
   assert.equal(mascararData(""), "");
+});
+
+test("nova versão: atualizar agora, depois, campo não salvo, sem recarregar sozinho (D44)", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(html, /id="atualizar-agora"[^>]*>Atualizar agora</);
+  assert.match(html, /id="atualizar-depois"[^>]*>Depois</);
+  assert.match(app, /campoMexido/);
+  assert.match(app, /pode não ter sido salvo/);
+  assert.doesNotMatch(app, /controllerchange[\s\S]{0,120}location\.reload/);
+  assert.equal((app.match(/location\.reload\(\)/g) || []).length, 1);
 });

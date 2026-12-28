@@ -474,3 +474,9 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
 .amostra.trocado{background:var(--trocado);border:2px dashed var(--trocado-borda)}
 .tempo-dia .selo.trocado{background:var(--trocado);border:2px dashed var(--trocado-borda)}
 .dia .troca-marca{position:absolute;top:3px;left:5px;font-size:11px;font-weight:800;line-height:1;color:var(--trocado-borda)}
+
+/* Aviso de nova versão: nunca recarrega sozinho (D44) */
+.aviso-atualizacao{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:31;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:var(--aviso-fundo);color:var(--aviso-texto);padding:12px 16px;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:94vw;font-weight:600}
+.aviso-atualizacao[hidden]{display:none}
+.aviso-atualizacao button{min-height:44px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+#atualizar-agora{background:var(--destaque);border-color:var(--destaque);color:var(--destaque-texto)}

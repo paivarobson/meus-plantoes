@@ -354,6 +354,20 @@
           "caso": "Clicar no nome do mês e ano: botões mostram ano anterior e seguinte como números, nunca NaN ou [object PointerEvent]; trocar ano e escolher mês navega.",
           "cobertura": "automatica-estatica",
           "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
+        },
+        {
+          "id": "atualizar-agora",
+          "caso": "Com nova versão, tocar Atualizar agora e conferir recarregamento só pelo botão, com confirmação se houver campo mexido.",
+          "cobertura": "nao-coberta-automaticamente",
+          "motivo": "Clique real com service worker exige navegador e publicação nova; presença e regra cobertas em teste estático.",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
+        },
+        {
+          "id": "atualizar-depois",
+          "caso": "Com nova versão, tocar Depois e conferir que o aviso some sem recarregar.",
+          "cobertura": "nao-coberta-automaticamente",
+          "motivo": "Clique real com service worker exige navegador e publicação nova; presença e regra cobertas em teste estático.",
+          "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
         }
       ],
       "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"

@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261228.1029";
+const VERSAO = "1.11.20261228.1034";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2520,9 +2520,30 @@ function render() {
   else appEl.innerHTML = `<p class="carregando">Carregando…</p>`;
 }
 
+// Aviso de nova versão (D44): botão Atualizar agora, opção Depois e
+// aviso se houver campo mexido que pode não ter sido salvo. Nunca
+// recarrega sozinho.
+let campoMexido = false;
+document.addEventListener("input", (e) => {
+  if (e.target.matches("input, select, textarea")) campoMexido = true;
+});
+function mostrarAvisoAtualizacao() {
+  if (estado.tela !== "principal") return;
+  const caixa = document.getElementById("aviso-atualizacao");
+  if (caixa) caixa.hidden = false;
+}
+document.getElementById("atualizar-depois")?.addEventListener("click", () => {
+  document.getElementById("aviso-atualizacao").hidden = true;
+});
+document.getElementById("atualizar-agora")?.addEventListener("click", () => {
+  const folhaAberta = !document.getElementById("folha")?.hidden;
+  if ((campoMexido || folhaAberta) &&
+      !confirm("Há campo preenchido que pode não ter sido salvo. Atualizar mesmo assim e perder o que não foi salvo?")) return;
+  location.reload();
+});
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data?.tipo === "meus-plantoes-atualizado" && estado.tela === "principal") aviso("Nova versão pronta. Recarregue a página.");
+    if (e.data?.tipo === "meus-plantoes-atualizado") mostrarAvisoAtualizacao();
   });
   navigator.serviceWorker.register("sw.js").catch(() => aviso("Offline não pôde ser preparado neste aparelho."));
 }
