@@ -21,9 +21,9 @@ import {
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
-import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
+import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.1808.71";
+const VERSAO = "1.43.20261228.1813.73";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2334,15 +2334,12 @@ function abrirDia(data) {
   if (tipo === "folga") {
     acoes = `
       <div class="dia-acoes">
-        <section class="dia-acao">
-          <h3>Plantão original</h3>
+        ${secaoCadastroPlantao({ tipo: "original", conteudo: `
           <label class="campo">Turno
             <select id="acao-turno">${opcoesTurno("diurno")}</select>
           </label>
-          <button class="botao" id="acao-original" type="button">Marcar original</button>
-        </section>
-        <section class="dia-acao">
-          <h3>Extra</h3>
+          <button class="botao botao-acao botao-acao-original" id="acao-original" type="button">Marcar original</button>` })}
+        ${secaoCadastroPlantao({ tipo: "extra", conteudo: `
           <div class="dia-campos">
             <label class="campo">Origem
               <select id="acao-origem">
@@ -2355,15 +2352,12 @@ function abrirDia(data) {
               <input type="text" id="acao-colega">
             </label>
           </div>
-          <button class="botao" id="acao-extra" type="button">Marcar extra</button>
-        </section>
-        <section class="dia-acao">
-          <h3>Troca</h3>
+          <button class="botao botao-acao botao-acao-extra" id="acao-extra" type="button">Marcar extra</button>` })}
+        ${secaoCadastroPlantao({ tipo: "troca", conteudo: `
           <label class="campo">Trabalhar aqui e ceder qual dia seu?
             ${campoData("acao-troca-outro")}
           </label>
-          <button class="botao" id="acao-troca" type="button">Registrar troca</button>
-        </section>
+          <button class="botao botao-acao botao-acao-troca" id="acao-troca" type="button">Registrar troca</button>` })}
       </div>`;
   } else if (tipo === "cedido") {
     acoes = `
@@ -2373,14 +2367,18 @@ function abrirDia(data) {
       <button class="botao perigo" id="acao-desfazer" type="button">Desfazer esta movimentação</button>`;
   } else {
     acoes = `
-      <label class="campo">Com quem foi (opcional)
-        <input type="text" id="acao-colega">
-      </label>
-      <button class="botao" id="acao-ceder" type="button">Ceder este dia</button>
-      <label class="campo">Troca: ceder este dia e trabalhar em qual outro?
-        ${campoData("acao-troca-outro")}
-      </label>
-      <button class="botao" id="acao-troca" type="button">Registrar troca</button>
+      <div class="dia-acoes">
+        ${secaoCadastroPlantao({ tipo: "cedido", conteudo: `
+          <label class="campo">Com quem foi (opcional)
+            <input type="text" id="acao-colega">
+          </label>
+          <button class="botao botao-acao botao-acao-cedido" id="acao-ceder" type="button">Ceder este dia</button>` })}
+        ${secaoCadastroPlantao({ tipo: "troca", conteudo: `
+          <label class="campo">Ceder este dia e trabalhar em qual outro?
+            ${campoData("acao-troca-outro")}
+          </label>
+          <button class="botao botao-acao botao-acao-troca" id="acao-troca" type="button">Registrar troca</button>` })}
+      </div>
       ${mov ? `<button class="botao perigo" id="acao-desfazer" type="button">Desfazer esta movimentação</button>` : ""}
       ${original && tipo === "original" ? `<button class="botao perigo" id="acao-remover-original" type="button">Remover da escala original</button>` : ""}`;
   }

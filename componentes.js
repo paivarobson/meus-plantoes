@@ -1,7 +1,10 @@
 // Componentes e padrões únicos da interface (D67).
 // Mudar um padrão aqui muda todas as telas que usam. Nenhuma tela
 // monta à mão botão Mostrar mais, campo de busca, item clicável,
-// data ou hora: usa estas funções. Fechar popup é padrão único
+// data ou hora: usa estas funções. Campo gerado aqui nasce com a
+// classe campo-editavel, padrão visual único do styles.css (D92):
+// editável claro com borda forte, somente leitura cinza tracejado.
+// Fechar popup é padrão único
 // daqui (D82): X no topo, tocar fora, arrastar para baixo, voltar
 // do aparelho e Esc; nenhum popup coloca Fechar próprio.
 
@@ -53,7 +56,7 @@ export function tituloMes(mes) {
 // travando a troca. Seletor nativo não depende de máscara nem de
 // barra no teclado; o valor lido é aaaa-mm-dd.
 export function campoData(id, valor = "") {
-  return `<input type="date" id="${id}" lang="pt-BR" autocomplete="off"
+  return `<input class="campo-editavel" type="date" id="${id}" lang="pt-BR" autocomplete="off"
     aria-describedby="${id}-ajuda" value="${esc(valor)}">
     <small class="suave" id="${id}-ajuda">Toque para escolher a data no calendário do aparelho.</small>`;
 }
@@ -65,13 +68,13 @@ export function mascararDiaMes(texto) {
   return n.length <= 2 ? n : `${n.slice(0, 2)}/${n.slice(2)}`;
 }
 export function campoDiaMes(id) {
-  return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
+  return `<input class="campo-editavel" type="text" id="${id}" inputmode="numeric" autocomplete="off"
     data-mascara="dia-mes" aria-describedby="${id}-ajuda"
     placeholder="dd/mm" pattern="[0-9]{2}/[0-9]{2}" maxlength="5">
     <small class="suave" id="${id}-ajuda">Digite só os números. Exemplo: 1508</small>`;
 }
 export function campoHora(id, valor) {
-  return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
+  return `<input class="campo-editavel" type="text" id="${id}" inputmode="numeric" autocomplete="off"
     placeholder="hh:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" value="${esc(valor)}">`;
 }
 // Lê o valor do seletor do aparelho (aaaa-mm-dd) e, por segurança,
@@ -94,7 +97,7 @@ export function lerHoraBr(texto, padrao) {
 // Busca única: mesmo campo, mesmo comportamento em toda lista.
 export function campoBusca({ id, rotulo, placeholder = "", texto = "" }) {
   return `<label class="campo">${esc(rotulo)}
-      <input type="search" id="${id}" placeholder="${esc(placeholder)}" value="${esc(texto)}"></label>`;
+      <input class="campo-editavel" type="search" id="${id}" placeholder="${esc(placeholder)}" value="${esc(texto)}"></label>`;
 }
 
 // Mostrar mais único: sem número total, centralizado pelo CSS
@@ -127,12 +130,31 @@ export function nomeCompletoValido(nomeCompleto) {
 export function camposNomeSobrenome({ prefixo, nome = "", sobrenome = "" }) {
   return `<div class="grade-campos">
         <label class="campo">Nome
-          <input type="text" id="${prefixo}-nome" autocomplete="given-name" maxlength="60" placeholder="Seu nome" value="${esc(nome)}" required>
+          <input class="campo-editavel" type="text" id="${prefixo}-nome" autocomplete="given-name" maxlength="60" placeholder="Seu nome" value="${esc(nome)}" required>
         </label>
         <label class="campo">Sobrenome
-          <input type="text" id="${prefixo}-sobrenome" autocomplete="family-name" maxlength="60" placeholder="Seu sobrenome" value="${esc(sobrenome)}" required>
+          <input class="campo-editavel" type="text" id="${prefixo}-sobrenome" autocomplete="family-name" maxlength="60" placeholder="Seu sobrenome" value="${esc(sobrenome)}" required>
         </label>
       </div>`;
+}
+
+// Cadastro de plantão componentizado (D93): cada opção do detalhe
+// do dia é uma seção única com a cor do tipo no calendário, chip
+// igual ao da legenda e título. Original rosa, Extra azul, Troca
+// roxa com ⇄, Cedido bege tracejado. Mudar aqui muda toda opção.
+export const TIPOS_CADASTRO_PLANTAO = {
+  original: { titulo: "Plantão original", simbolo: "" },
+  extra: { titulo: "Extra", simbolo: "" },
+  troca: { titulo: "Troca", simbolo: "⇄" },
+  cedido: { titulo: "Cedido", simbolo: "" },
+};
+export function secaoCadastroPlantao({ tipo, titulo = "", conteudo = "" }) {
+  const t = TIPOS_CADASTRO_PLANTAO[tipo] ? tipo : "original";
+  const padrao = TIPOS_CADASTRO_PLANTAO[t];
+  return `<section class="dia-acao dia-acao-${t}">
+          <div class="dia-acao-topo"><i class="amostra ${t}" aria-hidden="true">${padrao.simbolo}</i><h3>${esc(titulo || padrao.titulo)}</h3></div>
+          ${conteudo}
+        </section>`;
 }
 
 // Fechar popup único e componentizado (D82). A folha única do

@@ -17,6 +17,12 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.1813.73", data: "28/12/2026",
+    melhorias: ["Ao cadastrar um plantão tocando no dia, cada opção agora tem a cor dela no calendário: Original rosa, Extra azul, Troca roxa e Cedido bege tracejado, igual à legenda."],
+    correcoes: [] },
+  { versao: "1.43.20261228.1812.72", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Os campos que você pode preencher ficaram claros, com a borda bem marcada, para não parecerem travados. Campo que é só para ver continua cinza e diferente."] },
   { versao: "1.43.20261228.1808.71", data: "28/12/2026",
     melhorias: [],
     correcoes: ["O símbolo de troca no dia de folga ficou maior e fácil de ver: ele agora fica logo abaixo da palavra Folga, no meio do quadro do dia, sem ficar escondido no canto. A legenda mostra o mesmo símbolo."] },

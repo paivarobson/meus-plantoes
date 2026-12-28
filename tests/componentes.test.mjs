@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { POR_PAGINA, ADMIN_POR_PAGINA, fmtDataCurta, campoBusca, botaoMostrarMais, itemClicavel } from "../componentes.js";
+import { POR_PAGINA, ADMIN_POR_PAGINA, fmtDataCurta, campoBusca, campoData, campoDiaMes, campoHora, camposNomeSobrenome, secaoCadastroPlantao, TIPOS_CADASTRO_PLANTAO, botaoMostrarMais, itemClicavel } from "../componentes.js";
 
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -23,4 +23,51 @@ test("componentes únicos: mudar um lugar muda todos (D67)", () => {
   assert.match(css, /\.mostrar-mais\{/);
   assert.doesNotMatch(css, /hist-mais/);
   assert.match(sw, /"componentes\.js"/); // offline precarrega o componente
+});
+
+test("campo editável claro, somente leitura distinto, padrão único (D92)", () => {
+  // Todo campo gerado pelo componente nasce no padrão único.
+  for (const html of [campoBusca({ id: "b", rotulo: "Buscar" }), campoData("d"),
+    campoDiaMes("dm"), campoHora("h", "07:00"),
+    camposNomeSobrenome({ prefixo: "p" })])
+    assert.match(html, /class="campo-editavel"/);
+  // Editável claro com borda forte; cinza antigo fora dos campos.
+  assert.match(css, /--campo-fundo:#ffffff;--campo-borda:#7fa3a0/);
+  assert.match(css, /--campo-fundo:#22363c;--campo-borda:#6f9296/);
+  assert.doesNotMatch(css, /input,select,textarea\{[^}]*background:#f2f7f6/);
+  assert.match(css, /\.campo-editavel,\ninput:not\(\[type="checkbox"\]\)/);
+  assert.match(css, /background:var\(--campo-fundo\);border:1\.5px solid var\(--campo-borda\)/);
+  // Somente leitura e desativado: cinza tracejado, texto suave,
+  // cursor próprio, sem sombra de editável.
+  assert.match(css, /input\[readonly\],textarea\[readonly\][^}]*background:var\(--campo-leitura-fundo\);border:1\.5px dashed/);
+  assert.match(css, /input:disabled,select:disabled,textarea:disabled[^}]*cursor:not-allowed/);
+  assert.match(css, /--campo-leitura-fundo:#e9eeee/);
+  // Foco continua visível no padrão único.
+  assert.match(css, /select:focus,textarea:focus\{\n  border-color:var\(--destaque\);outline:2px solid var\(--destaque\)/);
+});
+
+test("cadastro de plantão: opções nas cores do calendário, componentizado (D93)", () => {
+  assert.deepEqual(Object.keys(TIPOS_CADASTRO_PLANTAO), ["original", "extra", "troca", "cedido"]);
+  for (const tipo of Object.keys(TIPOS_CADASTRO_PLANTAO)) {
+    const html = secaoCadastroPlantao({ tipo, conteudo: "<p>x</p>" });
+    assert.match(html, new RegExp(`class="dia-acao dia-acao-${tipo}"`));
+    assert.match(html, new RegExp(`<i class="amostra ${tipo}"`));
+  }
+  assert.match(secaoCadastroPlantao({ tipo: "troca" }), />⇄<\/i><h3>Troca<\/h3>/);
+  assert.match(secaoCadastroPlantao({ tipo: "original" }), /<h3>Plantão original<\/h3>/);
+  // Tela usa o componente nas quatro opções, sem seção montada à mão,
+  // e os ids de ação continuam os mesmos.
+  for (const tipo of ["original", "extra", "troca", "cedido"])
+    assert.match(app, new RegExp(`secaoCadastroPlantao\\(\\{ tipo: "${tipo}"`));
+  assert.doesNotMatch(app, /<section class="dia-acao">/);
+  for (const id of ["acao-original", "acao-extra", "acao-troca", "acao-ceder"])
+    assert.match(app, new RegExp(`id="${id}"`));
+  assert.match(app, /campoData\("acao-troca-outro"\)/);
+  // Cor de cada opção é a cor do tipo no calendário.
+  assert.match(css, /\.dia-acao-original\{[^}]*var\(--original\)/);
+  assert.match(css, /\.dia-acao-extra\{[^}]*var\(--extra\)/);
+  assert.match(css, /\.dia-acao-troca\{[^}]*var\(--troca\)/);
+  assert.match(css, /\.dia-acao-cedido\{border-left:6px dashed #a98f6d;[^}]*var\(--cedido\)/);
+  assert.match(css, /\.botao-acao-original\{background:var\(--original\)/);
+  assert.match(css, /\.botao-acao-cedido\{background:var\(--cedido\);border:1\.5px dashed/);
 });
