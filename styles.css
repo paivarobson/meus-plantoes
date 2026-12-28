@@ -779,3 +779,13 @@ input,select,textarea{min-width:0}
 .desconto-ativo{border-top:1px solid var(--borda);padding-top:8px}
 .descontos-vazio{margin:0;padding:14px;border:1px dashed var(--borda);border-radius:12px;text-align:center;color:var(--texto-suave)}
 @media(max-width:480px){.desconto-grade{grid-template-columns:minmax(0,1fr)}.desconto-adicionar{width:100%}.desconto-cartao{padding:11px}}
+
+/* Rodapé em duas linhas limpas (D99): autoria e versão numa linha,
+   Novidades e Feedback na outra. Sem quebra estranha no iPhone
+   15 Pro, sem ponto solto no fim da linha e sem botão alto
+   desalinhando o texto. */
+.rodape{display:flex;flex-direction:column;align-items:center;gap:2px;text-wrap:pretty}
+.rodape-autoria{max-width:100%;line-height:1.45;text-wrap:balance}
+.rodape-links{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-wrap:nowrap;line-height:1.45}
+.rodape-links .rodape-feedback{min-height:44px;padding:10px 4px}
+.rodape-separador{flex:none}
