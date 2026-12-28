@@ -265,8 +265,18 @@ export function verificarAuditoria(auditoria, ancoraEsperada = null) {
   let anterior = "inicio";
   for (let i = 0; i < lista.length; i++) {
     const e = lista[i];
-    if (!e || typeof e !== "object" || e.anterior !== anterior
-        || typeof e.hash !== "string" || e.hash !== hashEvento(e, anterior)) {
+    // Marco de retenção (D55): o primeiro evento pode ser o marco,
+    // cujo anterior é o hash do último evento removido; o evento
+    // seguinte aponta para esse mesmo hash (cadeia original), e o
+    // marco faz a ponte. Marco adulterado quebra pelo próprio hash.
+    const ponteRetencao = i === 1 && lista[0]?.acao === "retencao-auditoria"
+      && e?.anterior === lista[0]?.retencao?.hashUltimoRemovido;
+    const anteriorEsperado = i === 0 && e?.acao === "retencao-auditoria"
+      ? e.anterior : anterior;
+    if (!e || typeof e !== "object"
+        || (e.anterior !== anteriorEsperado && !ponteRetencao)
+        || typeof e.hash !== "string"
+        || e.hash !== hashEvento(e, ponteRetencao ? e.anterior : anteriorEsperado)) {
       return {
         integra: false, eventos: lista.length, quebrouEm: i,
         hashFinal: ancoraAuditoria(lista).hashFinal,
@@ -289,6 +299,146 @@ export function verificarAuditoria(auditoria, ancoraEsperada = null) {
     ancoraConfere,
     provaCompleta: ancoraConfere === true,
   };
+}
+
+
+// ---------- auditoria detalhada (D55) ----------
+// Quem, quando, antes, depois, origem, versão e ambiente em cada
+// evento; busca com poucos por vez na tela; retenção com marco na
+// cadeia. Valor de taxa/janela nunca entra no antes/depois: só o
+// nome do campo que mudou, para a auditoria não virar cópia de valor.
+
+export const RETENCAO_AUDITORIA = { maxEventos: 2000, maxDias: 1825 };
+export const AUDITORIA_POR_PAGINA = 20;
+
+const CHAVE_SENSIVEL_AUDITORIA = /^(taxa|janela|valor|senha|token)/i;
+
+export function sanitizarAuditoria(valor, profundidade = 0) {
+  if (valor === null || valor === undefined) return null;
+  if (typeof valor === "string") return valor.slice(0, 500);
+  if (typeof valor === "number" || typeof valor === "boolean") return valor;
+  if (profundidade >= 4) return "[detalhe resumido]";
+  if (Array.isArray(valor)) {
+    const itens = valor.slice(0, 50).map((v) => sanitizarAuditoria(v, profundidade + 1));
+    if (valor.length > 50) itens.push(`[mais ${valor.length - 50} item(ns) resumidos]`);
+    return itens;
+  }
+  if (typeof valor === "object") {
+    const saida = {};
+    for (const [chave, v] of Object.entries(valor).slice(0, 60)) {
+      saida[chave] = CHAVE_SENSIVEL_AUDITORIA.test(chave)
+        ? "[valor não registrado na auditoria]"
+        : sanitizarAuditoria(v, profundidade + 1);
+    }
+    return saida;
+  }
+  return String(valor).slice(0, 500);
+}
+
+function diferencaLista(antes, depois) {
+  const mapaAntes = new Map((antes || []).map((x) => [x?.id, x]));
+  const mapaDepois = new Map((depois || []).map((x) => [x?.id, x]));
+  const adicionados = [], removidos = [], alterados = [];
+  for (const [id, item] of mapaDepois) {
+    if (!mapaAntes.has(id)) adicionados.push(item);
+    else if (textoEstavel(mapaAntes.get(id)) !== textoEstavel(item))
+      alterados.push({ antes: mapaAntes.get(id), depois: item });
+  }
+  for (const [id, item] of mapaAntes) if (!mapaDepois.has(id)) removidos.push(item);
+  const resumir = (lista) => ({
+    total: lista.length,
+    itens: sanitizarAuditoria(lista.slice(0, 20)),
+  });
+  return {
+    adicionados: resumir(adicionados),
+    removidos: resumir(removidos),
+    alterados: resumir(alterados),
+  };
+}
+
+// Antes/depois de uma gravação inteira, resumido por seção. Devolve
+// null quando nada mudou fora auditoria/âncora/versão de gravação.
+export function diferencaAuditoria(antes, depois) {
+  if (!antes || !depois) return null;
+  const diferenca = {};
+  for (const secao of ["originais", "movimentacoes"]) {
+    const d = diferencaLista(antes[secao], depois[secao]);
+    if (d.adicionados.total || d.removidos.total || d.alterados.total)
+      diferenca[secao] = d;
+  }
+  const ajustesAntes = antes.ajustes || {}, ajustesDepois = depois.ajustes || {};
+  const ajustes = {};
+  for (const chave of new Set([...Object.keys(ajustesAntes), ...Object.keys(ajustesDepois)])) {
+    if (["ancoraAuditoria", "versaoGravacao"].includes(chave)) continue;
+    if (textoEstavel(ajustesAntes[chave] ?? null) !== textoEstavel(ajustesDepois[chave] ?? null))
+      ajustes[chave] = {
+        antes: sanitizarAuditoria({ [chave]: ajustesAntes[chave] ?? null })[chave],
+        depois: sanitizarAuditoria({ [chave]: ajustesDepois[chave] ?? null })[chave],
+      };
+  }
+  if (Object.keys(ajustes).length) diferenca.ajustes = ajustes;
+  if (!!antes.primeiroUsoFeito !== !!depois.primeiroUsoFeito)
+    diferenca.primeiroUsoFeito = { antes: !!antes.primeiroUsoFeito, depois: !!depois.primeiroUsoFeito };
+  return Object.keys(diferenca).length ? diferenca : null;
+}
+
+function semAcento(texto) {
+  return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+// Busca na auditoria: termo casa em ação, detalhe, quem, origem,
+// versão, ambiente e antes/depois, sem acento e sem caixa.
+export function buscarAuditoria(eventos, termo) {
+  const lista = Array.isArray(eventos) ? eventos : [];
+  const busca = semAcento(String(termo || "").trim());
+  if (!busca) return [...lista].reverse();
+  return [...lista].reverse().filter((e) =>
+    semAcento(textoEstavel(e)).includes(busca));
+}
+
+// Retenção: no máximo maxEventos e maxDias. O que sai vira um marco
+// no início da lista com contagem, período e hash do último removido,
+// para a cadeia continuar conferindo sem guardar tudo para sempre.
+export function aplicarRetencaoAuditoria(auditoria, opcoes = {}) {
+  const lista = Array.isArray(auditoria) ? auditoria : [];
+  const maxEventos = opcoes.maxEventos ?? RETENCAO_AUDITORIA.maxEventos;
+  const maxDias = opcoes.maxDias ?? RETENCAO_AUDITORIA.maxDias;
+  const agora = opcoes.agora ? Date.parse(opcoes.agora) : Date.now();
+  const corte = agora - maxDias * 86400000;
+  let inicio = 0;
+  while (inicio < lista.length - 1) {
+    const e = lista[inicio];
+    const velho = e.acao !== "retencao-auditoria" && Date.parse(e.em) < corte;
+    const excesso = lista.length - inicio > maxEventos;
+    if (!velho && !excesso) break;
+    inicio++;
+  }
+  if (!inicio) return lista;
+  const removidos = lista.slice(0, inicio);
+  const mantidos = lista.slice(inicio);
+  const ultimoRemovido = removidos[removidos.length - 1];
+  const jaRemovidos = removidos
+    .filter((e) => e.acao === "retencao-auditoria")
+    .reduce((soma, e) => soma + (e.retencao?.removidosAcumulados || 0), 0);
+  const removidosAgora = removidos.filter((e) => e.acao !== "retencao-auditoria").length;
+  const marco = {
+    id: opcoes.idMarco || `retencao-${ultimoRemovido.hash}`,
+    em: opcoes.agora || new Date(agora).toISOString(),
+    acao: "retencao-auditoria",
+    detalhe: `${removidosAgora} evento(s) antigos removidos pela retenção (máximo ${maxEventos} eventos e ${maxDias} dias).`,
+    retencao: {
+      removidos: removidosAgora,
+      removidosAcumulados: jaRemovidos + removidosAgora,
+      de: removidos.find((e) => e.acao !== "retencao-auditoria")?.em || null,
+      ate: ultimoRemovido.em || null,
+      hashUltimoRemovido: ultimoRemovido.hash,
+      politica: { maxEventos, maxDias },
+    },
+    versaoHash: 2,
+    anterior: ultimoRemovido.hash,
+  };
+  marco.hash = hashEvento(marco, marco.anterior);
+  return [marco, ...mantidos];
 }
 
 // ---------- sugestão de dias vizinhos ----------

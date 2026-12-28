@@ -514,6 +514,20 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "busca-auditoria",
+          "caso": "Abrir a tela conta-e-geral, acionar busca-auditoria e conferir resultado esperado sem erro, NaN ou [object Object].",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "btn-mais-auditoria",
+          "caso": "Abrir a tela conta-e-geral, acionar btn-mais-auditoria e conferir resultado esperado sem erro, NaN ou [object Object].",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         }
       ],
       "evidencia": "evidencias/<versao>/conta-e-geral.png"

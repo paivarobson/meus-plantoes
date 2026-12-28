@@ -15,10 +15,12 @@ import { conectarDrive, driveConectado, enviarBackupDrive, contaDrive, desconect
 import {
   gerarIcs, conferirDemonstrativo, registrarEventoAuditoria,
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
+  sanitizarAuditoria, diferencaAuditoria, buscarAuditoria,
+  aplicarRetencaoAuditoria, RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.19.20261228.1315";
+const VERSAO = "1.20.20261228.1325";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -65,7 +67,7 @@ const estado = {
   escalaSelecionados: new Set(),
   escalaTurno: "diurno",
   demonstrativo: {},
-  resultadoAuditoria: "",
+  resultadoAuditoria: "", buscaAuditoria: "", limiteAuditoria: 20,
   emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, agendaUsuario: null, // { perfil, dados, mes } só leitura do administrador
 };
 
@@ -667,11 +669,39 @@ function state_dados_vazio() {
 
 // Auditoria encadeada: cada mudança relevante vira evento append-only
 // ligado por hash ao anterior, como no miniapp.
-function auditar(acao, detalhe) {
+function ambienteAuditoria() {
+  const instalado = window.matchMedia?.("(display-mode: standalone)")?.matches
+    || window.navigator.standalone === true;
+  return {
+    tipo: instalado ? "aplicativo instalado (PWA)" : "navegador",
+    online: navigator.onLine,
+    plataforma: String(navigator.userAgentData?.platform || navigator.platform || "").slice(0, 60),
+    idioma: navigator.language || "",
+    fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "",
+  };
+}
+// Auditoria super detalhada (D55): quem, quando, antes, depois,
+// origem, versão do aplicativo e ambiente em cada evento. Taxa e
+// janela nunca entram com valor, só o campo que mudou.
+function auditar(acao, detalhe, extra = {}) {
   if (!estado.dados) return;
-  estado.dados.auditoria = registrarEventoAuditoria(estado.dados.auditoria, {
-    id: novoId(), em: new Date().toISOString(), acao, detalhe: String(detalhe || ""),
-  });
+  const agora = new Date();
+  estado.dados.auditoria = aplicarRetencaoAuditoria(
+    registrarEventoAuditoria(estado.dados.auditoria, {
+      id: novoId(), em: agora.toISOString(), acao, detalhe: String(detalhe || ""),
+      quem: {
+        uid: estado.usuario?.uid || "",
+        nome: estado.perfil?.nome || estado.dados.ajustes?.nome || "",
+        email: estado.usuario?.email || "",
+        perfil: estado.ehAdmin ? "administrador" : (estado.perfil?.role || "usuaria"),
+      },
+      quando: { em: agora.toISOString(), fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "" },
+      antes: sanitizarAuditoria(extra.antes ?? null),
+      depois: sanitizarAuditoria(extra.depois ?? null),
+      origem: extra.origem || estado.aba || estado.tela || "",
+      versao: VERSAO,
+      ambiente: ambienteAuditoria(),
+    }), { agora: agora.toISOString() });
   estado.dados.ajustes = { ...estado.dados.ajustes, ancoraAuditoria: ancoraAuditoria(estado.dados.auditoria) };
 }
 
@@ -701,6 +731,16 @@ async function tentarBackupAutomatico() {
 // no aparelho e envia quando a conexão voltar.
 let filaSalvar = Promise.resolve();
 function salvar() {
+  // Toda escrita audita: se a ação não registrou evento próprio,
+  // registra aqui a diferença antes/depois contra o último salvo.
+  try {
+    const anterior = estado.ultimoJson ? JSON.parse(estado.ultimoJson) : null;
+    const diferenca = anterior && diferencaAuditoria(anterior, estado.dados);
+    const eventosAntes = anterior?.auditoria?.length || 0;
+    if (diferenca && (estado.dados.auditoria?.length || 0) <= eventosAntes)
+      auditar("alteracao", Object.keys(diferenca).join(", "),
+        { antes: diferenca, depois: diferenca, origem: estado.aba || estado.tela });
+  } catch { /* auditoria genérica nunca trava a gravação */ }
   // Fotografa o que esta gravação quer salvar; serializa para a
   // conferência não correr consigo. Devolve true só com a gravação
   // confirmada (ou na fila do aparelho sem conexão): mensagem de
@@ -1216,17 +1256,37 @@ function historicoHtml() {
   </details>`;
 }
 
+function textoAuditoria(dado) {
+  if (dado === null || dado === undefined) return "nada";
+  return JSON.stringify(dado, null, 1);
+}
 function auditoriaHtml() {
   const eventos = estado.dados.auditoria || [];
+  const encontrados = buscarAuditoria(eventos, estado.buscaAuditoria);
+  const limite = estado.limiteAuditoria || AUDITORIA_POR_PAGINA;
+  const visiveis = encontrados.slice(0, limite);
   // Auditoria em seção que abre e fecha, como Histórico e Ajustes.
-  // Resultado da verificação fica visível: abre sozinha com ele.
-  return `<details class="historico secao" ${estado.resultadoAuditoria ? "open" : ""}><summary>Auditoria (${eventos.length})</summary>
-    <p class="suave">${eventos.length ? eventos.length + " evento(s) encadeados por hash." : "Nenhum evento ainda."}</p>
+  // Busca e poucos por vez (D55); resultado da verificação visível.
+  return `<details class="historico secao" ${estado.resultadoAuditoria || estado.buscaAuditoria ? "open" : ""}><summary>Auditoria (${eventos.length})</summary>
+    <p class="suave">${eventos.length ? eventos.length + " evento(s) encadeados por hash, com quem, quando, antes, depois, origem, versão e ambiente." : "Nenhum evento ainda."}
+    Retenção: últimos ${RETENCAO_AUDITORIA.maxEventos} eventos e ${RETENCAO_AUDITORIA.maxDias} dias; o que sai vira marco na cadeia.</p>
     ${estado.resultadoAuditoria ? `<p>${esc(estado.resultadoAuditoria)}</p>` : ""}
+    <label class="campo">Buscar na auditoria
+      <input type="search" id="busca-auditoria" placeholder="ação, pessoa, data, origem…" value="${esc(estado.buscaAuditoria)}">
+    </label>
     <button class="botao" type="button" id="btn-verificar-auditoria">Verificar integridade</button>
-    ${[...eventos].reverse().slice(0, 10).map((e) => `
-      <div class="feriado-linha"><span class="info">${esc(e.acao)} · ${esc(e.detalhe)}<br>
-      <span class="suave">${esc(String(e.em).slice(0, 16).replace("T", " "))}</span></span></div>`).join("")}
+    <p class="suave">Mostrando ${visiveis.length} de ${encontrados.length} evento(s)${estado.buscaAuditoria ? " na busca" : ""}, mais recente primeiro.</p>
+    ${visiveis.map((e) => `
+      <details class="historico-dia"><summary>${esc(e.acao)} · ${esc(e.detalhe)}<br>
+      <span class="suave">${esc(String(e.em).slice(0, 16).replace("T", " "))}${e.quem?.nome || e.quem?.email ? " · " + esc(e.quem.nome || e.quem.email) : ""}${e.origem ? " · " + esc(e.origem) : ""}</span></summary>
+      <p class="suave">Quem: ${esc(e.quem ? [e.quem.nome, e.quem.email, e.quem.perfil].filter(Boolean).join(" · ") : "não registrado (evento antigo)")}<br>
+      Quando: ${esc(e.quando?.em || e.em || "")}${e.quando?.fuso ? " (" + esc(e.quando.fuso) + ")" : ""}<br>
+      Origem: ${esc(e.origem || "não registrada")} · Versão: ${esc(e.versao || "não registrada")}<br>
+      Ambiente: ${esc(e.ambiente ? [e.ambiente.tipo, e.ambiente.online ? "com internet" : "sem internet", e.ambiente.plataforma, e.ambiente.fuso].filter(Boolean).join(" · ") : "não registrado")}</p>
+      <p><b>Antes</b></p><pre class="auditoria-json">${esc(textoAuditoria(e.antes))}</pre>
+      <p><b>Depois</b></p><pre class="auditoria-json">${esc(textoAuditoria(e.depois))}</pre>
+      </details>`).join("")}
+    ${encontrados.length > visiveis.length ? `<button class="botao" type="button" id="btn-mais-auditoria">Mostrar mais</button>` : ""}
   </details>`;
 }
 
@@ -1320,6 +1380,20 @@ function renderConta(alvo) {
   if (histMes) histMes.addEventListener("change", () => { estado.histMes = histMes.value; render(); });
   const histTipo = document.getElementById("hist-tipo");
   if (histTipo) histTipo.addEventListener("change", () => { estado.histTipo = histTipo.value; render(); });
+  const buscaAud = document.getElementById("busca-auditoria");
+  if (buscaAud) buscaAud.addEventListener("input", () => {
+    estado.buscaAuditoria = buscaAud.value;
+    estado.limiteAuditoria = AUDITORIA_POR_PAGINA;
+    const pos = buscaAud.selectionStart;
+    render();
+    const novo = document.getElementById("busca-auditoria");
+    if (novo) { novo.focus(); novo.setSelectionRange(pos, pos); }
+  });
+  const btnMaisAud = document.getElementById("btn-mais-auditoria");
+  if (btnMaisAud) btnMaisAud.addEventListener("click", () => {
+    estado.limiteAuditoria = (estado.limiteAuditoria || AUDITORIA_POR_PAGINA) + AUDITORIA_POR_PAGINA;
+    render();
+  });
   const btnAud = document.getElementById("btn-verificar-auditoria");
   if (btnAud) btnAud.addEventListener("click", () => {
     const r = verificarAuditoria(estado.dados.auditoria || [], ajustes().ancoraAuditoria);
@@ -1331,7 +1405,7 @@ function renderConta(alvo) {
   alvo.querySelectorAll("[data-desfazer-hist]").forEach((b) =>
     b.addEventListener("click", async () => {
       const mov = estado.dados.movimentacoes.find((m) => m.id === b.dataset.desfazerHist);
-      if (mov && confirm("Desfazer esta movimentação?")) { mov.desfeita = true; auditar("desfazer", mov.tipo); if (await salvar()) aviso("Movimentação desfeita."); render(); }
+      if (mov && confirm("Desfazer esta movimentação?")) { const antesMov = JSON.parse(JSON.stringify(mov)); mov.desfeita = true; auditar("desfazer", mov.tipo, { antes: antesMov, depois: mov, origem: "historico" }); if (await salvar()) aviso("Movimentação desfeita."); render(); }
     }));
 }
 
@@ -1553,7 +1627,7 @@ function renderCalendario(alvo) {
           turno: estado.escalaTurno,
         })),
       ].sort((x, y) => x.data.localeCompare(y.data));
-      auditar("escala-mes", `${mes}: ${selecionados.length} dias`);
+      auditar("escala-mes", `${mes}: ${selecionados.length} dias`, { antes: existentes, depois: selecionados.map((data) => ({ data, turno: estado.escalaTurno })), origem: "calendario" });
       estado.lancandoEscala = false;
       estado.escalaSelecionados = new Set();
       fecharFolha(); if (await salvar()) aviso("Escala lançada."); render();
@@ -1716,8 +1790,9 @@ function abrirDia(data) {
 
   const campo = (id) => document.getElementById(id);
   if (campo("acao-original")) campo("acao-original").addEventListener("click", async () => {
-    estado.dados.originais.push({ id: novoId(), data, turno: campo("acao-turno").value });
-    auditar("original", data);
+    const novoOriginal = { id: novoId(), data, turno: campo("acao-turno").value };
+    estado.dados.originais.push(novoOriginal);
+    auditar("original", data, { antes: null, depois: novoOriginal, origem: "detalhe-do-dia" });
     fecharFolha(); if (await salvar()) aviso("Plantão original marcado."); render();
   });
   if (campo("acao-extra")) campo("acao-extra").addEventListener("click", () => {
@@ -1769,7 +1844,7 @@ function abrirDia(data) {
     }
   });
   if (campo("acao-desfazer")) campo("acao-desfazer").addEventListener("click", async () => {
-    if (mov) { mov.desfeita = true; auditar("desfazer", mov.tipo + " " + data); }
+    if (mov) { const antesMov = JSON.parse(JSON.stringify(mov)); mov.desfeita = true; auditar("desfazer", mov.tipo + " " + data, { antes: antesMov, depois: mov, origem: "detalhe-do-dia" }); }
     fecharFolha(); if (await salvar()) aviso("Movimentação desfeita."); render();
   });
   if (campo("acao-remover-original")) campo("acao-remover-original").addEventListener("click", () => {
@@ -1780,8 +1855,9 @@ function abrirDia(data) {
       <button class="link-botao" id="folha-fechar" type="button">Cancelar</button>`);
     document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
     document.getElementById("confirmar-remover").addEventListener("click", async () => {
+      const removidoOriginal = estado.dados.originais.find((o) => o.data === data) || null;
       estado.dados.originais = estado.dados.originais.filter((o) => o.data !== data);
-      auditar("remover-original", data);
+      auditar("remover-original", data, { antes: removidoOriginal, depois: null, origem: "detalhe-do-dia" });
       fecharFolha(); if (await salvar()) aviso("Plantão original removido."); render();
     });
   });
@@ -1800,7 +1876,7 @@ function confirmarMovimentacao(candidata) {
     estado.dados.originais, estado.dados.movimentacoes, candidata, ajustes());
   const gravar = async () => {
     estado.dados.movimentacoes.push(candidata);
-    auditar("movimentacao", candidata.tipo + " " + candidata.dias.map((d) => d.data).join(","));
+    auditar("movimentacao", candidata.tipo + " " + candidata.dias.map((d) => d.data).join(","), { antes: null, depois: candidata, origem: "detalhe-do-dia" });
     fecharFolha(); if (await salvar()) aviso("Movimentação registrada."); render();
   };
   if (!alertas.length) { gravar(); return; }
@@ -2167,7 +2243,7 @@ function renderAjustes(alvo) {
   const backupAuto = campo("aj-backup-auto");
   if (backupAuto) backupAuto.addEventListener("change", async () => {
     estado.dados.ajustes = { ...estado.dados.ajustes, backupAutomaticoDrive: backupAuto.checked };
-    auditar("backup-automatico", backupAuto.checked ? "ligado" : "desligado");
+    auditar("backup-automatico", backupAuto.checked ? "ligado" : "desligado", { antes: { backupAutomaticoDrive: !backupAuto.checked }, depois: { backupAutomaticoDrive: backupAuto.checked }, origem: "ajustes" });
     salvar();
     if (backupAuto.checked && !driveConectado()) {
       try { await conectarDrive(); tentarBackupAutomatico(); }
@@ -2761,7 +2837,7 @@ function abrirPreviaImportacao(dados, previa) {
       ajustes: { ...AJUSTES_PADRAO, ...dados.ajustes },
       auditoria: (dados.auditoria && dados.auditoria.length) ? dados.auditoria : (estado.dados.auditoria || []),
     };
-    auditar("importacao", previa.origem);
+    auditar("importacao", previa.origem, { antes: previa, depois: { originais: dados.originais.length, movimentacoes: dados.movimentacoes.length, auditoria: (dados.auditoria || []).length }, origem: "importacao" });
     salvar();
     fecharFolha();
     estado.tela = "principal";

@@ -556,3 +556,4 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(76px + env(sa
 /* Abas da Administração: display do cartão não pode vencer hidden,
    senão todas as abas aparecem juntas (28/12/2026). */
 [hidden]{display:none!important}
+.auditoria-json{white-space:pre-wrap;word-break:break-word;font-size:.78rem;background:var(--superficie-2,#f4f4f5);border-radius:8px;padding:8px;max-height:240px;overflow:auto}

@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.20.20261228.1325", data: "28/12/2026",
+    melhorias: ["Auditoria super detalhada na Conta: cada mudança mostra quem fez, quando, como estava antes, como ficou depois, de onde veio, versão do aplicativo e ambiente. Tem busca e mostra poucos eventos por vez, com botão Mostrar mais. Eventos antigos têm retenção de 5 anos ou 2.000 eventos."],
+    correcoes: [] },
   { versao: "1.19.20261228.1315", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Calendário padrão definido agora abre ao entrar e ao voltar ao calendário, em vez de mostrar a sua agenda.", "Abas da Administração mostram só o conteúdo da aba escolhida, e aba vazia avisa quando não há nada.", "Auditoria e Histórico na Conta agora abrem e fecham como as outras seções, sem esconder o resultado da verificação."] },
