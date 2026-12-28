@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 import { FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome } from "../extras.js";
 const ler = (a) => readFileSync(new URL(`../${a}`, import.meta.url), "utf8");
 
-test("redondo no topo abre foto ampliada, trocar só na Conta, seta abre opções", () => {
+test("foto ou iniciais no topo abre menu sem setinha, ampliada dentro da Conta", () => {
   const app = ler("app.js") + ler("componentes.js"), html = ler("index.html"), css = ler("styles.css");
   assert.match(html, /id="perfil-topo"/);
-  assert.match(app, /id="btn-perfil-topo"/);
+  assert.doesNotMatch(app, /btn-perfil-topo|perfil-menu-botao|▾/);
   assert.match(app, /id="menu-perfil" role="menu"/);
   for (const opcao of ["conta", "valores", "ajustes", "novidades", "feedback", "sair"])
     assert.match(app, new RegExp(`data-perfil-opcao="${opcao}"`));
@@ -19,8 +19,7 @@ test("redondo no topo abre foto ampliada, trocar só na Conta, seta abre opçõe
   assert.match(app, /Ver foto de perfil ampliada/);
   assert.match(app, /foto-ampliada/);
   assert.match(app, /id="btn-foto-perfil-avatar"/);
-  assert.match(app, /Toque no redondo com suas iniciais ou foto para trocar/);
-  assert.match(css, /\.perfil-menu-botao\{width:32px;height:48px/);
+  assert.match(app, /Toque no redondo com suas iniciais ou foto para ver ampliada e trocar/);
   assert.match(css, /\.perfil-foto-selo\{/);
   // Conta continua abaixo da agenda.
   assert.match(app, /id="btn-conta"[^>]*>Conta/);
@@ -73,5 +72,5 @@ test("popup foto ampliada em simulação adiciona ou troca sem salvar", () => {
   assert.match(app, /Foto simulada: nada foi salvo/);
   const trecho = app.slice(app.indexOf("function abrirFotoAmpliada"), app.indexOf("function atualizarPerfilTopo"));
   assert.match(trecho, /estado\.modoVerComo \?/);
-  assert.match(trecho, /Para trocar a foto, abra Conta/);
+  assert.match(trecho, /btn-foto-ampliada-editar/);
 });

@@ -558,13 +558,6 @@
           "evidencia": "evidencias/<versao>/completar-nome-antigo.png"
         },
         {
-          "id": "btn-perfil-topo",
-          "caso": "Abrir tela principal logado, tocar na seta ao lado do redondo do perfil e conferir menu de opções abre e fecha.",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "clique real exige navegador com conta de teste",
-          "evidencia": "evidencias/<versao>/conta-e-geral.png"
-        },
-        {
           "id": "menu-perfil",
           "caso": "Abrir menu do perfil e conferir Conta, Valores, Ajustes, Novidades, Feedback e Sair, sem adicionar foto ali.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
@@ -594,21 +587,21 @@
         },
         {
           "id": "btn-foto-perfil-topo",
-          "caso": "Tocar no redondo com foto ou iniciais no topo e conferir foto ampliada; em simulação, adicionar ou trocar imagem ali sem salvar.",
+          "caso": "Tocar na foto ou iniciais no topo, sem setinha, e conferir menu Conta, Valores, Ajustes, Novidades, Feedback e Sair.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-foto-perfil-avatar",
-          "caso": "Abrir Conta, tocar no redondo com foto ou iniciais e conferir que abre direto a escolha da foto.",
+          "caso": "Abrir Conta, tocar no redondo e conferir foto ampliada com adicionar ou trocar.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "btn-foto-ampliada-editar",
-          "caso": "Na simulação, popup da foto ampliada: adicionar ou trocar imagem ali e conferir que nada é salvo.",
+          "caso": "Na Conta, foto ampliada: adicionar ou trocar imagem; em simulação nada é salvo.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real logado não coberto nesta máquina; caso estático em tests/perfil-foto.test.mjs",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"

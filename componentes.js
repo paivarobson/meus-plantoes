@@ -151,7 +151,7 @@ export function cabecalhoFecharPopup() {
   return `<div class="popup-topo" data-popup-arrasto>
       <span class="popup-alca" aria-hidden="true"></span>
       <button class="popup-fechar-x" id="btn-fechar-popup" type="button"
-        aria-label="Fechar" title="Fechar"><span aria-hidden="true">×</span></button>
+        aria-label="Fechar" title="Fechar"><svg class="popup-fechar-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       <span class="somente-leitor-tela" id="folha-ajuda-fechar">Para fechar, toque no X, toque fora, arraste para baixo ou use o voltar do aparelho.</span>
     </div>`;
 }

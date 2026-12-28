@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.42.20261228.1726.64", data: "28/12/2026",
+    melhorias: ["Foto de perfil mais simples: toque na foto ou nas iniciais para abrir Conta, Valores, Ajustes, Novidades, Feedback e Sair, sem setinha ao lado. A foto ampliada fica dentro da Conta."],
+    correcoes: ["O X de fechar janela agora fica num círculo alinhado e fixo no topo, visível ao rolar sem cobrir o texto."] },
   { versao: "1.41.20261228.1719.63", data: "28/12/2026",
     melhorias: ["Fechar qualquer janela agora é igual em todo o aplicativo: toque no X no topo, toque fora, arraste para baixo ou use o voltar do aparelho. O botão Fechar embaixo saiu."],
     correcoes: [] },

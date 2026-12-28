@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.41.20261228.1719.63";
+const VERSAO = "1.42.20261228.1726.64";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -244,11 +244,9 @@ document.getElementById("folha").addEventListener("click", (e) => {
 }
 
 
-// Perfil no topo: tocar no redondo abre a foto ampliada. Fora da
-// simulação, adicionar ou trocar foto só dentro da Conta; na
-// simulação do administrador, o popup ampliado também adiciona ou
-// troca a imagem, só na cópia e sem salvar (D75). A seta ao lado
-// abre as opções da conta.
+// Perfil no topo (D83): sem setinha; tocar na foto ou nas iniciais
+// abre o menu Conta, Valores, Ajustes, Novidades, Feedback e Sair.
+// Foto ampliada fica dentro da Conta, tocando no redondo de lá.
 function avatarHtml(nome, foto, classe = "") {
   return fotoPerfilValida(foto) && foto
     ? `<img class="avatar avatar-foto ${classe}" src="${foto}" alt="">`
@@ -258,12 +256,9 @@ function abrirFotoAmpliada(nome) {
   const fotoAtual = estado.modoVerComo ? estado.modoVerComo.perfil?.foto : estado.perfil?.foto;
   abrirFolha(`<h2 id="folha-titulo">${esc(nome)}</h2>
     <div class="foto-ampliada">${avatarHtml(nome, fotoAtual, "avatar-ampliado")}</div>
-    ${estado.modoVerComo ? `
-      <p class="suave">Simulação: adicionar ou trocar aqui muda só a cópia, nada é salvo.</p>
+    ${estado.modoVerComo ? `<p class="suave">Simulação: adicionar ou trocar aqui muda só a cópia, nada é salvo.</p>` : ""}
       <button class="botao principal" id="btn-foto-ampliada-editar" type="button">${fotoAtual ? "Trocar foto" : "Adicionar foto"}</button>
-      <input type="file" id="campo-foto-ampliada" accept="image/jpeg,image/png,image/webp" hidden>`
-    : `<p class="suave">${fotoAtual ? "Para trocar a foto, abra Conta." : "Sem foto ainda. Para adicionar, abra Conta."}</p>`}`);
-  if (!estado.modoVerComo) return;
+      <input type="file" id="campo-foto-ampliada" accept="image/jpeg,image/png,image/webp" hidden>`);
   const campo = document.getElementById("campo-foto-ampliada");
   document.getElementById("btn-foto-ampliada-editar").addEventListener("click", () => campo.click());
   campo.addEventListener("change", () => processarFotoPerfil(campo, () => abrirFotoAmpliada(nome)));
@@ -280,11 +275,9 @@ function atualizarPerfilTopo() {
   alvo.innerHTML = `
     <div class="perfil-topo-acoes">
       <button class="perfil-topo-botao" id="btn-foto-perfil-topo" type="button"
-        aria-label="Ver foto de perfil ampliada" title="Ver foto ampliada">
+        aria-haspopup="menu" aria-expanded="${estado.menuPerfilAberto}" aria-label="Abrir opções da conta de ${esc(nome)}" title="Opções da conta">
         ${avatarHtml(nome, fotoTopo, "avatar-topo")}
       </button>
-      <button class="perfil-menu-botao" id="btn-perfil-topo" type="button"
-        aria-haspopup="menu" aria-expanded="${estado.menuPerfilAberto}" aria-label="Abrir opções da conta de ${esc(nome)}" title="Opções da conta">▾</button>
     </div>
     <div class="menu-perfil" id="menu-perfil" role="menu" ${estado.menuPerfilAberto ? "" : "hidden"}>
       <button class="menu-perfil-cabecalho" type="button" role="menuitem" data-perfil-opcao="conta" aria-label="Abrir Conta de ${esc(nome)}" title="Abrir Conta">
@@ -300,10 +293,6 @@ function atualizarPerfilTopo() {
       <button type="button" role="menuitem" data-perfil-opcao="sair">Sair</button>
     </div>`;
   document.getElementById("btn-foto-perfil-topo").addEventListener("click", (e) => {
-    e.stopPropagation(); estado.menuPerfilAberto = false; atualizarPerfilTopo();
-    abrirFotoAmpliada(nome);
-  });
-  document.getElementById("btn-perfil-topo").addEventListener("click", (e) => {
     e.stopPropagation();
     estado.menuPerfilAberto = !estado.menuPerfilAberto;
     atualizarPerfilTopo();
@@ -325,7 +314,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && estado.menuPerfilAberto) {
     estado.menuPerfilAberto = false; atualizarPerfilTopo();
-    document.getElementById("btn-perfil-topo")?.focus();
+    document.getElementById("btn-foto-perfil-topo")?.focus();
   }
 });
 async function comprimirFotoPerfil(arquivo) {
@@ -961,6 +950,7 @@ async function entrarNaConta() {
     state_dados_vazio();
   }
   estado.ultimoJson = JSON.stringify(estado.dados);
+  await aplicarConfiguracaoPendente(usuario.uid);
   if (estado.dados.primeiroUsoFeito) {
     estado.tela = "principal";
   } else if (estado.ehAdmin) {
@@ -1011,6 +1001,37 @@ async function entrarNaConta() {
     }
     aviso("Não foi possível atualizar agora. Seus dados locais continuam aqui.");
   });
+}
+
+// Preenchimento autorizado (D83): administrador deixa só descontos
+// pendentes para uma conta; ao abrir, a própria conta aplica como se
+// ela tivesse configurado, com auditoria da origem, sem sobrescrever
+// desconto já configurado e apagando o pendente depois de salvar.
+async function aplicarConfiguracaoPendente(uid) {
+  const { fsMod, db } = estado.fb;
+  try {
+    const refPendente = fsMod.doc(db, "configuracoesPendentes", uid);
+    const snap = await fsMod.getDoc(refPendente);
+    if (!snap.exists()) return;
+    const pendente = snap.data() || {};
+    const atuais = estado.dados.ajustes?.descontosFolha;
+    if (Array.isArray(atuais) && atuais.length) {
+      await fsMod.deleteDoc(refPendente);
+      return;
+    }
+    const descontos = Array.isArray(pendente.descontosFolha)
+      ? pendente.descontosFolha.slice(0, 20) : [];
+    const conferencia = previsaoLiquida(100000, { descontosFolha: descontos });
+    if (!descontos.length || conferencia.erros.length || !conferencia.configurado) return;
+    estado.dados.ajustes = { ...estado.dados.ajustes,
+      descontosFolha: descontos.map((d) => ({ ...d })) };
+    auditar("ajustes", "descontos da folha preenchidos", {
+      antes: { descontosFolha: [] },
+      depois: { descontosFolha: descontos.map((d) => d.nome) },
+      origem: String(pendente.origem || "preenchimento autorizado"),
+    });
+    if (await salvar()) await fsMod.deleteDoc(refPendente);
+  } catch { /* pendente fica para a próxima abertura, sem travar o uso */ }
 }
 
 let timerEstadoSync = null;
@@ -1870,12 +1891,12 @@ function renderConta(alvo) {
     <section class="cartao">
       <h2>Conta</h2>
       <div class="perfil">
-        <button class="perfil-conta-foto" id="btn-foto-perfil-avatar" type="button" aria-label="${perfilConta?.foto ? "Trocar foto de perfil" : "Adicionar foto de perfil"}" title="${perfilConta?.foto ? "Trocar foto" : "Adicionar foto"}">${avatarHtml(nome, perfilConta?.foto)}<span class="perfil-foto-selo" aria-hidden="true">📷</span></button>
+        <button class="perfil-conta-foto" id="btn-foto-perfil-avatar" type="button" aria-label="Ver foto de perfil ampliada" title="Ver foto ampliada">${avatarHtml(nome, perfilConta?.foto)}<span class="perfil-foto-selo" aria-hidden="true">📷</span></button>
         ${estado.editandoNome
           ? `<div class="grow"><h2>${esc(nome)}</h2><p class="suave">${esc(emailConta || "")}</p></div>`
           : `<button class="perfil-nome-clicavel grow" type="button" id="btn-editar-nome" aria-label="Editar nome da conta" title="Editar nome"><h2>${esc(nome)}</h2><p class="suave">${esc(emailConta || "")}</p><span class="item-seta" aria-hidden="true">›</span></button>`}
       </div>
-      <div class="item-conta"><div class="grow"><b>Foto de perfil</b><small>Opcional. Toque no redondo com suas iniciais ou foto para trocar. Sem foto, aparecem suas iniciais.</small></div>
+      <div class="item-conta"><div class="grow"><b>Foto de perfil</b><small>Opcional. Toque no redondo com suas iniciais ou foto para ver ampliada e trocar. Sem foto, aparecem suas iniciais.</small></div>
         ${perfilConta?.foto ? `<button class="botao" type="button" id="btn-remover-foto-perfil">Remover foto</button>` : ""}
         <input type="file" id="campo-foto-perfil" accept="image/jpeg,image/png,image/webp" hidden></div>
       ${estado.editandoNome ? `<div class="item-conta">
@@ -1901,7 +1922,7 @@ function renderConta(alvo) {
     </section>`;
   voltarCalendario(alvo);
   const campoFotoPerfil = document.getElementById("campo-foto-perfil");
-  document.getElementById("btn-foto-perfil-avatar").addEventListener("click", () => campoFotoPerfil.click());
+  document.getElementById("btn-foto-perfil-avatar").addEventListener("click", () => abrirFotoAmpliada(nome));
   campoFotoPerfil.addEventListener("change", () => processarFotoPerfil(campoFotoPerfil));
   document.getElementById("btn-remover-foto-perfil")?.addEventListener("click", async () => {
     try { await salvarFotoPerfil(""); render(); aviso("Foto de perfil removida."); }

@@ -240,6 +240,23 @@ service cloud.firestore {
       allow list: if false;
     }
 
+    // Preenchimento autorizado de descontos (D83): administrador
+    // deixa pendente só para a conta indicada; a própria conta lê,
+    // aplica como configuração dela com auditoria e apaga. Não
+    // sobrescreve desconto já configurado (regra no aplicativo).
+    match /configuracoesPendentes/{uid} {
+      allow get: if (dono(uid) && emailConfirmado() && perfilAprovado(uid))
+        || ehAdmin();
+      allow create, update: if ehAdmin()
+        && request.resource.data.keys().hasOnly(
+             ['descontosFolha', 'origem', 'criadoEm', 'criadoPor'])
+        && request.resource.data.descontosFolha is list
+        && request.resource.data.descontosFolha.size() <= 20
+        && textoValido(request.resource.data.origem, 200);
+      allow delete: if dono(uid) || ehAdmin();
+      allow list: if false;
+    }
+
     // Feedback: pessoa aprovada envia o próprio, com uma imagem
     // opcional já comprimida no aparelho (JPEG em data URL, até
     // 500 mil caracteres, cerca de 350 KB); só o administrador lê

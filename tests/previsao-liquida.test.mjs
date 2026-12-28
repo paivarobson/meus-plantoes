@@ -29,3 +29,13 @@ test("tela mostra líquido, base e configuração", () => {
   assert.match(app, /aj-desc-demonstrativo/);
   assert.match(app, /Nenhum percentual é aplicado sozinho/);
 });
+
+test("preenchimento pendente aplica na própria conta com auditoria de origem", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const regras = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
+  assert.match(app, /configuracoesPendentes/);
+  assert.match(app, /sem sobrescrever/);
+  assert.match(app, /origem: String\(pendente\.origem/);
+  assert.match(regras, /match \/configuracoesPendentes\/\{uid\}/);
+  assert.match(regras, /allow create, update: if ehAdmin\(\)/);
+});

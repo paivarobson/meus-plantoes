@@ -11,14 +11,14 @@ test("X superior componentizado, acessível e sem Fechar flutuante (D82)",()=>{
   const cabecalho=cabecalhoFecharPopup();
   assert.match(cabecalho,/data-popup-arrasto/);
   assert.match(cabecalho,/id="btn-fechar-popup"[^>]*aria-label="Fechar"[^>]*title="Fechar"/);
-  assert.match(cabecalho,/aria-hidden="true">×</);
+  assert.match(cabecalho,/popup-fechar-icone/);
   assert.match(cabecalho,/id="folha-ajuda-fechar"/);
   assert.equal((html.match(/id="popup-cabecalho"/g)||[]).length,1);
   assert.match(html,/aria-describedby="folha-ajuda-fechar"/);
   assert.match(app,/popup-cabecalho"\)\.innerHTML = cabecalhoFecharPopup\(\)/);
   assert.doesNotMatch(html+app+css,/btn-fechar-folha-flutuante|folha-fechar-flutuante/);
   assert.match(css,/\.popup-topo\{position:sticky;[^}]*touch-action:none/);
-  assert.match(css,/\.popup-fechar-x\{width:48px;height:48px;min-width:48px;min-height:48px/);
+  assert.match(css,/\.popup-fechar-x\{width:44px;height:44px;min-width:44px;min-height:44px/);
   assert.match(css,/\.popup-fechar-x:focus-visible\{outline:3px/);
   assert.match(css,/prefers-reduced-motion:reduce/);
 });
@@ -51,5 +51,13 @@ test("arrastar para baixo fecha no limiar ou gesto rápido, curto volta",()=>{
 
 test("foto ampliada sem foto não corta",()=>{
   assert.match(css,/\.avatar-ampliado\{width:min\(60vw,260px\);height:min\(60vw,260px\);max-width:100%/);
-  assert.match(app,/Sem foto ainda\. Para adicionar, abra Conta\./);
+  assert.match(app,/Ver foto de perfil ampliada/);
+});
+
+test("X circular fixo alinhado sem cobrir texto ao rolar",()=>{
+ const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+ const comp=readFileSync(new URL("../componentes.js",import.meta.url),"utf8");
+ assert.match(css,/\.popup-topo\{position:sticky;top:0;[^}]*margin:0 -18px 8px;padding:8px 18px;background:var\(--cartao\);border-bottom/);
+ assert.match(css,/\.popup-fechar-x\{[^}]*border-radius:50%/);
+ assert.match(comp,/popup-fechar-icone/);
 });
