@@ -17,14 +17,18 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
   const dias = agruparNovidadesPorData(NOVIDADES);
   for (const dia of dias) {
     const seqs = dia.versoes.map((v) => Number(v.exibida.split(".").at(-1)));
-    assert.deepEqual(seqs, seqs.map((_, i) => dia.versoes.length - i), dia.data);
+    // Sequência cronológica do dia; versão só interna ou só de
+    // administrador conta na sequência sem aparecer para o perfil
+    // comum, então pode haver salto no que o perfil comum vê.
+    assert.deepEqual(seqs, [...seqs].sort((a, b) => b - a), dia.data);
+    assert.equal(new Set(seqs).size, seqs.length, dia.data);
     for (const v of dia.versoes) {
       assert.match(v.exibida, /^\d+\.\d+\.\d{8}\.\d+$/, v.versao);
       assert.equal(versaoExibidaRegistrada(v.versao), v.exibida);
     }
   }
   const hoje = dias[0].versoes;
-  assert.equal(hoje[0].exibida, "1.35.20261228.55");
+  assert.equal(hoje[0].exibida, "1.36.20261228.57");
   assert.equal(hoje.at(-1).exibida, "1.11.20261228.1");
   assert.equal(versaoExibidaRegistrada("1.34.20261228.1524"), "1.34.20261228.47");
   assert.equal(versaoExibidaRegistrada("1.0.20261218.2210"), "1.0.20261218.1");
@@ -35,7 +39,7 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
   for (const n of NOVIDADES) assert.match(n.versao, /^\d+\.\d+\.\d{8}\.\d{4}(\.\d+)?$/, n.versao);
   const porData = {};
   for (const n of NOVIDADES) porData[n.data] = (porData[n.data] || 0) + 1;
-  assert.deepEqual(porData, { "28/12/2026": 56, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
+  assert.deepEqual(porData, { "28/12/2026": 57, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
 });
 
 test("tela usa exibida; registro interno continua completo", () => {

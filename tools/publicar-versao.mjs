@@ -7,7 +7,7 @@
 // (600, fora do Git). Recusa e-mail sem "teste": credencial oficial
 // de pessoa real não entra em rotina (D42). Só escreve o número da
 // versão e a data; nenhum dado pessoal.
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { homedir } from "node:os";
 
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
@@ -54,4 +54,25 @@ if (!gravar.ok) throw new Error("gravar versão publicada falhou: HTTP " + grava
 const lido = await (await fetch(url, { headers: cab })).json();
 const confirmada = lido.fields?.versao?.stringValue;
 if (confirmada !== versao) throw new Error("leitura de volta divergiu: " + confirmada);
-console.log(JSON.stringify({ versaoPublicada: confirmada, ok: true }));
+// Novidades de administrador (D78): fonte no repositório privado,
+// fora do código público; grava em app/novidadesAdmin, que a regra
+// do servidor só entrega a quem administra.
+const fonteAdmin = new URL("../../meus-plantoes-projeto/docs/novidades-admin.json", import.meta.url);
+let novidadesAdmin = false;
+if (existsSync(fonteAdmin)) {
+  const itensJson = readFileSync(fonteAdmin, "utf8");
+  JSON.parse(itensJson);
+  const urlAdmin = `https://firestore.googleapis.com/v1/projects/${projeto}/databases/(default)/documents/app/novidadesAdmin`;
+  const gravarAdmin = await fetch(urlAdmin, { method: "PATCH", headers: cab,
+    body: JSON.stringify({ fields: {
+      itensJson: { stringValue: itensJson },
+      publicadoEm: { stringValue: new Date().toISOString() },
+    } }) });
+  if (!gravarAdmin.ok) throw new Error("gravar novidades de administrador falhou: HTTP " + gravarAdmin.status +
+    " (regras novas de firestore.rules já foram publicadas no servidor?)");
+  const lidoAdmin = await (await fetch(urlAdmin, { headers: cab })).json();
+  if (lidoAdmin.fields?.itensJson?.stringValue !== itensJson)
+    throw new Error("leitura de volta das novidades de administrador divergiu");
+  novidadesAdmin = true;
+}
+console.log(JSON.stringify({ versaoPublicada: confirmada, novidadesAdmin, ok: true }));

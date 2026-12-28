@@ -18,7 +18,7 @@ test("formato separado em Melhorias e Correções, retroativo desde 18/12", () =
     assert.ok(Array.isArray(n.correcoes), n.versao);
     assert.equal(n.itens, undefined, n.versao);
     const todos = [...n.melhorias, ...n.correcoes];
-    if (n.interna) assert.equal(todos.length, 0, n.versao);
+    if (n.interna || n.somenteAdmin) assert.equal(todos.length, 0, n.versao);
     else assert.ok(todos.length, n.versao);
     for (const item of todos) {
       assert.equal(typeof item, "string");
@@ -49,7 +49,7 @@ test("botão Novidades no rodapé ligado", () => {
   assert.match(app, /abrirNovidades/);
   // Sem este import o módulo morre antes de iniciar a conta e a tela
   // fica presa em Carregando (defeito da 1.12.20261228.1037).
-  assert.match(app, /import \{ NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada \} from "\.\/novidades\.js";/);
+  assert.match(app, /import \{ NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades \} from "\.\/novidades\.js";/);
 });
 test("botão voltar ao topo dentro de Novidades aparece após rolar e volta suave", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -64,7 +64,7 @@ test("novidades por data, versão dentro do dia, Melhorias e Correções dentro 
   const dias = agruparNovidadesPorData(NOVIDADES);
   const datas = dias.map((d) => d.data);
   assert.equal(new Set(datas).size, datas.length, "uma seção por data");
-  assert.equal(datas[0], NOVIDADES.find((n) => !n.interna).data);
+  assert.equal(datas[0], NOVIDADES.find((n) => !n.interna && !n.somenteAdmin).data);
   const total = (campo) => NOVIDADES.reduce((a, n) => a + n[campo].length, 0);
   const itens = (campo) => dias.reduce((a, d) => a + d.versoes.reduce((b, v) => b + v[campo].length, 0), 0);
   assert.equal(itens("melhorias"), total("melhorias"));
@@ -75,7 +75,7 @@ test("novidades por data, versão dentro do dia, Melhorias e Correções dentro 
     for (const i of [...v.melhorias, ...v.correcoes]) assert.ok(i.length > 10);
   }
   // Tela: details por data, primeira aberta, summary com a data.
-  assert.match(app, /agruparNovidadesPorData\(NOVIDADES\)\.map\(\(dia, indice\)/);
+  assert.match(app, /agruparNovidadesPorData\(novidades\)\.map\(\(dia, indice\)/);
   assert.match(app, /<details class="novidade-dia" \$\{indice === 0 \? "open" : ""\}>/);
   assert.match(app, /<summary>\$\{esc\(dia\.data\)\}<\/summary>/);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -94,5 +94,5 @@ test("versão só interna não aparece nem acende pontinho, sequência mantida",
   ];
   const dias = agruparNovidadesPorData(sinteticas);
   assert.deepEqual(dias[0].versoes.map((v) => v.exibida), ["1.0.20261228.2", "1.0.20261228.1"]);
-  assert.equal(temNovidadeNaoVista(versao, NOVIDADES.find((n) => !n.interna).versao), false);
+  assert.equal(temNovidadeNaoVista(versao, NOVIDADES.find((n) => !n.interna && !n.somenteAdmin).versao), false);
 });

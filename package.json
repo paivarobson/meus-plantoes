@@ -1,6 +1,6 @@
 {
   "name": "meus-plantoes-publico",
-  "version": "1.35.20261228.1620.56",
+  "version": "1.36.20261228.1630.57",
   "private": true,
   "type": "module",
   "description": "Meus Plantões, versão pública: PWA estático com Firebase Auth e Firestore.",

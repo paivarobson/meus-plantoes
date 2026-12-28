@@ -20,10 +20,10 @@ import {
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
-import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada } from "./novidades.js";
+import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararData, campoData, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome } from "./componentes.js";
 
-const VERSAO = "1.35.20261228.1620.56";
+const VERSAO = "1.36.20261228.1630.57";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -486,10 +486,25 @@ function atualizarMarcaNovidades() {
   const marca = document.getElementById("novidades-marca");
   if (marca) marca.hidden = !temNovidadeNaoVista(VERSAO, localStorage.getItem("novidades-vista"));
 }
-function abrirNovidades() {
+// Novidades por perfil (D78): item comum vem do arquivo público;
+// item de administrador só vem do servidor (app/novidadesAdmin,
+// regra só para quem administra) e nunca entra no código público.
+// No modo Ver como usuário, mostra como a pessoa vê: sem item de
+// administrador.
+async function novidadesDoPerfil() {
+  if (!estado.ehAdmin || estado.modoVerComo || !estado.fb) return NOVIDADES;
+  try {
+    const { fsMod, db } = estado.fb;
+    const snap = await fsMod.getDoc(fsMod.doc(db, "app", "novidadesAdmin"));
+    const itens = snap.exists() ? JSON.parse(snap.data().itensJson || "[]") : [];
+    return mesclarNovidades(NOVIDADES, itens);
+  } catch { return NOVIDADES; }
+}
+async function abrirNovidades() {
+  const novidades = await novidadesDoPerfil();
   abrirFolha(`
     <h2 id="folha-titulo">Novidades</h2>
-    ${agruparNovidadesPorData(NOVIDADES).map((dia, indice) => `
+    ${agruparNovidadesPorData(novidades).map((dia, indice) => `
       <details class="novidade-dia" ${indice === 0 ? "open" : ""}>
         <summary>${esc(dia.data)}</summary>
         ${dia.versoes.map((v) => `<div class="novidade-versao"><h4>Versão ${esc(v.exibida)}</h4>

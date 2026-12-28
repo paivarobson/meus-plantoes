@@ -7,22 +7,31 @@
 // interna entra marcada interna: true, sem item de usuário, não
 // aparece na tela nem acende o pontinho; o registro completo dela
 // fica no changelog interno do repositório privado.
+// Regra (D78): separação por perfil no servidor. Este arquivo é
+// público e só guarda item comum a todo perfil. Item de
+// administrador nunca entra aqui: a fonte fica no repositório
+// privado e o servidor entrega em app/novidadesAdmin, legível só
+// por quem administra (regra no Firestore). Versão só de
+// administrador entra aqui marcada somenteAdmin: true, sem item,
+// contando na sequência do dia sem mostrar nada a quem não
+// administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.36.20261228.1630.57", data: "28/12/2026",
+    melhorias: ["Novidades agora mostram só o que vale para o seu perfil."],
+    correcoes: [] },
   { versao: "1.35.20261228.1620.56", data: "28/12/2026", interna: true,
     melhorias: [], correcoes: [] },
   { versao: "1.35.20261228.1618.55", data: "28/12/2026",
     melhorias: ["Rodapé agora diz Desenvolvido por Robson Paiva, com a versão exibida sem a hora."],
     correcoes: [] },
-  { versao: "1.35.20261228.1611.54", data: "28/12/2026",
-    melhorias: ["Na simulação Ver como usuário, o popup da foto ampliada agora permite adicionar ou trocar a imagem ali, só na cópia e sem salvar nada."],
-    correcoes: [] },
+  { versao: "1.35.20261228.1611.54", data: "28/12/2026", somenteAdmin: true,
+    melhorias: [], correcoes: [] },
   { versao: "1.35.20261228.1608.53", data: "28/12/2026",
-    melhorias: ["Ver como usuário agora mostra a visualização completa e fiel, inclusive a tela Valores como a pessoa vê, em simulação e sem salvar nada.", "Na interface, taxa agora se chama valor da hora."],
+    melhorias: ["Na interface, taxa agora se chama valor da hora."],
     correcoes: [] },
-  { versao: "1.35.20261228.1605.52", data: "28/12/2026",
-    melhorias: [],
-    correcoes: ["Na visualização como usuário, a tela Valores agora diz que os valores estão ocultos de propósito, sem parecer falta de valor da hora ou cadastro incompleto."] },
+  { versao: "1.35.20261228.1605.52", data: "28/12/2026", somenteAdmin: true,
+    melhorias: [], correcoes: [] },
   { versao: "1.35.20261228.1601.51", data: "28/12/2026",
     melhorias: ["No menu do perfil, tocar no nome ou na foto abre a Conta. E-mail longo não quebra mais a linha, termina com reticências."],
     correcoes: [] },
@@ -39,10 +48,10 @@ export const NOVIDADES = [
     melhorias: ["Cadastro agora pede nome e sobrenome separados, os dois obrigatórios. Conta antiga sem sobrenome recebe convite para completar, sem travar o uso."],
     correcoes: ["Novidades de volta ao desenho certo: dentro de cada dia, cada versão com suas Melhorias e Correções separadas."] },
   { versao: "1.33.20261228.1520", data: "28/12/2026",
-    melhorias: ["Na tela inicial, tocar na foto ou nas iniciais abre a foto ampliada, sem trocar ali. Adicionar ou trocar foto fica só dentro da Conta.", "Padrões do aplicativo agora são únicos: Mostrar mais, busca, datas, horas e itens clicáveis são o mesmo componente em todas as telas. Corrigir ou melhorar um lugar vale para todos, sem tela ficar para trás."],
+    melhorias: ["Na tela inicial, tocar na foto ou nas iniciais abre a foto ampliada, sem trocar ali. Adicionar ou trocar foto fica só dentro da Conta."],
     correcoes: [] },
   { versao: "1.32.20261228.1513", data: "28/12/2026",
-    melhorias: ["Foto de perfil mais simples: toque no redondo com suas iniciais ou foto, no topo ou na Conta, para adicionar ou trocar a foto direto. A seta ao lado abre as opções da conta. Na Conta, Valores, Ajustes e Administração são itens clicáveis direto, sem botão Abrir ou Editar. Auditoria e listas sem número total que não ajuda."],
+    melhorias: ["Foto de perfil mais simples: toque no redondo com suas iniciais ou foto, no topo ou na Conta, para adicionar ou trocar a foto direto. A seta ao lado abre as opções da conta. Na Conta, Valores e Ajustes são itens clicáveis direto, sem botão Abrir ou Editar. Auditoria e listas sem número total que não ajuda."],
     correcoes: ["Hora da Auditoria agora no fuso de Fortaleza, em dia/mês/ano e hora de 24h. Antes aparecia três horas no futuro. Datas curtas e do Feedback no mesmo formato."] },
   { versao: "1.31.20261228.1509", data: "28/12/2026",
     melhorias: [],
@@ -56,9 +65,8 @@ export const NOVIDADES = [
   { versao: "1.29.20261228.1500", data: "28/12/2026",
     melhorias: ["Novidades agora agrupadas por data: toque na data para abrir ou fechar o dia, com Melhorias e Correções separadas dentro dele."],
     correcoes: [] },
-  { versao: "1.28.20261228.1454", data: "28/12/2026",
-    melhorias: ["Ver como usuário agora é fiel: mesma tela e todas as funções da usuária, em simulação. Dá para testar marcar, trocar, ceder, lançar escala, histórico, Conta, Valores e Ajustes, e nada é salvo. Sair descarta a simulação."],
-    correcoes: [] },
+  { versao: "1.28.20261228.1454", data: "28/12/2026", somenteAdmin: true,
+    melhorias: [], correcoes: [] },
   { versao: "1.27.20261228.1452", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Detalhe do dia agora tem um botão Fechar só, centralizado embaixo. Antes apareciam dois."] },
@@ -81,16 +89,16 @@ export const NOVIDADES = [
     melhorias: ["Recuperar senha agora fica bem visível na tela de entrar, logo abaixo da senha, com orientação simples para receber o link por e-mail."],
     correcoes: [] },
   { versao: "1.24.20261228.1415", data: "28/12/2026",
-    melhorias: ["Quem administra agora tem o modo Ver como usuário: a mesma tela do calendário da pessoa, somente leitura e sem valores, com botão para sair do modo."],
+    melhorias: [],
     correcoes: ["Histórico de movimentações agora mostra 20 por vez de verdade, nas duas agendas. Antes podia mostrar tudo de uma vez."] },
   { versao: "1.23.20261228.1410", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Botão Fechar flutuante dos popups agora fica centralizado e menor, sem ocupar a largura inteira."] },
   { versao: "1.23.20261228.1405", data: "28/12/2026",
-    melhorias: ["Atalho Valores abaixo da agenda, sem mostrar nenhum valor na tela principal.", "Popups como Novidades agora têm botão Fechar flutuante embaixo, sempre visível sem procurar fora da janela.", "Histórico de movimentações mais claro: cartão com cor por tipo, data com dia da semana, como era antes e como ficou depois, busca por colega, data ou tipo e poucos itens por vez com Mostrar mais. Vale na sua Conta e na agenda que o administrador vê."],
+    melhorias: ["Atalho Valores abaixo da agenda, sem mostrar nenhum valor na tela principal.", "Popups como Novidades agora têm botão Fechar flutuante embaixo, sempre visível sem procurar fora da janela.", "Histórico de movimentações mais claro: cartão com cor por tipo, data com dia da semana, como era antes e como ficou depois, busca por colega, data ou tipo e poucos itens por vez com Mostrar mais. Vale na sua Conta."],
     correcoes: [] },
   { versao: "1.22.20261228.1353", data: "28/12/2026",
-    melhorias: ["Feedback agora aceita uma imagem opcional, com prévia antes de enviar. Ela é comprimida no aparelho e só o administrador vê."],
+    melhorias: ["Feedback agora aceita uma imagem opcional, com prévia antes de enviar. Ela é comprimida no aparelho e só quem cuida do aplicativo vê."],
     correcoes: [] },
   { versao: "1.21.20261228.1348", data: "28/12/2026",
     melhorias: ["Nome agora é obrigatório ao criar conta, com convite ou na lista de espera. Quem já tinha conta sem nome recebe um convite para completar, sem travar o uso, e nenhum nome é preenchido sem a pessoa escrever e confirmar."],
@@ -103,7 +111,7 @@ export const NOVIDADES = [
     correcoes: [] },
   { versao: "1.19.20261228.1315", data: "28/12/2026",
     melhorias: [],
-    correcoes: ["Calendário padrão definido agora abre ao entrar e ao voltar ao calendário, em vez de mostrar a sua agenda.", "Abas da Administração mostram só o conteúdo da aba escolhida, e aba vazia avisa quando não há nada.", "Auditoria e Histórico na Conta agora abrem e fecham como as outras seções, sem esconder o resultado da verificação."] },
+    correcoes: ["Auditoria e Histórico na Conta agora abrem e fecham como as outras seções, sem esconder o resultado da verificação."] },
   { versao: "1.19.20261228.1314", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Aviso de nova versão em uma linha só, sem quebrar nem cobrir o conteúdo. Cabeçalhos e botões ajustados para celular estreito, celular comum, tablet e computador."] },
@@ -111,10 +119,7 @@ export const NOVIDADES = [
     melhorias: [],
     correcoes: ["Cabeçalho do calendário no celular não quebra mais em mês longo, como dezembro, e os dias da semana não cortam."] },
   { versao: "1.19.20261228.1306", data: "28/12/2026",
-    melhorias: [
-      "Administração em abas: Contas, Espera, Convites e Feedback, com busca e poucos itens por vez, botão Mostrar mais.",
-      "Calendário padrão selecionável: quem administra escolhe a agenda que abre direto ao entrar, e em Ajustes escolhe abrir o calendário em Mês ou Lista.",
-    ],
+    melhorias: ["Em Ajustes, dá para escolher abrir o calendário em Mês ou Lista."],
     correcoes: [] },
   { versao: "1.18.20261228.1254", data: "28/12/2026",
     melhorias: [],
@@ -168,9 +173,8 @@ export const NOVIDADES = [
   { versao: "1.12.20261228.1051", data: "28/12/2026",
     melhorias: [],
     correcoes: ["O aplicativo não fica mais preso em Carregando ao abrir."] },
-  { versao: "1.12.20261228.1046", data: "28/12/2026",
-    melhorias: [],
-    correcoes: ["Ao abrir a agenda de uma pessoa na Administração, ela agora abre já no calendário, no topo da tela."] },
+  { versao: "1.12.20261228.1046", data: "28/12/2026", somenteAdmin: true,
+    melhorias: [], correcoes: [] },
   { versao: "1.12.20261228.1037", data: "28/12/2026",
     melhorias: [
       "Nova tela Novidades: veja o que mudou em cada versão, em linguagem simples.",
@@ -202,15 +206,13 @@ export const NOVIDADES = [
       "Valores mostra o total mesmo quando está zerado. Conta e Ajustes ganharam título.",
       "Mostrar senha ficou junto do campo de senha.",
     ] },
-  { versao: "1.11.20261226.1435", data: "26/12/2026",
-    melhorias: ["Na Administração, conta pendente ganhou botão Recusar, com confirmação antes."],
-    correcoes: [] },
+  { versao: "1.11.20261226.1435", data: "26/12/2026", somenteAdmin: true,
+    melhorias: [], correcoes: [] },
   { versao: "1.11.20261226.1428", data: "26/12/2026",
     melhorias: [],
     correcoes: ["O aplicativo instalado abre melhor sem internet."] },
-  { versao: "1.10.20261226.1348", data: "26/12/2026",
-    melhorias: ["Quem administra passou a ver a agenda de cada pessoa, só para olhar, sem valores."],
-    correcoes: [] },
+  { versao: "1.10.20261226.1348", data: "26/12/2026", somenteAdmin: true,
+    melhorias: [], correcoes: [] },
   { versao: "1.9.20261219.0639", data: "19/12/2026",
     melhorias: ["Agora dá para editar o nome da conta."],
     correcoes: [] },
@@ -269,8 +271,8 @@ export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
   // Versão só interna não acende o pontinho; vale a última novidade
   // de usuário ainda não vista.
   const atual = NOVIDADES.find((n) => n.versao === versaoAtual);
-  if (atual?.interna) {
-    const ultimaVisivel = NOVIDADES.find((n) => !n.interna);
+  if (atual?.interna || atual?.somenteAdmin) {
+    const ultimaVisivel = NOVIDADES.find((n) => !n.interna && !n.somenteAdmin);
     return ultimaVista !== versaoAtual && ultimaVista !== ultimaVisivel?.versao;
   }
   return ultimaVista !== versaoAtual;
@@ -289,8 +291,10 @@ export function agruparNovidadesPorData(novidades) {
     posicaoPorData.set(n.data, posicao + 1);
     // Lista é mais nova primeiro; sequência do dia é cronológica.
     const sequencia = totalPorData.get(n.data) - posicao;
-    // Versão só interna conta na sequência do dia, mas não aparece.
-    if (n.interna) continue;
+    // Versão só interna ou só de administrador (sem item vindo do
+    // servidor) conta na sequência do dia, mas não aparece.
+    if (n.interna || (n.somenteAdmin && !n.melhorias.length && !n.correcoes.length)) continue;
+    if (!n.melhorias.length && !n.correcoes.length) continue;
     let dia = dias.find((d) => d.data === n.data);
     if (!dia) { dia = { data: n.data, versoes: [] }; dias.push(dia); }
     dia.versoes.push({ versao: n.versao, exibida: versaoExibida(n.versao, sequencia),
@@ -311,4 +315,21 @@ export function versaoExibidaRegistrada(versao) {
     if (n.versao === versao) return versaoExibida(n.versao, totalPorData.get(n.data) - posicao);
   }
   return versaoExibida(versao);
+}
+
+// Junta o item comum (arquivo público) com o item de administrador
+// vindo do servidor (app/novidadesAdmin). Só quem administra recebe
+// o segundo; para os demais esta função nem é chamada com ele.
+export function mesclarNovidades(comuns, doServidor) {
+  const porVersao = new Map(comuns.map((n) => [n.versao,
+    { ...n, melhorias: [...n.melhorias], correcoes: [...n.correcoes] }]));
+  for (const item of Array.isArray(doServidor) ? doServidor : []) {
+    if (!item?.versao) continue;
+    const base = porVersao.get(item.versao) ||
+      { versao: item.versao, data: item.data || "", melhorias: [], correcoes: [] };
+    base.melhorias.push(...(Array.isArray(item.melhorias) ? item.melhorias : []));
+    base.correcoes.push(...(Array.isArray(item.correcoes) ? item.correcoes : []));
+    porVersao.set(item.versao, base);
+  }
+  return comuns.map((n) => porVersao.get(n.versao));
 }

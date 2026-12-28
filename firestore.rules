@@ -283,11 +283,21 @@ service cloud.firestore {
     // versão pela escuta; escrita só do administrador, no ato da
     // publicação (tools/publicar-versao.mjs).
     match /app/{documento} {
+      // Aviso de versão nova: leitura aberta para a aba aberta
+      // receber pela escuta; escrita só do administrador.
       allow get: if documento == 'versaoPublicada';
+      // Novidades de administrador (D78): separadas por perfil no
+      // servidor. Só quem administra lê ou grava; usuário comum,
+      // deslogado e lista em massa não alcançam o documento, e o
+      // item nunca entra no arquivo público de Novidades.
+      allow get: if documento == 'novidadesAdmin' && ehAdmin();
       allow list: if false;
       allow create, update: if ehAdmin() && documento == 'versaoPublicada'
         && request.resource.data.keys().hasOnly(['versao', 'publicadoEm'])
         && textoValido(request.resource.data.versao, 30);
+      allow create, update: if ehAdmin() && documento == 'novidadesAdmin'
+        && request.resource.data.keys().hasOnly(['itensJson', 'publicadoEm'])
+        && textoValido(request.resource.data.itensJson, 60000);
       allow delete: if false;
     }
 
