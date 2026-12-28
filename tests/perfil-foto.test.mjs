@@ -64,3 +64,14 @@ test("menu perfil: e-mail truncado com reticências, cabeçalho abre Conta",()=>
   assert.match(css,/\.menu-perfil-identidade\{min-width:0;flex:1/);
   assert.match(css,/\.menu-perfil-cabecalho b,\.menu-perfil-cabecalho small\{white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
 });
+
+test("popup foto ampliada em simulação adiciona ou troca sem salvar", () => {
+  const app = ler("app.js");
+  assert.match(app, /id="btn-foto-ampliada-editar"/);
+  assert.match(app, /id="campo-foto-ampliada"/);
+  assert.match(app, /Simulação: adicionar ou trocar aqui muda só a cópia, nada é salvo/);
+  assert.match(app, /Foto simulada: nada foi salvo/);
+  const trecho = app.slice(app.indexOf("function abrirFotoAmpliada"), app.indexOf("function atualizarPerfilTopo"));
+  assert.match(trecho, /estado\.modoVerComo \?/);
+  assert.match(trecho, /Para trocar a foto, abra Conta/);
+});

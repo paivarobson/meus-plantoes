@@ -580,7 +580,7 @@
         },
         {
           "id": "btn-foto-perfil-topo",
-          "caso": "Tocar no redondo com foto ou iniciais no topo e conferir foto ampliada, sem trocar ali.",
+          "caso": "Tocar no redondo com foto ou iniciais no topo e conferir foto ampliada; em simulação, adicionar ou trocar imagem ali sem salvar.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
@@ -590,6 +590,20 @@
           "caso": "Abrir Conta, tocar no redondo com foto ou iniciais e conferir que abre direto a escolha da foto.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "btn-foto-ampliada-editar",
+          "caso": "Na simulação, popup da foto ampliada: adicionar ou trocar imagem ali e conferir que nada é salvo.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real logado não coberto nesta máquina; caso estático em tests/perfil-foto.test.mjs",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "campo-foto-ampliada",
+          "caso": "Campo de imagem do popup ampliado em simulação, JPG, PNG ou WebP.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real logado não coberto nesta máquina; caso estático em tests/perfil-foto.test.mjs",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
         }
       ],

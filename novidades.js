@@ -6,6 +6,9 @@
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.35.20261228.1611.54", data: "28/12/2026",
+    melhorias: ["Na simulação Ver como usuário, o popup da foto ampliada agora permite adicionar ou trocar a imagem ali, só na cópia e sem salvar nada."],
+    correcoes: [] },
   { versao: "1.35.20261228.1608.53", data: "28/12/2026",
     melhorias: ["Ver como usuário agora mostra a visualização completa e fiel, inclusive a tela Valores como a pessoa vê, em simulação e sem salvar nada.", "Na interface, taxa agora se chama valor da hora."],
     correcoes: [] },

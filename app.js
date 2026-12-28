@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararData, campoData, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome } from "./componentes.js";
 
-const VERSAO = "1.35.20261228.1608.53";
+const VERSAO = "1.35.20261228.1611.54";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -170,13 +170,29 @@ document.getElementById("folha").addEventListener("click", (e) => {
 });
 
 
-// Perfil no topo: tocar no redondo abre a foto ampliada, sem trocar
-// ali. Adicionar ou trocar foto só dentro da Conta. A seta ao lado
+// Perfil no topo: tocar no redondo abre a foto ampliada. Fora da
+// simulação, adicionar ou trocar foto só dentro da Conta; na
+// simulação do administrador, o popup ampliado também adiciona ou
+// troca a imagem, só na cópia e sem salvar (D75). A seta ao lado
 // abre as opções da conta.
 function avatarHtml(nome, foto, classe = "") {
   return fotoPerfilValida(foto) && foto
     ? `<img class="avatar avatar-foto ${classe}" src="${foto}" alt="">`
     : `<span class="avatar ${classe}" aria-hidden="true">${esc(iniciaisDoNome(nome))}</span>`;
+}
+function abrirFotoAmpliada(nome) {
+  const fotoAtual = estado.modoVerComo ? estado.modoVerComo.perfil?.foto : estado.perfil?.foto;
+  abrirFolha(`<h2 id="folha-titulo">${esc(nome)}</h2>
+    <div class="foto-ampliada">${avatarHtml(nome, fotoAtual, "avatar-ampliado")}</div>
+    ${estado.modoVerComo ? `
+      <p class="suave">Simulação: adicionar ou trocar aqui muda só a cópia, nada é salvo.</p>
+      <button class="botao principal" id="btn-foto-ampliada-editar" type="button">${fotoAtual ? "Trocar foto" : "Adicionar foto"}</button>
+      <input type="file" id="campo-foto-ampliada" accept="image/jpeg,image/png,image/webp" hidden>`
+    : `<p class="suave">${fotoAtual ? "Para trocar a foto, abra Conta." : "Sem foto ainda. Para adicionar, abra Conta."}</p>`}`);
+  if (!estado.modoVerComo) return;
+  const campo = document.getElementById("campo-foto-ampliada");
+  document.getElementById("btn-foto-ampliada-editar").addEventListener("click", () => campo.click());
+  campo.addEventListener("change", () => processarFotoPerfil(campo, () => abrirFotoAmpliada(nome)));
 }
 function atualizarPerfilTopo() {
   const alvo = document.getElementById("perfil-topo");
@@ -211,9 +227,7 @@ function atualizarPerfilTopo() {
     </div>`;
   document.getElementById("btn-foto-perfil-topo").addEventListener("click", (e) => {
     e.stopPropagation(); estado.menuPerfilAberto = false; atualizarPerfilTopo();
-    abrirFolha(`<h2 id="folha-titulo">${esc(nome)}</h2>
-      <div class="foto-ampliada">${avatarHtml(nome, fotoTopo, "avatar-ampliado")}</div>
-      <p class="suave">${fotoTopo ? "Para trocar a foto, abra Conta." : "Sem foto ainda. Para adicionar, abra Conta."}</p>`);
+    abrirFotoAmpliada(nome);
   });
   document.getElementById("btn-perfil-topo").addEventListener("click", (e) => {
     e.stopPropagation();
@@ -282,13 +296,15 @@ async function salvarFotoPerfil(foto) {
     { antes, depois: foto ? "com foto" : "sem foto", origem: "conta" });
   salvar();
 }
-async function processarFotoPerfil(campo) {
+async function processarFotoPerfil(campo, aoTerminar = null) {
   const arquivo = campo.files?.[0];
   if (!arquivo) return;
   try {
     const foto = await comprimirFotoPerfil(arquivo);
     await salvarFotoPerfil(foto);
-    render(); atualizarPerfilTopo(); aviso("Foto de perfil salva.");
+    render(); atualizarPerfilTopo();
+    aviso(estado.modoVerComo ? "Foto simulada: nada foi salvo." : "Foto de perfil salva.");
+    aoTerminar?.();
   } catch (e) { aviso(e.message || mensagemErro(e)); }
   finally { campo.value = ""; }
 }
