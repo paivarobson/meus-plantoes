@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.19.20261228.1309", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Cabeçalho do calendário no celular não quebra mais em mês longo, como dezembro, e os dias da semana não cortam."] },
   { versao: "1.19.20261228.1306", data: "28/12/2026",
     melhorias: [
       "Administração em abas: Contas, Espera, Convites e Feedback, com busca e poucos itens por vez, botão Mostrar mais.",

@@ -492,3 +492,20 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
 .novidade ul{margin:0;padding-left:18px}
 .voltar-topo-novidades{position:sticky;bottom:12px;align-self:flex-end;z-index:2;width:44px;height:44px;min-height:44px;padding:0;border:1px solid var(--borda);border-radius:50%;background:var(--destaque);color:var(--destaque-texto);box-shadow:0 4px 14px rgba(0,0,0,.22);font:inherit;font-size:20px;font-weight:700;line-height:1;cursor:pointer}
 .voltar-topo-novidades[hidden]{display:none}
+
+/* Cabeçalho do calendário no celular: mês longo (dezembro) não
+   quebra linha no meio dos controles. Grade fixa em duas linhas
+   limpas: mês e navegação, depois Mês/Lista ocupando a largura.
+   Dias da semana nunca cortam. */
+.cal-cabecalho{flex-wrap:nowrap}
+.cal-cabecalho .mes{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dia-semana{white-space:nowrap;overflow:hidden}
+@media (max-width:480px){
+  .cal-cabecalho{display:grid;grid-template-columns:minmax(0,1fr) 44px auto 44px;grid-template-areas:"mes anterior hoje seguinte" "visao visao visao visao";gap:6px;align-items:center}
+  .cal-cabecalho .mes{grid-area:mes;font-size:18px;text-align:left;padding:6px 0}
+  .cal-cabecalho .seta:first-of-type{grid-area:anterior}
+  .cal-cabecalho .hoje-btn{grid-area:hoje;padding:6px 10px}
+  .cal-cabecalho .seta:last-of-type{grid-area:seguinte}
+  .cal-cabecalho .visao{grid-area:visao;width:100%}
+  .dia-semana{font-size:11px}
+}
