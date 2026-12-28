@@ -323,8 +323,8 @@ test("folga de troca: símbolo abaixo da descrição, legenda coerente, sem cant
   // Símbolo nasce depois do rótulo do quadro, nunca antes do número
   // nem absoluto no canto; um só por dia da troca.
   const celula = app.slice(app.indexOf("const marcaTroca"), app.indexOf("corpo = `<div class=\"grade\""));
-  assert.ok(celula.indexOf('class="numero"') < celula.indexOf('class="rotulo">${rotuloDia'));
-  assert.ok(celula.indexOf('class="rotulo">${rotuloDia') < celula.indexOf(": marcaTroca}"));
+  assert.ok(celula.indexOf('class="numero"') < celula.indexOf('${rotuloCalendarioDia'));
+  assert.ok(celula.indexOf('${rotuloCalendarioDia') < celula.indexOf(": marcaTroca}"));
   assert.doesNotMatch(css, /\.troca-marca\{[^}]*position:absolute/);
   assert.match(css, /\.dia \.troca-marca\{display:block;[^}]*font-size:14px;[^}]*text-align:center/);
   assert.match(css, /--troca-marca:#1e5c1e/);

@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.2020.79", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Extra cedido aparece inteiro no calendário, sem corte, e também na legenda e na lista.", "Remover desconto em Valores agora pede confirmação, para não apagar sem querer."] },
   { versao: "1.43.20261228.2017.78", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Telas conferidas em celular estreito, iPhone, tablet e computador: calendário, janela do dia, menu, Valores e rodapé sem corte nem quebra estranha."] },

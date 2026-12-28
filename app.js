@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.2017.78";
+const VERSAO = "1.43.20261228.2020.79";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2024,6 +2024,12 @@ function rotuloDia(agenda, data) {
   }
   return rotuloTipoDia(p);
 }
+function rotuloCalendarioDia(agenda, data) {
+  const rotulo = rotuloDia(agenda, data);
+  if (rotulo === "Extra · cedido")
+    return `<span class="rotulo rotulo-duplo"><span>Extra</span><span class="rotulo-sub">cedido</span></span>`;
+  return `<span class="rotulo">${rotulo}</span>`;
+}
 function diasProjetados(agenda, mes, a) {
   const projetados = new Set();
   if (a.projecaoLigada === false) return projetados;
@@ -2119,7 +2125,7 @@ function renderCalendario(alvo) {
           data-dia="${data}" aria-label="${esc(fmtData(data))}, ${rotuloAria}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
           ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
           <span class="numero">${Number(data.slice(8))}</span>
-          ${fora ? "" : projetados.has(data) ? `<span class="rotulo">Projeção</span>` : `<span class="rotulo">${rotuloDia(agenda, data)}</span>${excecao ? `<span class="rotulo horario">${excecao}${marcaTroca ? ` <span class="troca-marca-inline" aria-hidden="true">⇄</span>` : ""}</span>` : marcaTroca}`}
+          ${fora ? "" : projetados.has(data) ? `<span class="rotulo">Projeção</span>` : `${rotuloCalendarioDia(agenda, data)}${excecao ? `<span class="rotulo horario">${excecao}${marcaTroca ? ` <span class="troca-marca-inline" aria-hidden="true">⇄</span>` : ""}</span>` : marcaTroca}`}
         </button>`);
     }
     corpo = `<div class="grade">${celulas.join("")}</div>`;
@@ -2142,6 +2148,7 @@ function renderCalendario(alvo) {
       <div class="legenda">
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
+        <span><i class="amostra extra"></i>Extra cedido</span>
         <span><i class="amostra troca" aria-hidden="true">⇄</i>Troca</span>
         <span><i class="amostra trocado" aria-hidden="true">⇄</i>Folga por troca</span>
         <span><i class="amostra cedido"></i>Cedido</span>
@@ -2601,8 +2608,11 @@ function renderValores(alvo) {
   alvo.querySelectorAll("[data-remover-desconto]").forEach((b) =>
     b.addEventListener("click", () => {
       const atual = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
+      const indice = Number(b.dataset.removerDesconto);
+      const nome = String(atual[indice]?.nome || "Desconto").trim() || "Desconto";
+      if (!confirm(`Remover o desconto ${nome}?`)) return;
       estado.dados.ajustes = { ...estado.dados.ajustes,
-        descontosFolha: atual.filter((_, i) => i !== Number(b.dataset.removerDesconto)) };
+        descontosFolha: atual.filter((_, i) => i !== indice) };
       salvar(); render();
     }));
   document.getElementById("btn-conferir-demo").addEventListener("click", () => {

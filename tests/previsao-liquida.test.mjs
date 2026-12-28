@@ -71,3 +71,9 @@ test("descontos em Valores, cartão editável sem duplicar Ajustes (D98)", async
   assert.ok(css.includes(".desconto-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"));
   assert.ok(css.includes(".desconto-grade{grid-template-columns:minmax(0,1fr)}"));
 });
+
+test("remover desconto pede confirmação e cancelar não apaga", () => {
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  assert.match(app, /if \(!confirm\(`Remover o desconto \$\{nome\}\?`\)\) return;/);
+  assert.ok(app.indexOf("Remover o desconto ${nome}") < app.indexOf("descontosFolha: atual.filter((_, i) => i !== indice)"));
+});
