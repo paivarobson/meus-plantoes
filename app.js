@@ -6,7 +6,7 @@
 import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCESS_KEY, FORMSUBMIT_ALIAS, feedbackEmailConfigurado } from "./firebase-config.js";
 import {
   AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, rotuloTipoDia, diasDeTrabalho,
-  movimentacoesQueContam, agruparHistoricoPorDia, simular, impedimentoMovimentacao, categoriaDoDia, previsaoDaJanela,
+  movimentacoesQueContam, agruparHistoricoPorDia, buscarHistorico, HISTORICO_POR_PAGINA, simular, impedimentoMovimentacao, categoriaDoDia, previsaoDaJanela,
   formatarReais, somarDias, horaNoQuadro, horaCompletaTurno, classeVisualDia, ehDiaDeTroca,
 } from "./regras.js";
 import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno, validarFeriadoPersonalizado } from "./feriados.js";
@@ -21,7 +21,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.22.20261228.1353";
+const VERSAO = "1.23.20261228.1405";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -62,8 +62,7 @@ const estado = {
   baseAtualizadoEm: "", // atualizadoEm do servidor quando carregou
   fb: null, // módulos e referências do Firebase
   ultimoJson: "",
-  histMes: "",
-  histTipo: "",
+  histMes: "", histTipo: "", buscaHistorico: "", limiteHistorico: 20, buscaHistoricoAdmin: "", limiteHistoricoAdmin: 20,
   lancandoEscala: false,
   escalaSelecionados: new Set(),
   escalaTurno: "diurno",
@@ -213,6 +212,7 @@ document.addEventListener("keydown", (e) => {
   if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
   else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
 });
+document.getElementById("btn-fechar-folha-flutuante").addEventListener("click", fecharFolha);
 document.getElementById("folha").addEventListener("click", (e) => {
   if (e.target.id === "folha") fecharFolha();
 });
@@ -1475,18 +1475,45 @@ function voltarCalendario(alvo) {
   alvo.prepend(b);
 }
 
+
+function dataClara(data){const d=new Date(data+"T12:00:00Z");return `${DIAS_SEMANA[d.getUTCDay()]}, ${fmtData(data)}`;}
+function antesDepoisMov(m){
+  const dia=(papel)=>m.dias.find(d=>d.papel===papel);
+  if(m.tipo==="extra"){const d=dia("extra")||m.dias[0];return `Antes: folga em ${fmtData(d.data)} → Depois: trabalha Extra${m.origem==="cedido_colega"?" cedido por colega":m.origem==="vaga_aberta"?" de vaga aberta":""}.`;}
+  if(m.tipo==="troca"){const c=dia("cedido"),r=dia("recebido");
+    if(c&&r)return `Antes: trabalha em ${fmtData(c.data)} e folga em ${fmtData(r.data)} → Depois: folga (Trocado) em ${fmtData(c.data)} e trabalha (Troca) em ${fmtData(r.data)}.`;
+    if(r)return `Depois: trabalha (Troca) em ${fmtData(r.data)}. Dia cedido não registrado no histórico antigo.`;
+    if(c)return `Antes: trabalha em ${fmtData(c.data)} → Depois: folga (Trocado) em ${fmtData(c.data)}.`;}
+  const c=dia("cedido")||m.dias[0];return `Antes: trabalha em ${fmtData(c.data)} → Depois: folga (Cedido) em ${fmtData(c.data)}.`;
+}
+function cartaoMovHistorico(m, desfazer=false){
+  const tipo=m.tipo==="extra"?"extra":m.tipo==="troca"?"troca":"cedido";
+  const rot=m.tipo==="extra"?"Extra":m.tipo==="troca"?"Troca ⇄":"Cedido";
+  return `<article class="hist-cartao hist-${tipo}${m.desfeita?" hist-desfeita":""}">
+    <div class="hist-topo"><span class="hist-selo ${tipo}">${rot}</span>
+    <span class="hist-datas">${m.dias.map(d=>fmtData(d.data)).join(" ⇄ ")}</span>
+    ${m.desfeita?'<span class="hist-estado">Desfeita</span>':desfazer?`<button class="botao botao-pequeno" type="button" data-desfazer-hist="${esc(m.id)}">Desfazer</button>`:""}</div>
+    <p class="hist-antes-depois">${esc(antesDepoisMov(m))}</p>
+    ${m.colega?`<p class="suave">Com ${esc(m.colega)}</p>`:""}</article>`;
+}
+function gruposHistoricoLimitados(movs, limite){
+  let restantes=limite;
+  return agruparHistoricoPorDia(movs).map(g=>({...g,movimentacoes:g.movimentacoes.slice(0,Math.max(restantes,0))}))
+    .filter(g=>{restantes-=g.movimentacoes.length;return g.movimentacoes.length;});
+}
 function historicoHtml() {
-  const movs = [...estado.dados.movimentacoes].reverse();
+  const movs = estado.dados.movimentacoes;
   if (!movs.length) return `<details class="historico secao"><summary>Histórico de movimentações</summary><p class="suave">Nenhuma movimentação ainda.</p></details>`;
   const meses = [...new Set(movs.flatMap((m) => m.dias.map((d) => d.data.slice(0, 7))))].sort().reverse();
-  const filtradas = estado.dados.movimentacoes.filter((m) =>
+  const filtradas = buscarHistorico(movs, estado.buscaHistorico).filter((m) =>
     (!estado.histTipo || m.tipo === estado.histTipo) &&
     (!estado.histMes || m.dias.some((d) => d.data.startsWith(estado.histMes))));
-  let restantes = 50;
-  const grupos = agruparHistoricoPorDia(filtradas)
-    .map((g) => ({ ...g, movimentacoes: g.movimentacoes.slice(0, Math.max(restantes, 0)) }))
-    .filter((g) => { restantes -= g.movimentacoes.length; return g.movimentacoes.length; });
-  return `<details class="historico secao"><summary>Histórico de movimentações</summary>
+  const limite = estado.limiteHistorico || HISTORICO_POR_PAGINA;
+  const grupos = gruposHistoricoLimitados(filtradas, limite);
+  const visiveis = grupos.reduce((n,g)=>n+g.movimentacoes.length,0);
+  return `<details class="historico secao" ${estado.buscaHistorico?"open":""}><summary>Histórico de movimentações (${movs.length})</summary>
+    <label class="campo">Buscar no histórico
+      <input type="search" id="busca-historico" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistorico)}"></label>
     <div class="grade-campos">
       <label class="campo">Mês
         <select id="hist-mes"><option value="">Todos</option>
@@ -1499,13 +1526,13 @@ function historicoHtml() {
           <option value="cessao" ${estado.histTipo === "cessao" ? "selected" : ""}>Cedido</option>
         </select></label>
     </div>
+    <p class="suave">Mostrando ${visiveis} de ${filtradas.length} movimentação(ões), mais recente primeiro.</p>
     ${grupos.length ? grupos.map((g) => `
-      <div class="historico-dia"><b>${fmtData(g.data)}</b>
-      ${g.movimentacoes.map((m) => `
-        <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.desfeita ? " · desfeita" : ""}</span>
-        ${m.desfeita ? "" : `<button class="botao botao-pequeno" type="button" data-desfazer-hist="${esc(m.id)}">Desfazer</button>`}</div>`).join("")}
+      <div class="historico-dia"><b>${dataClara(g.data)}</b>
+      ${g.movimentacoes.map((m) => cartaoMovHistorico(m,true)).join("")}
       </div>`).join("")
-      : `<p class="suave">Nada neste filtro.</p>`}
+      : `<p class="suave">Nada nesta busca ou filtro.</p>`}
+    ${filtradas.length > visiveis ? `<button class="botao" type="button" id="btn-mais-historico">Mostrar mais</button>` : ""}
   </details>`;
 }
 
@@ -1630,9 +1657,13 @@ function renderConta(alvo) {
   ligarImportacao("btn-importar-conta", "arquivo-importar-conta");
   document.getElementById("btn-ics-conta").addEventListener("click", exportarIcs);
   const histMes = document.getElementById("hist-mes");
-  if (histMes) histMes.addEventListener("change", () => { estado.histMes = histMes.value; render(); });
+  if (histMes) histMes.addEventListener("change", () => { estado.histMes = histMes.value; estado.limiteHistorico=HISTORICO_POR_PAGINA; render(); });
   const histTipo = document.getElementById("hist-tipo");
-  if (histTipo) histTipo.addEventListener("change", () => { estado.histTipo = histTipo.value; render(); });
+  if (histTipo) histTipo.addEventListener("change", () => { estado.histTipo = histTipo.value; estado.limiteHistorico=HISTORICO_POR_PAGINA; render(); });
+  const buscaHist=document.getElementById("busca-historico");
+  if(buscaHist)buscaHist.addEventListener("input",()=>{estado.buscaHistorico=buscaHist.value;estado.limiteHistorico=HISTORICO_POR_PAGINA;const pos=buscaHist.selectionStart;render();const n=document.getElementById("busca-historico");if(n){n.focus();n.setSelectionRange(pos,pos);}});
+  const maisHist=document.getElementById("btn-mais-historico");
+  if(maisHist)maisHist.addEventListener("click",()=>{estado.limiteHistorico=(estado.limiteHistorico||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;render();});
   const buscaAud = document.getElementById("busca-auditoria");
   if (buscaAud) buscaAud.addEventListener("input", () => {
     estado.buscaAuditoria = buscaAud.value;
@@ -1813,7 +1844,7 @@ function renderCalendario(alvo) {
       <div class="linha-botoes">
         <button class="botao" id="btn-lancar-escala" type="button">Lançar escala do mês</button>
       </div>`}
-      <div class="conta-row"><button class="link-botao" id="btn-conta" type="button">Conta</button></div>
+      <div class="conta-row"><button class="link-botao" id="btn-valores-atalho" type="button">Valores</button><button class="link-botao" id="btn-conta" type="button">Conta</button></div>
     </section>`;
 
   document.getElementById("mes-anterior").addEventListener("click", () => {
@@ -1845,6 +1876,7 @@ function renderCalendario(alvo) {
       abrirDia(b.dataset.dia);
     }));
   document.getElementById("btn-conta").addEventListener("click", () => { estado.aba = "conta"; render(); });
+  document.getElementById("btn-valores-atalho").addEventListener("click", () => { estado.aba = "valores"; render(); });
   const btnEscala = document.getElementById("btn-lancar-escala");
   if (btnEscala) btnEscala.addEventListener("click", () => {
     estado.lancandoEscala = true;
@@ -2917,10 +2949,9 @@ function renderAgendaUsuario(alvo) {
         ${fora ? "" : `<span class="rotulo">${rotulo(data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
       </button>`);
   }
-  let restantesHist = 50;
-  const historico = agruparHistoricoPorDia(dados.movimentacoes)
-    .map((g) => ({ ...g, movimentacoes: g.movimentacoes.slice(0, Math.max(restantesHist, 0)) }))
-    .filter((g) => { restantesHist -= g.movimentacoes.length; return g.movimentacoes.length; });
+  const filtradasHist = buscarHistorico(dados.movimentacoes, estado.buscaHistoricoAdmin);
+  const historico = gruposHistoricoLimitados(filtradasHist, estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA);
+  const visiveisHist = historico.reduce((n,g)=>n+g.movimentacoes.length,0);
   alvo.innerHTML = `${voltar}
     <section class="cartao">
       <h2>Agenda de ${esc(nome)}</h2>
@@ -2946,17 +2977,24 @@ function renderAgendaUsuario(alvo) {
         <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
       </div>
       <p class="suave">Plantão ${esc(a.inicioDiurno)}–${esc(a.fimDiurno)} · limite de ${a.limiteMovimentacoesMes} movimentações por mês${dados.atualizadoEm ? ` · atualizado em ${esc(String(dados.atualizadoEm).slice(0, 10))}` : ""}</p>
-      ${historico.length ? `<details class="historico secao"><summary>Histórico de movimentações</summary>
-        ${historico.map((g) => `
-        <div class="historico-dia"><b>${fmtData(g.data)}</b>
-        ${g.movimentacoes.map((m) => `
-        <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.colega ? " · com " + esc(m.colega) : ""}${m.desfeita ? " · desfeita" : ""}</span></div>`).join("")}
-        </div>`).join("")}
+      ${dados.movimentacoes.length ? `<details class="historico secao" ${estado.buscaHistoricoAdmin?"open":""}><summary>Histórico de movimentações (${dados.movimentacoes.length})</summary>
+        <label class="campo">Buscar no histórico
+          <input type="search" id="busca-historico-admin" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistoricoAdmin)}"></label>
+        <p class="suave">Mostrando ${visiveisHist} de ${filtradasHist.length} movimentação(ões), mais recente primeiro.</p>
+        ${historico.length ? historico.map((g) => `
+        <div class="historico-dia"><b>${dataClara(g.data)}</b>
+        ${g.movimentacoes.map((m) => cartaoMovHistorico(m)).join("")}
+        </div>`).join("") : `<p class="suave">Nada nesta busca.</p>`}
+        ${filtradasHist.length > visiveisHist ? `<button class="botao" type="button" id="btn-mais-historico-admin">Mostrar mais</button>` : ""}
       </details>` : ""}
     </section>`;
   document.getElementById("agenda-voltar").addEventListener("click", () => {
     estado.agendaUsuario = null; estado.aba = "administracao"; render();
   });
+  const buscaHistAdmin=document.getElementById("busca-historico-admin");
+  if(buscaHistAdmin)buscaHistAdmin.addEventListener("input",()=>{estado.buscaHistoricoAdmin=buscaHistAdmin.value;estado.limiteHistoricoAdmin=HISTORICO_POR_PAGINA;const pos=buscaHistAdmin.selectionStart;render();const n=document.getElementById("busca-historico-admin");if(n){n.focus();n.setSelectionRange(pos,pos);}});
+  const maisHistAdmin=document.getElementById("btn-mais-historico-admin");
+  if(maisHistAdmin)maisHistAdmin.addEventListener("click",()=>{estado.limiteHistoricoAdmin=(estado.limiteHistoricoAdmin||HISTORICO_POR_PAGINA)+HISTORICO_POR_PAGINA;render();});
   document.getElementById("agenda-mes-anterior").addEventListener("click", () => {
     visao.mes = somarMes(visao.mes, -1); render();
   });

@@ -80,6 +80,20 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
+        },
+        {
+          "id": "busca-historico-admin",
+          "caso": "Abrir agenda do usuário, acionar busca-historico-admin e conferir busca ou poucos por vez sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/historico.png"
+        },
+        {
+          "id": "btn-mais-historico-admin",
+          "caso": "Abrir agenda do usuário, acionar btn-mais-historico-admin e conferir busca ou poucos por vez sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/historico.png"
         }
       ],
       "evidencia": "evidencias/<versao>/administracao-e-agenda-usuario.png"
@@ -375,6 +389,13 @@
           "cobertura": "nao-coberta-automaticamente",
           "motivo": "Clique real com service worker exige navegador e publicação nova; presença e regra cobertas em teste estático.",
           "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
+        },
+        {
+          "id": "btn-valores-atalho",
+          "caso": "Abaixo da agenda tocar Valores e abrir a tela Valores sem valor na principal.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/calendario.png"
         }
       ],
       "evidencia": "evidencias/<versao>/calendario-e-seletor-mes-ano.png"
@@ -984,6 +1005,20 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/valores-e-historico.png"
+        },
+        {
+          "id": "busca-historico",
+          "caso": "Abrir histórico na Conta, acionar busca-historico e conferir busca ou poucos por vez sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/historico.png"
+        },
+        {
+          "id": "btn-mais-historico",
+          "caso": "Abrir histórico na Conta, acionar btn-mais-historico e conferir busca ou poucos por vez sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/historico.png"
         }
       ],
       "evidencia": "evidencias/<versao>/valores-e-historico.png"
@@ -1010,6 +1045,13 @@
           "caso": "Abrir Novidades, rolar a lista, botão voltar ao topo aparece e volta suave ao início da lista.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/novidades.png"
+        },
+        {
+          "id": "btn-fechar-folha-flutuante",
+          "caso": "Abrir popup Novidades, rolar e tocar Fechar flutuante embaixo sem procurar fora.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador",
           "evidencia": "evidencias/<versao>/novidades.png"
         }
       ],

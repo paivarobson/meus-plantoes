@@ -300,6 +300,15 @@ export function agruparHistoricoPorDia(movimentacoes) {
   return grupos;
 }
 
+// Busca do histórico: tipo, colega, origem e datas, sem acento.
+export function buscarHistorico(movimentacoes, termo) {
+  const norm=(t)=>String(t??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const q=norm(termo).trim(); if(!q) return [...(movimentacoes||[])];
+  const rot={extra:"extra",troca:"troca trocado",cessao:"cedido cessao"};
+  return (movimentacoes||[]).filter(m=>norm([rot[m?.tipo]||m?.tipo,m?.colega,m?.origem,m?.desfeita?"desfeita":"",
+    ...(m?.dias||[]).flatMap(d=>[d.data,d.data.split("-").reverse().join("/"),d.papel,d.turno])].join(" ")).includes(q));
+}
+export const HISTORICO_POR_PAGINA=20;
 function inteiroNaFaixa(valor, padrao, min, max) {
   const n = Number(valor);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : padrao;
