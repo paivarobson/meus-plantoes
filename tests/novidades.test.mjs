@@ -44,3 +44,11 @@ test("botão Novidades no rodapé ligado", () => {
   // fica presa em Carregando (defeito da 1.12.20261228.1037).
   assert.match(app, /import \{ NOVIDADES, temNovidadeNaoVista \} from "\.\/novidades\.js";/);
 });
+test("botão voltar ao topo dentro de Novidades aparece após rolar e volta suave", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(app, /id="btn-voltar-topo-novidades"[^>]*aria-label="Voltar ao topo das Novidades"[^>]*hidden>↑<\/button>/);
+  assert.match(app, /botao\.hidden = e\.currentTarget\.scrollTop <= 600;/);
+  assert.match(app, /folhaNovidades\.scrollTo\(\{ top: 0, behavior: reduzirMovimento \? "auto" : "smooth" \}\);/);
+  assert.match(css, /\.voltar-topo-novidades\{position:sticky;bottom:12px;[^}]*width:44px;height:44px;/);
+  assert.match(css, /\.voltar-topo-novidades\[hidden\]\{display:none\}/);
+});

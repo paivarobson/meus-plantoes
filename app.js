@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.18.20261228.1244";
+const VERSAO = "1.18.20261228.1247";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -308,12 +308,25 @@ function abrirNovidades() {
         ${n.melhorias.length ? `<h4>Melhorias</h4><ul>${n.melhorias.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
         ${n.correcoes.length ? `<h4>Correções</h4><ul>${n.correcoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
       </section>`).join("")}
+    <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
+  const folhaNovidades = document.querySelector(".folha");
+  folhaNovidades.scrollTop = 0;
+  document.getElementById("btn-voltar-topo-novidades").addEventListener("click", () => {
+    const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    folhaNovidades.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
+  });
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
   localStorage.setItem("novidades-vista", VERSAO);
   atualizarMarcaNovidades();
 }
 document.getElementById("btn-novidades").addEventListener("click", abrirNovidades);
+// Botão voltar ao topo dentro de Novidades: a rolagem é da folha,
+// não da página, então escuta a folha e só aparece depois de rolar.
+document.querySelector(".folha").addEventListener("scroll", (e) => {
+  const botao = document.getElementById("btn-voltar-topo-novidades");
+  if (botao) botao.hidden = e.currentTarget.scrollTop <= 600;
+}, { passive: true });
 atualizarMarcaNovidades();
 
 
@@ -1680,7 +1693,14 @@ function abrirDia(data) {
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
     ${acoes}
+    <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
+  const folhaNovidades = document.querySelector(".folha");
+  folhaNovidades.scrollTop = 0;
+  document.getElementById("btn-voltar-topo-novidades").addEventListener("click", () => {
+    const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    folhaNovidades.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
+  });
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
   if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
     estado.mes = mesDe(outroTroca); fecharFolha(); render(); abrirDia(outroTroca);

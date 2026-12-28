@@ -934,6 +934,13 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/novidades.png"
+        },
+        {
+          "id": "btn-voltar-topo-novidades",
+          "caso": "Abrir Novidades, rolar a lista, botão voltar ao topo aparece e volta suave ao início da lista.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/novidades.png"
         }
       ],
       "evidencia": "evidencias/<versao>/novidades.png"
