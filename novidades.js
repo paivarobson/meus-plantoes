@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.34.20261228.1524", data: "28/12/2026",
+    melhorias: ["Cadastro agora pede nome e sobrenome separados, os dois obrigatórios. Conta antiga sem sobrenome recebe convite para completar, sem travar o uso."],
+    correcoes: ["Novidades de volta ao desenho certo: dentro de cada dia, cada versão com suas Melhorias e Correções separadas."] },
   { versao: "1.33.20261228.1520", data: "28/12/2026",
     melhorias: ["Na tela inicial, tocar na foto ou nas iniciais abre a foto ampliada, sem trocar ali. Adicionar ou trocar foto fica só dentro da Conta.", "Padrões do aplicativo agora são únicos: Mostrar mais, busca, datas, horas e itens clicáveis são o mesmo componente em todas as telas. Corrigir ou melhorar um lugar vale para todos, sem tela ficar para trás."],
     correcoes: [] },
@@ -192,19 +195,14 @@ export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
 }
 
 // Agrupa por data (dia master, mais nova primeiro). Dentro do dia,
-// Melhorias e Correções separados e, dentro de cada um, a versão
-// mantida como grupo com seus itens, na ordem das versões.
+// cada versão mantida e, dentro de cada versão, Melhorias e
+// Correções separados (correção pedida pelo dono em 28/12/2026).
 export function agruparNovidadesPorData(novidades) {
   const dias = [];
   for (const n of novidades) {
     let dia = dias.find((d) => d.data === n.data);
-    if (!dia) { dia = { data: n.data, melhorias: [], correcoes: [] }; dias.push(dia); }
-    for (const campo of ["melhorias", "correcoes"]) {
-      if (!n[campo].length) continue;
-      let grupo = dia[campo].find((g) => g.versao === n.versao);
-      if (!grupo) { grupo = { versao: n.versao, itens: [] }; dia[campo].push(grupo); }
-      grupo.itens.push(...n[campo]);
-    }
+    if (!dia) { dia = { data: n.data, versoes: [] }; dias.push(dia); }
+    dia.versoes.push({ versao: n.versao, melhorias: [...n.melhorias], correcoes: [...n.correcoes] });
   }
   return dias;
 }

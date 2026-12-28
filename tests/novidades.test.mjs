@@ -27,10 +27,10 @@ test("formato separado em Melhorias e Correções, retroativo desde 18/12", () =
   assert.ok(NOVIDADES.some((n) => n.correcoes.length));
 });
 test("tela mostra os títulos Melhorias e Correções só quando há item", () => {
-  assert.match(app, /<h4>Melhorias<\/h4>/);
-  assert.match(app, /<h4>Correções<\/h4>/);
-  assert.match(app, /dia\.melhorias\.length/);
-  assert.match(app, /dia\.correcoes\.length/);
+  assert.match(app, /<h5>Melhorias<\/h5>/);
+  assert.match(app, /<h5>Correções<\/h5>/);
+  assert.match(app, /v\.melhorias\.length/);
+  assert.match(app, /v\.correcoes\.length/);
 });
 test("marca de não vista", () => {
   assert.equal(temNovidadeNaoVista(versao, null), true);
@@ -53,19 +53,19 @@ test("botão voltar ao topo dentro de Novidades aparece após rolar e volta suav
   assert.match(css, /\.voltar-topo-novidades\[hidden\]\{display:none\}/);
 });
 
-test("novidades agrupadas por data, recolhível, Melhorias e Correções separadas no dia", () => {
+test("novidades por data, versão dentro do dia, Melhorias e Correções dentro da versão", () => {
   const dias = agruparNovidadesPorData(NOVIDADES);
   const datas = dias.map((d) => d.data);
   assert.equal(new Set(datas).size, datas.length, "uma seção por data");
   assert.equal(datas[0], NOVIDADES[0].data);
   const total = (campo) => NOVIDADES.reduce((a, n) => a + n[campo].length, 0);
-  const itens = (campo) => dias.reduce((a, d) => a + d[campo].reduce((b, g) => b + g.itens.length, 0), 0);
+  const itens = (campo) => dias.reduce((a, d) => a + d.versoes.reduce((b, v) => b + v[campo].length, 0), 0);
   assert.equal(itens("melhorias"), total("melhorias"));
   assert.equal(itens("correcoes"), total("correcoes"));
-  // Versão mantida dentro de Melhorias e Correções, como grupo.
-  for (const d of dias) for (const g of [...d.melhorias, ...d.correcoes]) {
-    assert.ok(g.versao && g.itens.length);
-    for (const i of g.itens) assert.ok(i.length > 10);
+  // Dentro do dia cada versão, dentro da versão Melhorias/Correções.
+  for (const d of dias) for (const v of d.versoes) {
+    assert.ok(v.versao && Array.isArray(v.melhorias) && Array.isArray(v.correcoes));
+    for (const i of [...v.melhorias, ...v.correcoes]) assert.ok(i.length > 10);
   }
   // Tela: details por data, primeira aberta, summary com a data.
   assert.match(app, /agruparNovidadesPorData\(NOVIDADES\)\.map\(\(dia, indice\)/);
@@ -73,5 +73,8 @@ test("novidades agrupadas por data, recolhível, Melhorias e Correções separad
   assert.match(app, /<summary>\$\{esc\(dia\.data\)\}<\/summary>/);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.novidade-dia summary\{[^}]*min-height:44px/);
-  assert.match(app, /<div class="novidade-versao"><h5>Versão \$\{esc\(g\.versao\)\}<\/h5>/);
+  assert.match(app, /dia\.versoes\.map\(\(v\)/);
+  assert.match(app, /<div class="novidade-versao"><h4>Versão \$\{esc\(v\.versao\)\}<\/h4>/);
+  assert.match(app, /<h5>Melhorias<\/h5>/);
+  assert.match(app, /<h5>Correções<\/h5>/);
 });

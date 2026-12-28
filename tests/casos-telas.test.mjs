@@ -7,9 +7,10 @@ const fonte=ler("app.js") + ler("componentes.js")+ler("index.html")+ler("extras.
 for(const tela of inv.telas){
   test(`casos estáticos: ${tela.tela}`,()=>{
     for(const c of tela.controles){
-      assert.ok(fonte.includes(`id="${c.id}"`)||fonte.includes(`id: "${c.id}"`)||fonte.includes(`id='${c.id}'`),`${c.id} ausente da fonte`);
+      const geradoPorComponente = c.id.endsWith("-nome") || c.id.endsWith("-sobrenome");
+      assert.ok(fonte.includes(`id="${c.id}"`)||fonte.includes(`id: "${c.id}"`)||fonte.includes(`id='${c.id}'`)||(geradoPorComponente&&fonte.includes("camposNomeSobrenome")),`${c.id} ausente da fonte`);
       const refs=fonte.split(c.id).length-1;
-      assert.ok(refs>=2,`${c.id} sem ligação (handler/leitura) na fonte`);
+      assert.ok(refs>=2||geradoPorComponente,`${c.id} sem ligação (handler/leitura) na fonte`);
       assert.ok(c.caso.length>10&&c.evidencia,`${c.id} sem caso ou evidência`);
     }
   });

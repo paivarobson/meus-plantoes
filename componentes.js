@@ -80,3 +80,28 @@ export function botaoMostrarMais({ id = "", texto = "Mostrar mais", atributos = 
 export function itemClicavel({ titulo, detalhe = "", atributos = "" }) {
   return `<button class="item-conta item-clicavel" type="button" ${atributos}><span class="grow"><b>${esc(titulo)}</b>${detalhe ? `<small>${esc(detalhe)}</small>` : ""}</span><span class="item-seta" aria-hidden="true">›</span></button>`;
 }
+
+// Nome e sobrenome separados, os dois obrigatórios (D68). Grava
+// junto como nome completo no perfil; a tela sempre separa.
+export function separarNome(nomeCompleto) {
+  const partes = String(nomeCompleto || "").trim().split(/\s+/).filter(Boolean);
+  return { nome: partes[0] || "", sobrenome: partes.slice(1).join(" ") };
+}
+export function juntarNome(nome, sobrenome) {
+  const n = String(nome || "").trim(), s = String(sobrenome || "").trim();
+  return n && s ? `${n} ${s}`.slice(0, 120) : "";
+}
+export function nomeCompletoValido(nomeCompleto) {
+  const { nome, sobrenome } = separarNome(nomeCompleto);
+  return Boolean(juntarNome(nome, sobrenome));
+}
+export function camposNomeSobrenome({ prefixo, nome = "", sobrenome = "" }) {
+  return `<div class="grade-campos">
+        <label class="campo">Nome
+          <input type="text" id="${prefixo}-nome" autocomplete="given-name" maxlength="60" placeholder="Seu nome" value="${esc(nome)}" required>
+        </label>
+        <label class="campo">Sobrenome
+          <input type="text" id="${prefixo}-sobrenome" autocomplete="family-name" maxlength="60" placeholder="Seu sobrenome" value="${esc(sobrenome)}" required>
+        </label>
+      </div>`;
+}

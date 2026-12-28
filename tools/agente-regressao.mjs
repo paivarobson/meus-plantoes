@@ -36,11 +36,16 @@ for (const [nome, cmd] of [["testes locais", ["--test", "tests/*.test.mjs"]],
 
 // 2) Inventário: todo controle existe no código.
 const inventario = JSON.parse(readFileSync(join(RAIZ, "tools/inventario-telas.json"), "utf8"));
-const codigo = readFileSync(join(RAIZ, "app.js"), "utf8") + readFileSync(join(RAIZ, "index.html"), "utf8");
+const codigo = readFileSync(join(RAIZ, "app.js"), "utf8") + readFileSync(join(RAIZ, "index.html"), "utf8")
+  + readFileSync(join(RAIZ, "componentes.js"), "utf8");
 let totalControles = 0;
 for (const tela of inventario.telas) for (const c of tela.controles) {
   totalControles++;
-  if (!codigo.includes(c.id)) defeitos.push("controle fora do código: " + tela.tela + "/" + c.id);
+  // Id gerado pelo componente nome/sobrenome: prefixo no app e
+  // sufixo -nome/-sobrenome em componentes.js.
+  const gerado = (c.id.endsWith("-nome") || c.id.endsWith("-sobrenome"))
+    && codigo.includes("camposNomeSobrenome") && codigo.includes(c.id.replace(/-(nome|sobrenome)$/, ""));
+  if (!codigo.includes(c.id) && !gerado) defeitos.push("controle fora do código: " + tela.tela + "/" + c.id);
 }
 conferir("inventário no código (" + totalControles + " controles)", !defeitos.some((d) => d.startsWith("controle fora")));
 

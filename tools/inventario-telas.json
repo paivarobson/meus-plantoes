@@ -766,13 +766,6 @@
           "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
         },
         {
-          "id": "campo-nome-espera",
-          "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-nome-espera e conferir resultado esperado sem erro, NaN ou [object Object].",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
-          "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
-        },
-        {
           "id": "campo-senha",
           "caso": "Abrir a tela entrar-convite-espera-verificar, acionar campo-senha e conferir resultado esperado sem erro, NaN ou [object Object].",
           "cobertura": "automatica-estatica+clique-nao-coberto",
@@ -792,6 +785,34 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Clique real exige conta de teste no navegador; cobertura estática do código e teste automatizado do fluxo.",
           "evidencia": "evidencias/<versao>/completar-nome.png"
+        },
+        {
+          "id": "campo-sobrenome",
+          "caso": "Criar conta com nome sem sobrenome e conferir bloqueio pedindo os dois.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "campo-espera-nome",
+          "caso": "Sem convite, escrever nome e conferir exigência de nome e sobrenome.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "campo-espera-sobrenome",
+          "caso": "Sem convite, escrever sobrenome e conferir exigência de nome e sobrenome.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "campo-completar-sobrenome",
+          "caso": "Conta antiga sem sobrenome, completar sobrenome e salvar sem travar o uso.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         }
       ],
       "evidencia": "evidencias/<versao>/entrar-convite-espera-verificar.png"
