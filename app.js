@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.14.20261228.1144";
+const VERSAO = "1.15.20261228.1152";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -53,6 +53,10 @@ const estado = {
   erroConvite: "",
   ultimoCodigoGerado: null, // { email, codigo } para o administrador copiar
   sincronizando: false,
+  atualizadoAgoraEm: 0, // quando mudança de outro aparelho chegou
+  versaoDadosServidor: "", // versão que gravou os dados no servidor
+  versaoNovaDetectada: null,
+  baseAtualizadoEm: "", // atualizadoEm do servidor quando carregou
   fb: null, // módulos e referências do Firebase
   ultimoJson: "",
   histMes: "",
@@ -562,6 +566,8 @@ async function entrarNaConta() {
   const snap = await fsMod.getDoc(ref);
   if (snap.exists()) {
     const d = snap.data();
+    estado.versaoDadosServidor = d.versaoGravacao || "";
+    estado.baseAtualizadoEm = d.atualizadoEm || "";
     estado.dados = {
       primeiroUsoFeito: !!d.primeiroUsoFeito,
       originais: d.originais || [],
@@ -586,10 +592,14 @@ async function entrarNaConta() {
   // Acompanha mudanças de outro aparelho e o estado de sincronização.
   if (estado.fb.pararEscuta) estado.fb.pararEscuta();
   estado.fb.pararEscuta = fsMod.onSnapshot(ref, { includeMetadataChanges: true }, (s) => {
+    const estavaSincronizando = estado.sincronizando;
     estado.sincronizando = s.metadata.hasPendingWrites;
+    if (estavaSincronizando && !estado.sincronizando) estado.atualizadoAgoraEm = Date.now();
     atualizarEstadoSync();
     if (!s.exists() || s.metadata.hasPendingWrites) return;
     const d = s.data();
+    estado.versaoDadosServidor = d.versaoGravacao || estado.versaoDadosServidor;
+    if (!s.metadata.hasPendingWrites) estado.baseAtualizadoEm = d.atualizadoEm || estado.baseAtualizadoEm;
     const novo = {
       primeiroUsoFeito: !!d.primeiroUsoFeito,
       originais: d.originais || [],
@@ -601,7 +611,9 @@ async function entrarNaConta() {
     if (json !== estado.ultimoJson) {
       estado.dados = novo;
       estado.ultimoJson = json;
+      estado.atualizadoAgoraEm = Date.now();
       if (estado.tela === "principal") render();
+      atualizarEstadoSync();
     }
   }, (e) => {
     if (e?.code === "permission-denied" && estado.perfil?.status === "disabled") {
@@ -611,15 +623,24 @@ async function entrarNaConta() {
   });
 }
 
+let timerEstadoSync = null;
 function atualizarEstadoSync() {
-  // Tela principal enxuta: sem texto de sincronização no estado normal
-  // (isso fica em Conta). Só aparece aviso discreto se houver
-  // gravação pendente sem conexão.
+  // Indicador discreto na tela principal: sincronizando, atualizado
+  // (some sozinho) ou sem conexão com gravação pendente. No estado
+  // normal, nada aparece.
   const el = document.getElementById("estado-sync");
   if (!el) return;
-  const problema = estado.sincronizando && !navigator.onLine;
-  el.hidden = !problema;
-  el.textContent = problema ? "Sem conexão. Salva ao voltar." : "";
+  clearTimeout(timerEstadoSync);
+  if (estado.sincronizando && !navigator.onLine) {
+    el.hidden = false; el.textContent = "Sem conexão. Salva ao voltar.";
+  } else if (estado.sincronizando) {
+    el.hidden = false; el.textContent = "Sincronizando…";
+  } else if (Date.now() - estado.atualizadoAgoraEm < 6000) {
+    el.hidden = false; el.textContent = "Atualizado ✓";
+    timerEstadoSync = setTimeout(atualizarEstadoSync, 6100);
+  } else {
+    el.hidden = true; el.textContent = "";
+  }
 }
 window.addEventListener("online", () => { atualizarEstadoSync(); if (estado.tela === "principal") render(); });
 window.addEventListener("offline", () => { atualizarEstadoSync(); if (estado.tela === "principal") render(); });
@@ -662,9 +683,61 @@ async function tentarBackupAutomatico() {
 
 // Grava o documento único da pessoa. Sem internet, o Firestore guarda
 // no aparelho e envia quando a conexão voltar.
+let filaSalvar = Promise.resolve();
 function salvar() {
-  estado.ultimoJson = JSON.stringify(estado.dados);
+  // Serializa gravações para a conferência abaixo não correr consigo.
+  filaSalvar = filaSalvar.then(salvarAgora).catch(() => {});
+  return filaSalvar;
+}
+async function salvarAgora() {
+  // Trava de versão antiga: se os dados foram gravados por versão
+  // mais nova, ou já existe versão nova publicada, não salva por
+  // cima. Desfaz a mudança na tela e pede para atualizar antes.
+  if (versaoMaisNova(estado.versaoDadosServidor, VERSAO) ||
+      (estado.versaoNovaDetectada && versaoMaisNova(estado.versaoNovaDetectada, VERSAO))) {
+    if (estado.ultimoJson) estado.dados = JSON.parse(estado.ultimoJson);
+    versaoDispensada = null;
+    mostrarAvisoAtualizacao();
+    aviso("Versão nova disponível. Atualize antes de mexer, para não desfazer mudança feita em outro aparelho.");
+    if (estado.tela === "principal") render();
+    return;
+  }
   const { fsMod } = estado.fb;
+  // Proteção contra sobrescrever mudança ainda não recebida: confere
+  // no servidor se mudou desde o carregamento. Se mudou, não salva,
+  // mostra a versão do servidor e pede para revisar. Sem conexão,
+  // grava na fila do aparelho como antes, sem como conferir.
+  if (navigator.onLine && fsMod.getDocFromServer) {
+    try {
+      const snapServidor = await fsMod.getDocFromServer(estado.fb.docRef);
+      if (snapServidor.exists()) {
+        const d = snapServidor.data();
+        const dadosServidor = {
+          primeiroUsoFeito: !!d.primeiroUsoFeito,
+          originais: d.originais || [],
+          movimentacoes: d.movimentacoes || [],
+          ajustes: d.ajustes || {},
+          auditoria: d.auditoria || [],
+        };
+        const jsonServidor = JSON.stringify(dadosServidor);
+        if ((d.atualizadoEm || "") !== estado.baseAtualizadoEm &&
+            jsonServidor !== estado.ultimoJson) {
+          estado.dados = dadosServidor;
+          estado.ultimoJson = jsonServidor;
+          estado.baseAtualizadoEm = d.atualizadoEm || "";
+          estado.versaoDadosServidor = d.versaoGravacao || estado.versaoDadosServidor;
+          estado.atualizadoAgoraEm = Date.now();
+          aviso("Houve atualização em outro lugar. Sua mudança não foi salva. Revise a agenda e tente de novo.");
+          if (estado.tela === "principal") render();
+          atualizarEstadoSync();
+          return;
+        }
+      }
+    } catch { /* conferência falhou: segue e o erro de gravação avisa */ }
+  }
+  estado.ultimoJson = JSON.stringify(estado.dados);
+  const agoraIso = new Date().toISOString();
+  estado.baseAtualizadoEm = agoraIso;
   fsMod.setDoc(estado.fb.docRef, {
     schemaVersion: 1,
     primeiroUsoFeito: !!estado.dados.primeiroUsoFeito,
@@ -672,7 +745,8 @@ function salvar() {
     movimentacoes: estado.dados.movimentacoes,
     ajustes: estado.dados.ajustes,
     auditoria: estado.dados.auditoria || [],
-    atualizadoEm: new Date().toISOString(),
+    atualizadoEm: agoraIso,
+    versaoGravacao: VERSAO,
   }).catch((e) => aviso(mensagemErro(e)));
   tentarBackupAutomatico();
 }
@@ -2611,6 +2685,7 @@ async function checarNovaVersao() {
         .match(/versao:\s*"([\d.]+)"/)?.[1];
       if (publicada && versaoMaisNova(publicada, VERSAO)) {
         versaoNovaDetectada = publicada;
+        estado.versaoNovaDetectada = publicada;
         mostrarAvisoAtualizacao();
       }
     }
