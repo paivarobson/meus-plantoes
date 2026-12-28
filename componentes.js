@@ -17,11 +17,6 @@ export function versaoExibida(versao, sequencia) {
   if (completa) return `${completa[1]}.${completa[2]}.${completa[3]}.${completa[5]}`;
   const antiga = texto.match(/^(\d+)\.(\d+)\.(\d{8})\.(\d{4})$/);
   if (antiga && sequencia) return `${antiga[1]}.${antiga[2]}.${antiga[3]}.${sequencia}`;
-  const agrupada = texto.match(/^(\d+)\.(\d+)(?:\s|\s+a\s+\d+\.\d+\s).*?(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (agrupada && sequencia) {
-    const menor = texto.match(/a\s+\d+\.(\d+)\s/)?.[1] || agrupada[2];
-    return `${agrupada[1]}.${menor}.${agrupada[5]}${agrupada[4]}${agrupada[3]}.${sequencia}`;
-  }
   return texto;
 }
 

@@ -10,7 +10,7 @@ test("versão interna completa, exibida sem hora com identificador", () => {
   assert.match(versao, /^\d+\.\d+\.\d{8}\.\d{4}\.\d+$/);
   assert.equal(versaoExibida("1.35.20261228.1549.48"), "1.35.20261228.48");
   assert.equal(versaoExibidaRegistrada(versao), versaoExibida(versao));
-  assert.doesNotMatch(versaoExibidaRegistrada(versao), /\.1549\./);
+  assert.doesNotMatch(versaoExibidaRegistrada(versao), /\.1557\./);
 });
 
 test("todas as Novidades exibem sem hora, sequência cronológica do dia", () => {
@@ -24,10 +24,18 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
     }
   }
   const hoje = dias[0].versoes;
-  assert.equal(hoje[0].exibida, "1.35.20261228.48");
+  assert.equal(hoje[0].exibida, "1.35.20261228.49");
   assert.equal(hoje.at(-1).exibida, "1.11.20261228.1");
   assert.equal(versaoExibidaRegistrada("1.34.20261228.1524"), "1.34.20261228.47");
-  assert.equal(versaoExibidaRegistrada("1.0 a 1.7 de 18/12/2026"), "1.7.20261218.1");
+  assert.equal(versaoExibidaRegistrada("1.0.20261218.2210"), "1.0.20261218.1");
+  assert.equal(versaoExibidaRegistrada("1.7.20261218.2313"), "1.7.20261218.14");
+  assert.equal(versaoExibidaRegistrada("1.9.20261219.0639"), "1.9.20261219.2");
+  assert.equal(versaoExibidaRegistrada("1.11.20261226.2048"), "1.11.20261226.4");
+  // Nenhuma entrada agrupada: toda Novidade é uma versão real.
+  for (const n of NOVIDADES) assert.match(n.versao, /^\d+\.\d+\.\d{8}\.\d{4}(\.\d+)?$/, n.versao);
+  const porData = {};
+  for (const n of NOVIDADES) porData[n.data] = (porData[n.data] || 0) + 1;
+  assert.deepEqual(porData, { "28/12/2026": 49, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
 });
 
 test("tela usa exibida; registro interno continua completo", () => {
