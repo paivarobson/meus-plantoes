@@ -4,7 +4,11 @@
 // Regra: o texto nasce junto da publicação. Toda versão nova entra
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
+import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.35.20261228.1549.48", data: "28/12/2026",
+    melhorias: ["A versão mostrada no aplicativo agora vem sem a hora, com um número final que diferencia cada versão do dia. Vale também para as versões antigas em Novidades."],
+    correcoes: [] },
   { versao: "1.34.20261228.1524", data: "28/12/2026",
     melhorias: ["Cadastro agora pede nome e sobrenome separados, os dois obrigatórios. Conta antiga sem sobrenome recebe convite para completar, sem travar o uso."],
     correcoes: ["Novidades de volta ao desenho certo: dentro de cada dia, cada versão com suas Melhorias e Correções separadas."] },
@@ -199,10 +203,26 @@ export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
 // Correções separados (correção pedida pelo dono em 28/12/2026).
 export function agruparNovidadesPorData(novidades) {
   const dias = [];
+  const totalPorData = new Map();
+  for (const n of novidades) totalPorData.set(n.data, (totalPorData.get(n.data) || 0) + 1);
+  const posicaoPorData = new Map();
   for (const n of novidades) {
+    const posicao = posicaoPorData.get(n.data) || 0;
+    posicaoPorData.set(n.data, posicao + 1);
+    // Lista é mais nova primeiro; sequência do dia é cronológica.
+    const sequencia = totalPorData.get(n.data) - posicao;
     let dia = dias.find((d) => d.data === n.data);
     if (!dia) { dia = { data: n.data, versoes: [] }; dias.push(dia); }
-    dia.versoes.push({ versao: n.versao, melhorias: [...n.melhorias], correcoes: [...n.correcoes] });
+    dia.versoes.push({ versao: n.versao, exibida: versaoExibida(n.versao, sequencia),
+      melhorias: [...n.melhorias], correcoes: [...n.correcoes] });
   }
   return dias;
+}
+
+// Para rodapé, Conta e Auditoria: acha a sequência registrada da
+// versão antiga; versão nova já traz o identificador nela mesma.
+export function versaoExibidaRegistrada(versao) {
+  for (const dia of agruparNovidadesPorData(NOVIDADES))
+    for (const v of dia.versoes) if (v.versao === versao) return v.exibida;
+  return versaoExibida(versao);
 }

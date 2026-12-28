@@ -20,14 +20,14 @@ import {
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
-import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData } from "./novidades.js";
+import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararData, campoData, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome } from "./componentes.js";
 
-const VERSAO = "1.34.20261228.1524";
+const VERSAO = "1.35.20261228.1549.48";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
-document.getElementById("versao-app").textContent = VERSAO;
+document.getElementById("versao-app").textContent = versaoExibidaRegistrada(VERSAO);
 if (new URLSearchParams(location.search).has("atualizar"))
   history.replaceState(null, "", location.pathname + location.hash);
 
@@ -475,7 +475,7 @@ function abrirNovidades() {
     ${agruparNovidadesPorData(NOVIDADES).map((dia, indice) => `
       <details class="novidade-dia" ${indice === 0 ? "open" : ""}>
         <summary>${esc(dia.data)}</summary>
-        ${dia.versoes.map((v) => `<div class="novidade-versao"><h4>Versão ${esc(v.versao)}</h4>
+        ${dia.versoes.map((v) => `<div class="novidade-versao"><h4>Versão ${esc(v.exibida)}</h4>
           ${v.melhorias.length ? `<h5>Melhorias</h5><ul>${v.melhorias.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
           ${v.correcoes.length ? `<h5>Correções</h5><ul>${v.correcoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
         </div>`).join("")}
@@ -1726,7 +1726,7 @@ function auditoriaHtml() {
       <span class="suave">${esc(formatarInstanteFortaleza(e.quando?.em || e.em))} (Fortaleza)${e.quem?.nome || e.quem?.email ? " · " + esc(e.quem.nome || e.quem.email) : ""}${e.origem ? " · " + esc(e.origem) : ""}</span></summary>
       <p class="suave">Quem: ${esc(e.quem ? [e.quem.nome, e.quem.email, e.quem.perfil].filter(Boolean).join(" · ") : "não registrado (evento antigo)")}<br>
       Quando: ${esc(formatarInstanteFortaleza(e.quando?.em || e.em))} (Fortaleza)${e.quando?.fuso && e.quando.fuso !== "America/Fortaleza" ? " · aparelho em " + esc(e.quando.fuso) : ""}<br>
-      Origem: ${esc(e.origem || "não registrada")} · Versão: ${esc(e.versao || "não registrada")}<br>
+      Origem: ${esc(e.origem || "não registrada")} · Versão: ${esc(e.versao ? versaoExibidaRegistrada(e.versao) : "não registrada")}<br>
       Ambiente: ${esc(e.ambiente ? [e.ambiente.tipo, e.ambiente.online ? "com internet" : "sem internet", e.ambiente.plataforma, e.ambiente.fuso].filter(Boolean).join(" · ") : "não registrado")}</p>
       <p><b>Antes</b></p><pre class="auditoria-json">${esc(textoAuditoria(e.antes))}</pre>
       <p><b>Depois</b></p><pre class="auditoria-json">${esc(textoAuditoria(e.depois))}</pre>
@@ -2600,7 +2600,7 @@ function renderAjustes(alvo) {
     </details>
 
     <details class="cartao secao"><summary>Conta</summary>
-      <p class="suave">Entrando como ${esc(estado.usuario?.email || "")} · versão ${VERSAO}</p>
+      <p class="suave">Entrando como ${esc(estado.usuario?.email || "")} · versão ${versaoExibidaRegistrada(VERSAO)}</p>
       <button class="botao" id="btn-sair" type="button">Sair</button>
     </details>`;
 

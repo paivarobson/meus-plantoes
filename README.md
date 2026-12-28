@@ -168,11 +168,15 @@ gravar e conta desativada) roda no emulador; passo a passo em
 
 ## Versão
 
-Fonte única: `VERSAO` no `app.js`, no formato
-`maior.menor.AAAAMMDD.HHMM` (America/Sao_Paulo). O rodapé mostra essa
-versão e o service worker deriva o nome do cache dela, sem número
-manual próprio. O `version` do `package.json` acompanha o mesmo valor,
-e o teste do rodapé cobra os dois iguais.
+Fonte única: `VERSAO` no `app.js`, interna completa no formato
+`maior.menor.AAAAMMDD.HHMM.identificador` (America/Sao_Paulo;
+identificador é a sequência da publicação no dia). A tela mostra
+sem a hora: `maior.menor.AAAAMMDD.identificador`, inclusive nas
+versões antigas de Novidades, cuja sequência sai da ordem do dia.
+A interna completa continua registrada no servidor, na auditoria,
+no backup e no feedback. O service worker deriva o nome do cache
+dela, sem número manual próprio. O `version` do `package.json`
+acompanha o mesmo valor, e o teste do rodapé cobra os dois iguais.
 
 ## Limitações conhecidas
 

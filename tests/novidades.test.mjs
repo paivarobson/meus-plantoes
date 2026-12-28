@@ -42,7 +42,7 @@ test("botão Novidades no rodapé ligado", () => {
   assert.match(app, /abrirNovidades/);
   // Sem este import o módulo morre antes de iniciar a conta e a tela
   // fica presa em Carregando (defeito da 1.12.20261228.1037).
-  assert.match(app, /import \{ NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData \} from "\.\/novidades\.js";/);
+  assert.match(app, /import \{ NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada \} from "\.\/novidades\.js";/);
 });
 test("botão voltar ao topo dentro de Novidades aparece após rolar e volta suave", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -74,7 +74,7 @@ test("novidades por data, versão dentro do dia, Melhorias e Correções dentro 
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.novidade-dia summary\{[^}]*min-height:44px/);
   assert.match(app, /dia\.versoes\.map\(\(v\)/);
-  assert.match(app, /<div class="novidade-versao"><h4>Versão \$\{esc\(v\.versao\)\}<\/h4>/);
+  assert.match(app, /<div class="novidade-versao"><h4>Versão \$\{esc\(v\.exibida\)\}<\/h4>/);
   assert.match(app, /<h5>Melhorias<\/h5>/);
   assert.match(app, /<h5>Correções<\/h5>/);
 });

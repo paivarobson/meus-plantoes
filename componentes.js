@@ -7,6 +7,24 @@
 export const POR_PAGINA = 20; // histórico e auditoria, poucos por vez
 export const ADMIN_POR_PAGINA = 10; // listas da Administração
 
+// Versão exibida sem hora (D69): interna completa
+// maior.menor.AAAAMMDD.HHMM.identificador fica registrada; tela
+// mostra maior.menor.AAAAMMDD.identificador. Versão antiga sem
+// identificador recebe a sequência do dia ao agrupar Novidades.
+export function versaoExibida(versao, sequencia) {
+  const texto = String(versao || "").trim();
+  const completa = texto.match(/^(\d+)\.(\d+)\.(\d{8})\.(\d{4})\.(\d+)$/);
+  if (completa) return `${completa[1]}.${completa[2]}.${completa[3]}.${completa[5]}`;
+  const antiga = texto.match(/^(\d+)\.(\d+)\.(\d{8})\.(\d{4})$/);
+  if (antiga && sequencia) return `${antiga[1]}.${antiga[2]}.${antiga[3]}.${sequencia}`;
+  const agrupada = texto.match(/^(\d+)\.(\d+)(?:\s|\s+a\s+\d+\.\d+\s).*?(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (agrupada && sequencia) {
+    const menor = texto.match(/a\s+\d+\.(\d+)\s/)?.[1] || agrupada[2];
+    return `${agrupada[1]}.${menor}.${agrupada[5]}${agrupada[4]}${agrupada[3]}.${sequencia}`;
+  }
+  return texto;
+}
+
 export function esc(texto) {
   return String(texto ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
