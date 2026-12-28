@@ -46,26 +46,41 @@ export function tituloMes(mes) {
   const [a, m] = String(mes).split("-").map(Number);
   return `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} de ${a}`;
 }
-export function mascararData(texto) {
-  const n = String(texto || "").replace(/\D/g, "").slice(0, 8);
-  if (n.length <= 2) return n;
-  if (n.length <= 4) return `${n.slice(0, 2)}/${n.slice(2)}`;
-  return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
+// Data completa: seletor de calendário do aparelho (D81). O campo
+// de texto com máscara regrediu porque a máscara deixou de ser
+// aplicada ao digitar e o iPhone mostrava 28122026 sem barras,
+// travando a troca. Seletor nativo não depende de máscara nem de
+// barra no teclado; o valor lido é aaaa-mm-dd.
+export function campoData(id, valor = "") {
+  return `<input type="date" id="${id}" lang="pt-BR" autocomplete="off"
+    aria-describedby="${id}-ajuda" value="${esc(valor)}">
+    <small class="suave" id="${id}-ajuda">Toque para escolher a data no calendário do aparelho.</small>`;
 }
-export function campoData(id) {
+// Dia e mês sem ano (feriado que repete todo ano): não cabe no
+// seletor de data completa, então segue texto só com números e a
+// barra entra sozinha pelo ouvinte global de data-mascara.
+export function mascararDiaMes(texto) {
+  const n = String(texto || "").replace(/\D/g, "").slice(0, 4);
+  return n.length <= 2 ? n : `${n.slice(0, 2)}/${n.slice(2)}`;
+}
+export function campoDiaMes(id) {
   return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
-    data-mascara="data" aria-describedby="${id}-ajuda"
-    placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10">
-    <small class="suave" id="${id}-ajuda">Digite só os números. Exemplo: 09012027</small>`;
+    data-mascara="dia-mes" aria-describedby="${id}-ajuda"
+    placeholder="dd/mm" pattern="[0-9]{2}/[0-9]{2}" maxlength="5">
+    <small class="suave" id="${id}-ajuda">Digite só os números. Exemplo: 1508</small>`;
 }
 export function campoHora(id, valor) {
   return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
-    placeholder="hh:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" value="${esc(texto)}">`;
+    placeholder="hh:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" value="${esc(valor)}">`;
 }
+// Lê o valor do seletor do aparelho (aaaa-mm-dd) e, por segurança,
+// também dd/mm/aaaa e só números ddmmaaaa. Devolve aaaa-mm-dd.
 export function lerDataBr(texto) {
-  const m = String(texto || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!m) return "";
-  const [, d, mes, a] = m;
+  const t = String(texto || "").trim();
+  const iso = t.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const br = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/) || t.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (!iso && !br) return "";
+  const a = iso ? iso[1] : br[3], mes = iso ? iso[2] : br[2], d = iso ? iso[3] : br[1];
   const data = `${a}-${mes}-${d}`;
   const dt = new Date(data + "T12:00:00Z");
   return dt.getUTCDate() === Number(d) && dt.getUTCMonth() === Number(mes) - 1 ? data : "";

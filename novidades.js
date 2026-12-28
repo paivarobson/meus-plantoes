@@ -17,6 +17,14 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.40.20261228.1701.62", data: "28/12/2026",
+    melhorias: ["Valores agora mostra previsão do líquido com os descontos que você configurar nos Ajustes, mostrando a base de cada desconto."],
+    correcoes: [] },
+  { versao: "1.39.20261228.1700.61", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Outro dia da troca agora abre o calendário do aparelho para escolher a data. Antes era campo de números e a data podia ficar sem barras, travando o registro."] },
+  { versao: "1.39.20261228.1658.60", data: "28/12/2026", interna: true,
+    melhorias: [], correcoes: [] },
   { versao: "1.38.20261228.1653.59", data: "28/12/2026",
     melhorias: ["Backup no seu próprio Google Drive agora está ligado: em Ajustes, conecte sua conta e guarde só os seus plantões lá."],
     correcoes: [] },

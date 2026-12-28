@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8") + readFileSync(new URL("../componentes.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
-test("data e hora pt-BR controlado, sem campo nativo", () => {
-  assert.doesNotMatch(app, /type="date"|type="time"/);
-  assert.match(app, /placeholder="dd\/mm\/aaaa"/);
+test("data completa no seletor do aparelho, hora pt-BR controlada (D81)", () => {
+  assert.match(app, /type="date"/);
+  assert.doesNotMatch(app, /type="time"/);
+  assert.doesNotMatch(app, /placeholder="dd\/mm\/aaaa"/);
   assert.match(app, /placeholder="hh:mm"/);
   assert.match(app, /lerDataBr/);
   assert.match(app, /lerHoraBr/);
@@ -39,17 +40,20 @@ test("aviso de nova versão só na tela principal", () => {
   assert.match(app, /function mostrarAvisoAtualizacao\(\) \{\n  if \(estado\.tela !== "principal"\) return;/);
 });
 
-test("máscara de data só com números, sem barra no teclado", () => {
-  assert.match(app, /function mascararData/);
-  assert.match(app, /data-mascara="data"/);
-  assert.match(app, /Digite só os números\. Exemplo: 09012027/);
-  const fn = app.match(/function mascararData[\s\S]*?\n}/)[0];
-  const mascararData = new Function(fn + "; return mascararData;")();
-  assert.equal(mascararData("09012027"), "09/01/2027");
-  assert.equal(mascararData("29012027"), "29/01/2027");
-  assert.equal(mascararData("09/01/2027"), "09/01/2027");
-  assert.equal(mascararData("0901"), "09/01");
-  assert.equal(mascararData(""), "");
+test("outro dia da troca: seletor do aparelho, sem número sem barra (D81)", async () => {
+  const comp = await import("../componentes.js");
+  assert.match(comp.campoData("acao-troca-outro"), /type="date"/);
+  assert.match(comp.campoData("acao-troca-outro"), /calendário do aparelho/);
+  assert.equal(comp.lerDataBr("2026-12-28"), "2026-12-28");
+  assert.equal(comp.lerDataBr("28/12/2026"), "2026-12-28");
+  assert.equal(comp.lerDataBr("28122026"), "2026-12-28");
+  assert.equal(comp.lerDataBr("2026-02-31"), "");
+  assert.equal(comp.lerDataBr(""), "");
+  assert.match(comp.campoDiaMes("aj-novo-feriado-data"), /data-mascara="dia-mes"/);
+  assert.equal(comp.mascararDiaMes("1508"), "15/08");
+  assert.match(app, /e\.target\.value = mascararDiaMes\(e\.target\.value\)/);
+  assert.doesNotMatch(app, /function mascararData|Exemplo: 09012027/);
+  assert.match(comp.campoHora("aj-inicio-diurno", "07:00"), /value="07:00"/);
 });
 
 test("nova versão: atualizar agora, depois, campo não salvo, sem recarregar sozinho (D44)", () => {

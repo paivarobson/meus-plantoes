@@ -282,6 +282,20 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Clique real exige navegador com conta de teste.",
           "evidencia": "evidencias/<versao>/ajustes.png"
+        },
+        {
+          "id": "aj-desc-adicionar",
+          "caso": "Abrir Ajustes, acionar aj-desc-adicionar e conferir descontos configurados sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real logado não coberto nesta máquina",
+          "evidencia": "evidencias/<versao>/ajustes.png"
+        },
+        {
+          "id": "aj-desc-demonstrativo",
+          "caso": "Abrir Ajustes, acionar aj-desc-demonstrativo e conferir descontos configurados sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real logado não coberto nesta máquina",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         }
       ],
       "evidencia": "evidencias/<versao>/ajustes.png"
@@ -674,6 +688,13 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png"
+        },
+        {
+          "id": "acao-troca-outro",
+          "caso": "Abrir detalhe do dia, escolher o outro dia da troca no seletor de data do aparelho e conferir que não fica número sem barra nem erro.",
+          "evidencia": "evidencias/<versao>/detalhe-dia-e-movimentar.png",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real logado não coberto nesta máquina; caso estático confere seletor nativo e leitura da data."
         },
         {
           "id": "acao-turno",

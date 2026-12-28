@@ -52,6 +52,7 @@ export const AJUSTES_PADRAO = {
   janelaFimDia: 20,
   visaoCalendario: "mes", // "mes" | "linha_do_tempo"
   projecaoLigada: true, // mês futuro sem escala: trabalha 1, folga 2
+  descontosFolha: [], // [{id,nome,tipo:"percentual"|"fixo",percentual,valorCentavos,ativo}]
   backupAutomaticoDrive: false,
   ultimoBackupDrive: "",
 };
@@ -666,6 +667,49 @@ export function previsaoDaJanela(originais, movimentacoes, ajustes, dataRef) {
     erros: [...new Set(erros)],
     conflitos: agenda.conflitos,
   };
+}
+
+// Líquido previsto só com desconto configurado pela pessoa (D80).
+// Percentual incide sobre o bruto previsto; fixo é valor da janela.
+// Sem desconto ativo, líquido vem null: nunca inventar percentual.
+export const DESCONTOS_DEMONSTRATIVO = [
+  { id: "inss", nome: "INSS", tipo: "percentual", percentual: 20, baseCalculo: "bruto", valorCentavos: null, ativo: true },
+  { id: "fc", nome: "FC", tipo: "percentual", percentual: 0.5, baseCalculo: "apos_primeiro", valorCentavos: null, ativo: true },
+  { id: "fpdj", nome: "FPDJ", tipo: "percentual", percentual: 1, baseCalculo: "apos_primeiro", valorCentavos: null, ativo: true },
+];
+export function previsaoLiquida(brutoCentavos, ajustes) {
+  const a = ajustesComPadrao(ajustes);
+  const lista = Array.isArray(a.descontosFolha) ? a.descontosFolha : [];
+  const itens = [], erros = [];
+  let saldoCentavos = brutoCentavos;
+  let saldoAposPrimeiroCentavos = null;
+  for (const d of lista) {
+    if (!d || d.ativo === false) continue;
+    const nome = String(d.nome || "Desconto").trim() || "Desconto";
+    if (d.tipo === "fixo") {
+      if (!Number.isFinite(d.valorCentavos) || d.valorCentavos < 0) { erros.push(`Desconto "${nome}" inválido nos Ajustes.`); continue; }
+      const valor = Math.round(d.valorCentavos);
+      itens.push({ nome, tipo: "fixo", valorCentavos: valor, base: "valor fixo da folha" });
+      if (saldoCentavos !== null) saldoCentavos -= valor;
+      if (saldoAposPrimeiroCentavos === null) saldoAposPrimeiroCentavos = saldoCentavos;
+    } else {
+      if (!Number.isFinite(d.percentual) || d.percentual < 0 || d.percentual > 100) { erros.push(`Desconto "${nome}" inválido nos Ajustes.`); continue; }
+      const sobreSaldo = d.baseCalculo === "apos_primeiro";
+      const baseCentavos = sobreSaldo ? saldoAposPrimeiroCentavos : brutoCentavos;
+      const valor = baseCentavos === null ? null : Math.round(baseCentavos * d.percentual / 100);
+      itens.push({ nome, tipo: "percentual", percentual: d.percentual, baseCalculo: sobreSaldo ? "apos_primeiro" : "bruto",
+        valorCentavos: valor,
+        base: `${String(d.percentual).replace(".", ",")}% ${sobreSaldo ? "do saldo após o primeiro desconto" : "do bruto previsto"}` });
+      if (saldoCentavos !== null && valor !== null) saldoCentavos -= valor;
+      if (saldoAposPrimeiroCentavos === null) saldoAposPrimeiroCentavos = saldoCentavos;
+    }
+  }
+  const totalDescontosCentavos = brutoCentavos === null || erros.length ? null
+    : itens.reduce((t, i) => t + i.valorCentavos, 0);
+  return { itens, erros, totalDescontosCentavos,
+    liquidoCentavos: totalDescontosCentavos === null || !itens.length ? null
+      : Math.max(0, brutoCentavos - totalDescontosCentavos),
+    configurado: itens.length > 0 };
 }
 
 export function formatarReais(centavos) {
