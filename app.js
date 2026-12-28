@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261226.2054";
+const VERSAO = "1.11.20261228.0958";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -92,10 +92,21 @@ function fmtDataCurta(data) {
 // idioma do navegador (12/26/2026, 07:00 PM). Texto com máscara leve
 // mantém dd/mm/aaaa e 24h em qualquer aparelho; o dado gravado continua
 // ISO (aaaa-mm-dd) e HH:mm.
+function mascararData(texto) {
+  const n = String(texto || "").replace(/\D/g, "").slice(0, 8);
+  if (n.length <= 2) return n;
+  if (n.length <= 4) return `${n.slice(0, 2)}/${n.slice(2)}`;
+  return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
+}
 function campoData(id) {
   return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
-    placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10">`;
+    data-mascara="data" aria-describedby="${id}-ajuda"
+    placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10">
+    <small class="suave" id="${id}-ajuda">Digite só os números. Exemplo: 09012027</small>`;
 }
+document.addEventListener("input", (e) => {
+  if (e.target?.dataset?.mascara === "data") e.target.value = mascararData(e.target.value);
+});
 function campoHora(id, valor) {
   return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
     placeholder="hh:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" value="${esc(valor)}">`;
@@ -1536,7 +1547,7 @@ function abrirDia(data) {
   });
   if (campo("acao-troca")) campo("acao-troca").addEventListener("click", () => {
     const outro = lerDataBr(campo("acao-troca-outro").value);
-    if (!outro) { aviso("Escreva o outro dia da troca como dd/mm/aaaa."); return; }
+    if (!outro) { aviso("Digite o outro dia da troca só com números. Exemplo: 09012027."); return; }
     if (outro === data) { aviso("Os dois dias da troca precisam ser diferentes."); return; }
     const trabalho = diasDeTrabalho(agenda);
     const aposDobra = (d) => { const q = agenda.get(somarDias(d, -1)); return q?.turno === "24h" && q.tipo !== "cedido"; };

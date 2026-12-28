@@ -30,3 +30,16 @@ test("mostrar senha junto do campo", () => {
 test("aviso de nova versão só na tela principal", () => {
   assert.match(app, /meus-plantoes-atualizado" && estado\.tela === "principal"/);
 });
+
+test("máscara de data só com números, sem barra no teclado", () => {
+  assert.match(app, /function mascararData/);
+  assert.match(app, /data-mascara="data"/);
+  assert.match(app, /Digite só os números\. Exemplo: 09012027/);
+  const fn = app.match(/function mascararData[\s\S]*?\n}/)[0];
+  const mascararData = new Function(fn + "; return mascararData;")();
+  assert.equal(mascararData("09012027"), "09/01/2027");
+  assert.equal(mascararData("29012027"), "29/01/2027");
+  assert.equal(mascararData("09/01/2027"), "09/01/2027");
+  assert.equal(mascararData("0901"), "09/01");
+  assert.equal(mascararData(""), "");
+});
