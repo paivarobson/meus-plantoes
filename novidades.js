@@ -2,6 +2,9 @@
 // Regra: o texto nasce junto da publicação. Toda versão nova entra
 // aqui, no topo, na mesma entrega que sobe a versão.
 export const NOVIDADES = [
+  { versao: "1.17.20261228.1221", data: "28/12/2026", itens: [
+    "Correção: o aviso de nova versão some depois de atualizar. Antes ele podia voltar toda vez, mesmo já estando na versão nova.",
+  ]},
   { versao: "1.17.20261228.1217", data: "28/12/2026", itens: [
     "Novidades agora mostra também o que mudou desde a primeira versão, agrupado por dia.",
   ]},

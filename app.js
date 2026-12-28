@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.17.20261228.1217";
+const VERSAO = "1.17.20261228.1221";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2703,7 +2703,14 @@ function versaoMaisNova(publicada, atual) {
 }
 function mostrarAvisoAtualizacao() {
   if (estado.tela !== "principal") return;
-  if (versaoNovaDetectada && versaoNovaDetectada === versaoDispensada) return;
+  // Sem versão mais nova detectada, nenhum aviso: a mensagem do
+  // service worker sozinha não mostra aviso em quem já atualizou.
+  if (!versaoNovaDetectada || !versaoMaisNova(versaoNovaDetectada, VERSAO)) {
+    const caixa = document.getElementById("aviso-atualizacao");
+    if (caixa) caixa.hidden = true;
+    return;
+  }
+  if (versaoNovaDetectada === versaoDispensada) return;
   const caixa = document.getElementById("aviso-atualizacao");
   if (caixa) caixa.hidden = false;
 }
@@ -2718,6 +2725,12 @@ function escutarVersaoPublicada() {
         versaoNovaDetectada = publicada;
         estado.versaoNovaDetectada = publicada;
         mostrarAvisoAtualizacao();
+      } else {
+        // Já está na versão publicada: limpa e esconde o aviso.
+        versaoNovaDetectada = null;
+        estado.versaoNovaDetectada = null;
+        const caixa = document.getElementById("aviso-atualizacao");
+        if (caixa) caixa.hidden = true;
       }
     },
     () => { /* sem o documento ainda: nenhum aviso, sem erro na tela */ },
@@ -2727,10 +2740,21 @@ document.getElementById("atualizar-depois")?.addEventListener("click", () => {
   versaoDispensada = versaoNovaDetectada;
   document.getElementById("aviso-atualizacao").hidden = true;
 });
-document.getElementById("atualizar-agora")?.addEventListener("click", () => {
+document.getElementById("atualizar-agora")?.addEventListener("click", async () => {
   const folhaAberta = !document.getElementById("folha")?.hidden;
   if ((campoMexido || folhaAberta) &&
       !confirm("Há campo preenchido que pode não ter sido salvo. Atualizar mesmo assim e perder o que não foi salvo?")) return;
+  // Limpa o cache do código antes de recarregar: sem isso, o
+  // aparelho podia servir o código antigo de novo e o aviso de
+  // nova versão voltava em laço, por mais que clicasse.
+  try {
+    if ("caches" in window) {
+      const chaves = await caches.keys();
+      await Promise.all(chaves.filter((c) => c.startsWith("meus-plantoes-")).map((c) => caches.delete(c)));
+    }
+    const registro = await navigator.serviceWorker?.getRegistration();
+    await registro?.update();
+  } catch { /* recarrega mesmo assim */ }
   location.reload();
 });
 if ("serviceWorker" in navigator) {

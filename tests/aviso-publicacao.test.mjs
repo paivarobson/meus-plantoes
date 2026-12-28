@@ -44,3 +44,15 @@ test("gravação confirma antes da mensagem de sucesso e desfaz em erro", () => 
   assert.match(app, /if \(await salvar\(\)\) aviso\("Plantão original removido\."\)/);
   assert.doesNotMatch(app, /salvar\(\); fecharFolha\(\); render\(\); aviso\(/);
 });
+
+test("aviso some quando já está na versão publicada, sem laço", () => {
+  const app = ler("app.js");
+  // Defeito relatado em 28/12: clicar Atualizar atualizava, mas o
+  // aviso permanecia. Mensagem do service worker sozinha não mostra
+  // aviso; só versão publicada mais nova que a do código mostra.
+  assert.match(app, /!versaoNovaDetectada \|\| !versaoMaisNova\(versaoNovaDetectada, VERSAO\)/);
+  assert.match(app, /Já está na versão publicada: limpa e esconde o aviso/);
+  // Atualizar limpa o cache do código antes de recarregar.
+  assert.match(app, /caches\.delete\(c\)/);
+  assert.match(app, /registro\?\.update\(\)/);
+});
