@@ -2,6 +2,10 @@
 // Regra: o texto nasce junto da publicação. Toda versão nova entra
 // aqui, no topo, na mesma entrega que sobe a versão.
 export const NOVIDADES = [
+  { versao: "1.17.20261228.1235", data: "28/12/2026", itens: [
+    "Correção: o pontinho vermelho de Novidades some depois de abrir a tela.",
+    "Correção: ao trocar entre Tenho convite e Lista de espera, o e-mail digitado não volta ao valor antigo e o aviso de erro não fica preso na outra aba.",
+  ]},
   { versao: "1.17.20261228.1221", data: "28/12/2026", itens: [
     "Correção: o aviso de nova versão some depois de atualizar. Antes ele podia voltar toda vez, mesmo já estando na versão nova.",
   ]},

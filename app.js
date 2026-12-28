@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.17.20261228.1221";
+const VERSAO = "1.17.20261228.1235";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -837,6 +837,18 @@ function telaEntrar() {
         <button class="link-botao" id="btn-modo" type="button">Tenho um convite</button>
       </div>`}
     </section>`;
+  // Campo digitado é a fonte: sincronizar a cada tecla para trocar
+  // de aba não ressuscitar valor velho, e erro some ao corrigir.
+  const campoEmail = document.getElementById("campo-email");
+  campoEmail.addEventListener("input", () => {
+    estado.emailDigitado = campoEmail.value;
+    if (estado.erroEntrar) { estado.erroEntrar = ""; document.querySelector(".erro")?.remove(); }
+  });
+  const campoNome = document.getElementById("campo-nome");
+  if (campoNome) campoNome.addEventListener("input", () => {
+    estado.nomeDigitado = campoNome.value;
+    if (estado.erroEntrar) { estado.erroEntrar = ""; document.querySelector(".erro")?.remove(); }
+  });
   const campoCodigoMascara = document.getElementById("campo-codigo");
   if (campoCodigoMascara) campoCodigoMascara.addEventListener("input", () => {
     campoCodigoMascara.value = formatarCodigo(campoCodigoMascara.value);
@@ -863,13 +875,13 @@ function telaEntrar() {
     } catch (e) { estado.erroEntrar = mensagemErro(e); render(); }
   });
   const voltar = document.getElementById("btn-voltar-entrar");
-  if (voltar) voltar.addEventListener("click", () => { estado.modoEntrar = "entrar"; estado.erroEntrar = ""; render(); });
+  if (voltar) voltar.addEventListener("click", () => { estado.emailDigitado = campoEmail.value; estado.modoEntrar = "entrar"; estado.erroEntrar = ""; render(); });
   const tabC = document.getElementById("tab-convite");
-  if (tabC) tabC.addEventListener("click", () => { estado.abaCriar = "convite"; render(); });
+  if (tabC) tabC.addEventListener("click", () => { estado.emailDigitado = campoEmail.value; estado.erroEntrar = ""; estado.abaCriar = "convite"; render(); });
   const tabE = document.getElementById("tab-espera");
-  if (tabE) tabE.addEventListener("click", () => { estado.abaCriar = "espera"; render(); });
+  if (tabE) tabE.addEventListener("click", () => { estado.emailDigitado = campoEmail.value; estado.erroEntrar = ""; estado.abaCriar = "espera"; render(); });
   const modo = document.getElementById("btn-modo");
-  if (modo) modo.addEventListener("click", () => { estado.modoEntrar = "criar"; estado.abaCriar = "convite"; estado.erroEntrar = ""; render(); });
+  if (modo) modo.addEventListener("click", () => { estado.emailDigitado = campoEmail.value; estado.modoEntrar = "criar"; estado.abaCriar = "convite"; estado.erroEntrar = ""; render(); });
   document.getElementById("form-entrar").addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = document.getElementById("campo-email").value.trim();
