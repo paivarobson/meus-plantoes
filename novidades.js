@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.28.20261228.1454", data: "28/12/2026",
+    melhorias: ["Ver como usuário agora é fiel: mesma tela e todas as funções da usuária, em simulação. Dá para testar marcar, trocar, ceder, lançar escala, histórico, Conta, Valores e Ajustes, e nada é salvo. Sair descarta a simulação."],
+    correcoes: [] },
   { versao: "1.27.20261228.1452", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Detalhe do dia agora tem um botão Fechar só, centralizado embaixo. Antes apareciam dois."] },

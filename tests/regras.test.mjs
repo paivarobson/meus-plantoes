@@ -315,8 +315,8 @@ test("trocado indica folga sem trocar nome: legenda, detalhe e cor (D46)", async
   const { readFile } = await import("node:fs/promises");
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
   const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
-  assert.equal((app.match(/Trocado = folga ⇄/g) || []).length, 2);
-  assert.equal((app.match(/Folga neste dia\. Dia da/g) || []).length, 2);
+  assert.equal((app.match(/Trocado = folga ⇄/g) || []).length, 1); // mesma tela no modo ver como usuário
+  assert.equal((app.match(/Folga neste dia\. Dia da/g) || []).length, 1); // detalhe único, também na simulação
   assert.match(css, /--trocado:#d3e9c8/);
   assert.match(css, /--folga: #d3e9c8/);
 });

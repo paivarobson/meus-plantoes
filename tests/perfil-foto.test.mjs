@@ -11,7 +11,7 @@ test("perfil no topo com foto ou iniciais abre opções", () => {
   assert.match(app, /id="menu-perfil" role="menu"/);
   for (const opcao of ["conta", "valores", "ajustes", "novidades", "feedback", "sair"])
     assert.match(app, new RegExp(`data-perfil-opcao="${opcao}"`));
-  assert.match(app, /avatarHtml\(nome, estado\.perfil\?\.foto, "avatar-topo"\)/);
+  assert.match(app, /avatarHtml\(nome, fotoTopo, "avatar-topo"\)/);
   assert.match(css, /\.perfil-topo-botao\{width:48px;height:48px/);
   assert.match(css, /\.menu-perfil\{position:absolute;right:0/);
   // Conta continua abaixo da agenda.

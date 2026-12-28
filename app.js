@@ -22,7 +22,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.27.20261228.1452";
+const VERSAO = "1.28.20261228.1454";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -71,7 +71,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "", buscaAuditoria: "", limiteAuditoria: 20,
-  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, menuPerfilAberto: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, dados, mes } ver como usuário, só leitura, sem valores
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, menuPerfilAberto: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, mes, dadosAdmin } simulação fiel sem persistência, sem valores
 };
 
 // ---------- utilidades ----------
@@ -174,7 +174,7 @@ function guardarCodigoDigitado(codigo) {
 function codigoGuardado() {
   return normalizarCodigo(localStorage.getItem("mp-convite-codigo") || "");
 }
-function dadosAtivos() { return estado.modoVerComo?.dados || estado.dados; }
+function dadosAtivos() { return estado.dados; }
 function ajustes() { return ajustesComPadrao(dadosAtivos()?.ajustes); }
 function rotuloTurno(turno) {
   return horaCompletaTurno(turno, ajustes());
@@ -183,7 +183,8 @@ function rotuloTurno(turno) {
 let avisoTimer = null;
 function aviso(texto) {
   const el = document.getElementById("aviso");
-  el.textContent = texto;
+  el.textContent = estado.modoVerComo && !/simula/i.test(texto)
+    ? texto + " Simulação: nada foi salvo." : texto;
   el.hidden = false;
   clearTimeout(avisoTimer);
   avisoTimer = setTimeout(() => { el.hidden = true; }, 3600);
@@ -232,18 +233,20 @@ function avatarHtml(nome, foto, classe = "") {
 function atualizarPerfilTopo() {
   const alvo = document.getElementById("perfil-topo");
   if (!alvo) return;
-  const mostrar = estado.tela === "principal" && estado.usuario && estado.perfil && !estado.modoVerComo;
+  const mostrar = estado.tela === "principal" && estado.usuario && estado.perfil;
   alvo.hidden = !mostrar;
   if (!mostrar) { estado.menuPerfilAberto = false; alvo.innerHTML = ""; return; }
   const nome = nomeDaConta() || "Pessoa usuária";
+  const fotoTopo = estado.modoVerComo ? estado.modoVerComo.perfil?.foto : estado.perfil?.foto;
+  const emailTopo = estado.modoVerComo ? estado.modoVerComo.perfil?.email : estado.usuario?.email;
   alvo.innerHTML = `
     <button class="perfil-topo-botao" id="btn-perfil-topo" type="button"
       aria-haspopup="menu" aria-expanded="${estado.menuPerfilAberto}" aria-label="Abrir opções da conta de ${esc(nome)}">
-      ${avatarHtml(nome, estado.perfil?.foto, "avatar-topo")}
+      ${avatarHtml(nome, fotoTopo, "avatar-topo")}
     </button>
     <div class="menu-perfil" id="menu-perfil" role="menu" ${estado.menuPerfilAberto ? "" : "hidden"}>
-      <div class="menu-perfil-cabecalho">${avatarHtml(nome, estado.perfil?.foto)}
-        <div><b>${esc(nome)}</b><small>${esc(estado.usuario?.email || "")}</small></div>
+      <div class="menu-perfil-cabecalho">${avatarHtml(nome, fotoTopo)}
+        <div><b>${esc(nome)}</b><small>${esc(emailTopo || "")}</small></div>
       </div>
       <button type="button" role="menuitem" data-perfil-opcao="conta">Conta</button>
       <button type="button" role="menuitem" data-perfil-opcao="valores">Valores</button>
@@ -302,6 +305,13 @@ async function comprimirFotoPerfil(arquivo) {
 }
 async function salvarFotoPerfil(foto) {
   if (!fotoPerfilValida(foto)) throw new Error("Foto inválida.");
+  if (estado.modoVerComo) {
+    estado.modoVerComo.perfil = { ...estado.modoVerComo.perfil, foto };
+    auditar(foto ? "foto-perfil" : "remover-foto-perfil",
+      foto ? "Foto de perfil atualizada" : "Foto de perfil removida",
+      { antes: null, depois: foto ? "com foto" : "sem foto", origem: "conta" });
+    salvar(); return;
+  }
   const antes = estado.perfil?.foto ? "com foto" : "sem foto";
   const { fsMod, db } = estado.fb;
   await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid),
@@ -404,6 +414,11 @@ async function enviarFeedback() {
   const texto = document.getElementById("feedback-texto").value.trim();
   const erro = document.getElementById("feedback-erro");
   if (!texto) { erro.textContent = "Escreva sua sugestão."; erro.hidden = false; return; }
+  if (estado.modoVerComo) {
+    fecharFolha(); imagemFeedback = null;
+    aviso("Feedback simulado: nada foi enviado.");
+    return;
+  }
   const botao = document.getElementById("feedback-enviar");
   botao.disabled = true; botao.textContent = "Enviando…";
   const nome = ajustes().nome || estado.perfil?.nome || "Pessoa usuária";
@@ -594,12 +609,22 @@ function nomeCadastroGuardado(email) {
   } catch { return ""; }
 }
 function nomeDaConta() {
+  if (estado.modoVerComo)
+    return String(estado.modoVerComo.perfil?.nome || estado.dados?.ajustes?.nome || "").trim();
   return String(estado.perfil?.nome || estado.dados?.ajustes?.nome || "").trim();
 }
 // Salva nome confirmado pela pessoa no perfil e nos ajustes.
 async function salvarNomeConfirmado(nome) {
   const limpo = String(nome || "").trim().slice(0, 120);
   if (!limpo) throw new Error("Escreva seu nome.");
+  if (estado.modoVerComo) {
+    estado.modoVerComo.perfil = { ...estado.modoVerComo.perfil, nome: limpo };
+    if (estado.dados) {
+      estado.dados.ajustes = { ...estado.dados.ajustes, nome: limpo };
+      salvar();
+    }
+    return limpo;
+  }
   const { fsMod, db } = estado.fb;
   await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid),
     { nome: limpo, atualizadoEm: new Date().toISOString() });
@@ -882,6 +907,13 @@ async function entrarNaConta() {
       auditoria: d.auditoria || [],
     };
     const json = JSON.stringify(novo);
+    if (estado.modoVerComo) {
+      // Mudança da conta do administrador durante a simulação fica
+      // guardada para restaurar ao sair, sem tocar na cópia simulada.
+      estado.modoVerComo.dadosAdmin = novo;
+      estado.ultimoJson = json;
+      return;
+    }
     if (json !== estado.ultimoJson) {
       estado.dados = novo;
       estado.ultimoJson = json;
@@ -966,6 +998,7 @@ function auditar(acao, detalhe, extra = {}) {
 // Sem Client ID configurado, não tenta nada e a tela explica.
 let backupAutoTentadoEm = "";
 async function tentarBackupAutomatico() {
+  if (estado.modoVerComo) return;
   const a = ajustes();
   if (!a.backupAutomaticoDrive || !driveConfigurado() || !driveConectado()) return;
   const dia = hoje();
@@ -987,7 +1020,9 @@ async function tentarBackupAutomatico() {
 // no aparelho e envia quando a conexão voltar.
 let filaSalvar = Promise.resolve();
 function salvar() {
-  if (estado.modoVerComo) { aviso("Modo ver como usuário: somente leitura, nada foi salvo."); return Promise.resolve(false); }
+  // Simulação fiel: a função roda na cópia e responde como se
+  // salvasse, mas nada sai do aparelho nem grava no servidor.
+  if (estado.modoVerComo) return Promise.resolve(true);
   // Toda escrita audita: se a ação não registrou evento próprio,
   // registra aqui a diferença antes/depois contra o último salvo.
   try {
@@ -1096,6 +1131,7 @@ async function salvarAgora(pretendido) {
 }
 
 async function sair() {
+  if (estado.modoVerComo) { sairModoVerComo(); return; }
   localStorage.removeItem("mp-convite-codigo");
   fecharFolha();
   if (estado.fb?.pararEscuta) estado.fb.pararEscuta();
@@ -1545,6 +1581,9 @@ function telaPrincipal() {
   const pedirNome = !nomeDaConta()
     && sessionStorage.getItem("mp-nome-depois") !== estado.usuario?.uid;
   appEl.innerHTML = `
+    ${estado.modoVerComo ? `<section class="cartao"><h2>Vendo como ${esc(estado.modoVerComo.perfil.nome || "Sem nome")}</h2>
+      <p class="suave">${esc(estado.modoVerComo.perfil.email || "")} · simulação fiel, sem valores: todas as funções funcionam na cópia e nada é salvo. Sair descarta a simulação.</p>
+      <button class="botao principal" id="btn-sair-ver-como" type="button">Sair do modo ver como usuário</button></section>` : ""}
     ${pedirNome ? `<section class="cartao">
       <h2>Complete seu nome</h2>
       <p class="suave">Sua conta ainda está sem nome. Escreva como quer aparecer. Pode deixar para depois, o aplicativo continua funcionando.</p>
@@ -1580,6 +1619,7 @@ function telaPrincipal() {
       }
     });
   }
+  document.getElementById("btn-sair-ver-como")?.addEventListener("click", sairModoVerComo);
   atualizarEstadoSync();
   const alvo = document.getElementById("conteudo-aba");
   if (estado.aba === "valores") renderValores(alvo);
@@ -1596,7 +1636,7 @@ function voltarCalendario(alvo) {
   b.addEventListener("click", async () => {
     // Calendário padrão definido vale também ao voltar: abre a
     // agenda padrão, não a do administrador.
-    if (await abrirCalendarioPadraoSeHouver(true)) return;
+    if (!estado.modoVerComo && await abrirCalendarioPadraoSeHouver(true)) return;
     estado.aba = "calendario"; render();
   });
   alvo.prepend(b);
@@ -1730,6 +1770,7 @@ function auditoriaHtml() {
 }
 
 function exportarIcs() {
+  if (estado.modoVerComo) { aviso("Exportação simulada: nenhum arquivo foi gerado."); return; }
   let ics;
   try { ics = gerarIcs(estado.dados.originais, estado.dados.movimentacoes, ajustes(), new Date().toISOString(), { fusoHorario: Intl.DateTimeFormat().resolvedOptions().timeZone }); }
   catch (e) { aviso(e.message); return; }
@@ -1745,18 +1786,20 @@ function exportarIcs() {
 
 function renderConta(alvo) {
   const a = ajustes();
-  const nome = a.nome || estado.perfil?.nome || "Pessoa usuária";
+  const perfilConta = estado.modoVerComo ? estado.modoVerComo.perfil : estado.perfil;
+  const emailConta = estado.modoVerComo ? perfilConta?.email : estado.usuario?.email;
+  const nome = a.nome || perfilConta?.nome || "Pessoa usuária";
   alvo.innerHTML = `
     <section class="cartao">
       <h2>Conta</h2>
       <div class="perfil">
-        ${avatarHtml(nome, estado.perfil?.foto)}
-        <div class="grow"><h2>${esc(nome)}</h2><p class="suave">${esc(estado.usuario?.email || "")}</p></div>
+        ${avatarHtml(nome, perfilConta?.foto)}
+        <div class="grow"><h2>${esc(nome)}</h2><p class="suave">${esc(emailConta || "")}</p></div>
         ${estado.editandoNome ? "" : `<button class="botao" type="button" id="btn-editar-nome">Editar nome</button>`}
       </div>
       <div class="item-conta"><div class="grow"><b>Foto de perfil</b><small>Opcional. Sem foto, aparecem suas iniciais.</small></div>
-        <button class="botao" type="button" id="btn-foto-perfil">${estado.perfil?.foto ? "Trocar foto" : "Adicionar foto"}</button>
-        ${estado.perfil?.foto ? `<button class="botao" type="button" id="btn-remover-foto-perfil">Remover foto</button>` : ""}
+        <button class="botao" type="button" id="btn-foto-perfil">${perfilConta?.foto ? "Trocar foto" : "Adicionar foto"}</button>
+        ${perfilConta?.foto ? `<button class="botao" type="button" id="btn-remover-foto-perfil">Remover foto</button>` : ""}
         <input type="file" id="campo-foto-perfil" accept="image/jpeg,image/png,image/webp" hidden></div>
       ${estado.editandoNome ? `<div class="item-conta">
         <label class="campo grow">Nome da conta
@@ -1765,12 +1808,12 @@ function renderConta(alvo) {
         <button class="botao principal" type="button" id="btn-salvar-nome">Salvar</button>
         <button class="botao" type="button" id="btn-cancelar-nome">Cancelar</button>
       </div>` : ""}
-      <div class="item-conta"><div class="grow"><b>${estado.sincronizando ? "Salvando…" : navigator.onLine ? "Sincronizado" : "Sem conexão"}</b><small>${estado.sincronizando ? "Gravação pendente" : navigator.onLine ? "Salvo na conta" : "Sincroniza ao voltar a conexão"}</small></div></div>
+      <div class="item-conta"><div class="grow"><b>${estado.modoVerComo ? "Simulação" : estado.sincronizando ? "Salvando…" : navigator.onLine ? "Sincronizado" : "Sem conexão"}</b><small>${estado.modoVerComo ? "Nada é salvo na conta" : estado.sincronizando ? "Gravação pendente" : navigator.onLine ? "Salvo na conta" : "Sincroniza ao voltar a conexão"}</small></div></div>
       <div class="item-conta"><div class="grow"><b>Valores</b><small>Previsão do mês</small></div>
         <button class="botao" type="button" data-ir="valores">Abrir</button></div>
       <div class="item-conta"><div class="grow"><b>Ajustes</b><small>Cidade, horários, feriados e backup</small></div>
         <button class="botao" type="button" data-ir="ajustes">Editar</button></div>
-      ${estado.ehAdmin ? `<div class="item-conta"><div class="grow"><b>Administração</b><small>Convites, lista de espera e agendas</small></div>
+      ${estado.ehAdmin && !estado.modoVerComo ? `<div class="item-conta"><div class="grow"><b>Administração</b><small>Convites, lista de espera e agendas</small></div>
         <button class="botao" type="button" data-ir="administracao">Abrir</button></div>` : ""}
       <div class="item-conta"><div class="grow"><b>Backup</b><small>Exportar ou importar arquivo</small></div>
         <button class="botao" type="button" id="btn-exportar-conta">Exportar</button>
@@ -1813,11 +1856,15 @@ function renderConta(alvo) {
     if (!novoNome) { aviso("Escreva o nome da conta."); return; }
     btnSalvarNome.disabled = true;
     try {
-      const { fsMod, db } = estado.fb;
-      await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid), {
-        nome: novoNome, atualizadoEm: new Date().toISOString(),
-      });
-      estado.perfil = { ...estado.perfil, nome: novoNome };
+      if (estado.modoVerComo) {
+        estado.modoVerComo.perfil = { ...estado.modoVerComo.perfil, nome: novoNome };
+      } else {
+        const { fsMod, db } = estado.fb;
+        await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid), {
+          nome: novoNome, atualizadoEm: new Date().toISOString(),
+        });
+        estado.perfil = { ...estado.perfil, nome: novoNome };
+      }
       estado.dados.ajustes = { ...estado.dados.ajustes, nome: novoNome };
       salvar();
       estado.editandoNome = false;
@@ -1931,14 +1978,7 @@ function renderCalendario(alvo) {
   const a = ajustes();
   if (visao?.visaoCalendario) a.visaoCalendario = visao.visaoCalendario;
   const setMes = (novoMes) => { if (visao) visao.mes = novoMes; else estado.mes = novoMes; };
-  if (visao && !dados) {
-    alvo.innerHTML = `<section class="cartao"><h2>Vendo como ${esc(visao.perfil.nome || "Sem nome")}</h2>
-      <p class="suave">${esc(visao.perfil.email || "")} · somente leitura, sem valores</p>
-      <p>Esta conta ainda não tem agenda lançada.</p>
-      <button class="botao principal" id="btn-sair-ver-como" type="button">Sair do modo ver como usuário</button></section>`;
-    document.getElementById("btn-sair-ver-como").addEventListener("click", sairModoVerComo);
-    return;
-  }
+  if (!dados) { alvo.innerHTML = `<section class="cartao"><p>Carregando…</p></section>`; return; }
   const agenda = agendaEfetiva(dados.originais, dados.movimentacoes);
   const mes = visao ? visao.mes : estado.mes;
   const [ano, mesNum] = mes.split("-").map(Number);
@@ -1994,9 +2034,6 @@ function renderCalendario(alvo) {
   }
 
   alvo.innerHTML = `
-    ${visao ? `<section class="cartao"><h2>Vendo como ${esc(visao.perfil.nome || "Sem nome")}</h2>
-      <p class="suave">${esc(visao.perfil.email || "")} · mesma tela do usuário, somente leitura, sem valores</p>
-      <button class="botao principal" id="btn-sair-ver-como" type="button">Sair do modo ver como usuário</button></section>` : ""}
     ${faixaHoje(agenda)}
     <section class="cartao">
       <div class="cal-cabecalho">
@@ -2023,7 +2060,7 @@ function renderCalendario(alvo) {
         <span>${projetados.size ? projetados.size + " dias projetados, sem escala fechada" : efetivos + " plantões no mês"}</span>
         <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
       </div>
-      ${visao ? "" : estado.lancandoEscala ? `
+      ${estado.lancandoEscala ? `
       <div class="alerta amarelo">Toque nos dias da escala de ${tituloMes(mes)}. Toque de novo para desmarcar.</div>
       <label class="campo">Turno
         <select id="escala-turno">
@@ -2039,11 +2076,8 @@ function renderCalendario(alvo) {
       <div class="linha-botoes">
         <button class="botao" id="btn-lancar-escala" type="button">Lançar escala do mês</button>
       </div>`}
-      ${visao ? "" : `<div class="conta-row"><button class="link-botao" id="btn-valores-atalho" type="button">Valores</button><button class="link-botao" id="btn-conta" type="button">Conta</button></div>`}
-    </section>
-    ${visao ? historicoAdminHtml(dados) : ""}`;
-  document.getElementById("btn-sair-ver-como")?.addEventListener("click", sairModoVerComo);
-  ligarHistoricoAdmin();
+      <div class="conta-row"><button class="link-botao" id="btn-valores-atalho" type="button">Valores</button><button class="link-botao" id="btn-conta" type="button">Conta</button></div>
+    </section>`;
 
   document.getElementById("mes-anterior").addEventListener("click", () => {
     setMes(somarMes(mes, -1)); render();
@@ -2059,13 +2093,12 @@ function renderCalendario(alvo) {
   });
   alvo.querySelectorAll("[data-visao]").forEach((b) =>
     b.addEventListener("click", () => {
-      if (visao) visao.visaoCalendario = b.dataset.visao;
-      else { estado.dados.ajustes = { ...estado.dados.ajustes, visaoCalendario: b.dataset.visao }; salvar(); }
-      render();
+      estado.dados.ajustes = { ...estado.dados.ajustes, visaoCalendario: b.dataset.visao };
+      salvar(); render();
     }));
   alvo.querySelectorAll("[data-dia]").forEach((b) =>
     b.addEventListener("click", () => {
-      if (visao) { abrirDiaSomenteLeitura(b.dataset.dia); return; }
+      // Na simulação o detalhe é o mesmo da usuária, com ações na cópia.
       if (estado.lancandoEscala) {
         if (!b.dataset.dia.startsWith(mes)) return;
         if (estado.escalaSelecionados.has(b.dataset.dia)) estado.escalaSelecionados.delete(b.dataset.dia);
@@ -2727,7 +2760,7 @@ function renderAjustes(alvo) {
     estado.dados.ajustes = { ...estado.dados.ajustes, backupAutomaticoDrive: backupAuto.checked };
     auditar("backup-automatico", backupAuto.checked ? "ligado" : "desligado", { antes: { backupAutomaticoDrive: !backupAuto.checked }, depois: { backupAutomaticoDrive: backupAuto.checked }, origem: "ajustes" });
     salvar();
-    if (backupAuto.checked && !driveConectado()) {
+    if (backupAuto.checked && !driveConectado() && !estado.modoVerComo) {
       try { await conectarDrive(); tentarBackupAutomatico(); }
       catch (e) { aviso(e.message); }
     }
@@ -2736,12 +2769,14 @@ function renderAjustes(alvo) {
   ligarImportacao("btn-importar", "arquivo-importar");
   const btnDriveConectar = campo("btn-drive-conectar");
   if (btnDriveConectar) btnDriveConectar.addEventListener("click", async () => {
+    if (estado.modoVerComo) { aviso("Drive simulado: nada foi conectado."); return; }
     try { await conectarDrive(); render(); aviso("Drive conectado."); }
     catch (e) { aviso(e.message); }
   });
-  campo("btn-drive-desconectar")?.addEventListener("click", async () => { await desconectarDrive(); render(); aviso("Drive desconectado."); });
+  campo("btn-drive-desconectar")?.addEventListener("click", async () => { if (estado.modoVerComo) { aviso("Drive simulado: nada foi desconectado."); return; } await desconectarDrive(); render(); aviso("Drive desconectado."); });
   const btnDriveEnviar = campo("btn-drive-enviar");
   if (btnDriveEnviar) btnDriveEnviar.addEventListener("click", async () => {
+    if (estado.modoVerComo) { aviso("Backup simulado: nada foi enviado."); return; }
     try {
       btnDriveEnviar.disabled = true;
       btnDriveEnviar.textContent = "Enviando…";
@@ -2761,12 +2796,14 @@ function renderAjustes(alvo) {
 // ---------- administração ----------
 // Cadastro e aprovação: lista de espera, convites e status das
 // contas. Desde a fase 1 do desenho D38, o administrador geral também
-// abre a agenda de cada usuário em somente leitura, sem valores; as
+// abre a agenda de cada usuário em simulação fiel, sem valores; as
 // regras do servidor permitem essa leitura e negam qualquer escrita
 // dele no documento de outra pessoa.
 
 
-// Abre a agenda de uma pessoa em somente leitura, sem valores.
+// Abre a agenda de uma pessoa em simulação fiel, sem valores:
+// mesma tela e funções, tudo numa cópia em memória. Nada persiste:
+// salvar responde como se salvasse sem gravar, e sair descarta.
 async function abrirAgendaUsuario(perfil) {
   const { fsMod, db } = estado.fb;
   const snap = await fsMod.getDoc(fsMod.doc(db, "users", perfil.id));
@@ -2775,16 +2812,21 @@ async function abrirAgendaUsuario(perfil) {
   for (const chave of Object.keys(ajustesLimpos)) {
     if (chave.startsWith("taxa") || chave.startsWith("janela")) delete ajustesLimpos[chave];
   }
+  const copia = JSON.parse(JSON.stringify({
+    primeiroUsoFeito: true,
+    originais: bruto?.originais || [],
+    movimentacoes: bruto?.movimentacoes || [],
+    ajustes: { ...ajustesLimpos, nome: ajustesLimpos.nome || perfil.nome || "" },
+    auditoria: bruto?.auditoria || [],
+  }));
   estado.modoVerComo = estado.agendaUsuario = {
-    perfil, mes: mesDe(hoje()), visaoCalendario: ajustesComPadrao(ajustesLimpos).visaoCalendario,
-    dados: bruto ? {
-      originais: bruto.originais || [],
-      movimentacoes: bruto.movimentacoes || [],
-      ajustes: ajustesLimpos,
-      atualizadoEm: bruto.atualizadoEm || "",
-    } : null,
+    perfil: { ...perfil }, mes: mesDe(hoje()),
+    dadosAdmin: estado.dados, mesAdmin: estado.mes,
   };
-  estado.aba = "agenda-usuario";
+  estado.dados = copia;
+  estado.mes = mesDe(hoje());
+  estado.aba = "calendario";
+  estado.lancandoEscala = false;
   render();
   window.scrollTo(0, 0);
 }
@@ -3076,13 +3118,19 @@ async function renderAdministracao(alvo) {
 }
 
 
-// Modo ver como usuário (administrador): mesma tela do calendário
-// do usuário, somente leitura e sem valores. Taxas e janela da folha
-// são retiradas da cópia antes de exibir e nenhuma escrita sai daqui;
-// as regras do servidor também negam escrita em documento alheio.
+// Modo ver como usuário (administrador): simulação fiel, mesma tela
+// e funções da usuária numa cópia em memória, sem valores. Taxas e
+// janela da folha são retiradas da cópia antes de exibir, nenhuma
+// escrita sai daqui e sair descarta a simulação inteira; as regras
+// do servidor também negam escrita em documento alheio.
 function sairModoVerComo() {
+  const visao = estado.modoVerComo;
+  estado.dados = visao?.dadosAdmin || estado.dados;
+  if (visao?.mesAdmin) estado.mes = visao.mesAdmin;
   estado.modoVerComo = null; estado.agendaUsuario = null;
+  estado.lancandoEscala = false; estado.editandoNome = false;
   estado.aba = "administracao"; render(); window.scrollTo(0, 0);
+  aviso("Simulação encerrada: nada foi salvo.");
 }
 function historicoAdminHtml(dados) {
   if (!dados.movimentacoes.length) return "";
@@ -3109,39 +3157,12 @@ function ligarHistoricoAdmin() {
   if (mais) mais.addEventListener("click", () => mostrarMaisHistorico(true));
   document.querySelectorAll("#btn-mais-historico-dia-admin").forEach((b) => b.addEventListener("click", () => mostrarMaisHistorico(true)));
 }
-function abrirDiaSomenteLeitura(data) {
-  const visao = estado.modoVerComo; if (!visao?.dados) return;
-  const dados = visao.dados, a = ajustes();
-  const agenda = agendaEfetiva(dados.originais, dados.movimentacoes);
-  const p = agenda.get(data), tipo = tipoDoDia(agenda, data);
-  const feriado = feriadoNaData(data, a), mov = movimentacaoDoDia(data);
-  const nome = visao.perfil.nome || "Sem nome";
-  let descricao = "";
-  if (tipo === "folga") descricao = rotuloDia(agenda, data) === "Folga após dobra" ? `Folga após dobra de 24h, sai às ${a.inicioDiurno}.` : "Dia de folga na escala efetiva.";
-  else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
-  else if (tipo === "cedido" && mov?.tipo === "troca") { const outro = mov.dias.find((d) => d.data !== data); descricao = "Folga neste dia. Dia da escala trocado: não trabalha neste dia." + (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : ""); }
-  else if (tipo === "cedido") descricao = "Dia da escala cedido: não trabalha neste dia.";
-  else if (tipo === "extra") descricao = `Plantão extra (${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}), ${rotuloTurno(p.turno)}.`;
-  else if (tipo === "troca") { const outro = mov?.dias.find((d) => d.data !== data); descricao = `Plantão recebido em troca, ${rotuloTurno(p.turno)}.` + (outro ? ` Dia trocado: ${fmtData(outro.data)}.` : ""); }
-  if (mov?.colega) descricao += ` Com ${mov.colega}.`;
-  if (mov?.nota) descricao += ` ${mov.nota}`;
-  const outroTroca = mov?.tipo === "troca" ? mov.dias.find((d) => d.data !== data)?.data : null;
-  abrirFolha(`
-    <h2 id="folha-titulo">${fmtData(data)}</h2>
-    <p class="suave">${diaSemana(data)} · ${rotuloDia(agenda, data)} · vendo como ${esc(nome)}, somente leitura, sem valores</p>
-    ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
-    <p>${esc(descricao)}</p>
-    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Dia trocado"}: ${fmtData(outroTroca)}</button>` : ""}`);
-  // Um Fechar só: o flutuante centralizado da folha.
-  if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
-    visao.mes = mesDe(outroTroca); fecharFolha(); render(); abrirDiaSomenteLeitura(outroTroca);
-  });
-}
 function renderAgendaUsuario(alvo) { renderCalendario(alvo); }
 
 // ---------- backup: exportar e importar ----------
 
 function exportarArquivo() {
+  if (estado.modoVerComo) { aviso("Exportação simulada: nenhum arquivo foi gerado."); return; }
   const backup = gerarBackup(estado.dados, VERSAO, new Date().toISOString());
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
