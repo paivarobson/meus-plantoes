@@ -68,3 +68,14 @@ test("botão Atualizar recarrega mesmo se limpeza travar", () => {
   assert.match(app, /botao\.textContent = "Atualizando…"/);
   assert.match(app, /if \(folhaAberta && campoMexido &&/);
 });
+
+test("aviso de nova versão preso no topo, sem cobrir o rodapé", () => {
+  const html = ler("index.html");
+  const css = ler("styles.css");
+  // No fluxo, logo abaixo do título e antes do conteúdo e do rodapé:
+  // visível sem rolar e nunca sobre a linha Feito por/versão.
+  assert.ok(html.indexOf('id="aviso-atualizacao"') < html.indexOf('id="app"'));
+  assert.ok(html.indexOf('id="aviso-atualizacao"') < html.indexOf('class="rodape"'));
+  assert.match(css, /\.aviso-atualizacao\{position:sticky;top:calc\(8px \+ env\(safe-area-inset-top\)\)/);
+  assert.doesNotMatch(css, /\.aviso-atualizacao\{position:fixed/);
+});
