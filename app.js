@@ -21,9 +21,9 @@ import {
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
-import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
+import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.1828.75";
+const VERSAO = "1.43.20261228.1943.76";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2537,7 +2537,7 @@ function renderValores(alvo) {
         ${liq.configurado ? `<span class="previsao-folha">Base: bruto previsto menos ${liq.itens.map((i) => esc(i.nome) + " (" + esc(i.base) + ")").join(", ")}.</span>
         <table class="valores">${liq.itens.map((i) => `<tr><td>${esc(i.nome)}</td><td>${esc(i.base)}</td><td>-${i.valorCentavos === null ? "incompleto" : formatarReais(i.valorCentavos)}</td></tr>`).join("")}
         <tr class="total"><td>Total de descontos</td><td></td><td>${liq.totalDescontosCentavos === null ? "incompleto" : "-" + formatarReais(liq.totalDescontosCentavos)}</td></tr></table>`
-        : `<span class="previsao-folha">Configure os descontos nos Ajustes para ver o líquido. Nenhum percentual é aplicado sozinho.</span>`}
+        : `<span class="previsao-folha">Adicione um desconto abaixo para ver o líquido. Nenhum percentual é aplicado sozinho.</span>`}
         ${liq.erros.map((e) => `<div class="alerta amarelo">${esc(e)}</div>`).join("")}
       </div>
       ${linhas.length ? `
@@ -2554,6 +2554,7 @@ function renderValores(alvo) {
       ${(prev.erros || []).map((e) => `<div class="alerta amarelo">${esc(e)}</div>`).join("")}
       ${prev.janela.fimAjustado ? `<p class="suave">Fim da janela ajustado para cobrir todos os dias sem sobrepor.</p>` : ""}
     </details>
+    <section class="cartao">${secaoDescontosFolha(a.descontosFolha)}</section>
     <details class="cartao secao"><summary>Conferir demonstrativo</summary>
       <p class="suave">Digite as horas do demonstrativo desta janela.</p>
       <div class="grade-campos">
@@ -2573,6 +2574,37 @@ function renderValores(alvo) {
   document.getElementById("janela-seguinte").addEventListener("click", () => {
     estado.refValores = somarDias(prev.janela.fim, 1); render();
   });
+  const salvarDescontos = () => {
+    const atuais = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
+    const descontosFolha = atuais.map((d, i) => {
+      const tipo = document.getElementById(`desc-tipo-${i}`)?.value === "fixo" ? "fixo" : "percentual";
+      const bruto = String(document.getElementById(`desc-valor-${i}`)?.value ?? "").trim().replace(/\./g, "").replace(",", ".");
+      const numero = bruto === "" ? null : Number(bruto);
+      return { id: d.id || `desconto-${i + 1}`,
+        nome: String(document.getElementById(`desc-nome-${i}`)?.value || "Desconto").trim() || "Desconto",
+        tipo, baseCalculo: document.getElementById(`desc-base-${i}`)?.value === "apos_primeiro" ? "apos_primeiro" : "bruto",
+        percentual: tipo === "percentual" && Number.isFinite(numero) ? numero : null,
+        valorCentavos: tipo === "fixo" && Number.isFinite(numero) ? Math.round(numero * 100) : null,
+        ativo: !!document.getElementById(`desc-ativo-${i}`)?.checked };
+    });
+    estado.dados.ajustes = { ...estado.dados.ajustes, descontosFolha };
+    salvar(); render();
+  };
+  alvo.querySelectorAll("[data-desconto-cartao] input, [data-desconto-cartao] select")
+    .forEach((el) => el.addEventListener("change", salvarDescontos));
+  document.getElementById("desc-adicionar")?.addEventListener("click", () => {
+    const atual = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
+    estado.dados.ajustes = { ...estado.dados.ajustes, descontosFolha: [...atual,
+      { id: "desconto-" + Date.now(), nome: "Novo desconto", tipo: "percentual", percentual: null, valorCentavos: null, ativo: true }] };
+    salvar(); render();
+  });
+  alvo.querySelectorAll("[data-remover-desconto]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const atual = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
+      estado.dados.ajustes = { ...estado.dados.ajustes,
+        descontosFolha: atual.filter((_, i) => i !== Number(b.dataset.removerDesconto)) };
+      salvar(); render();
+    }));
   document.getElementById("btn-conferir-demo").addEventListener("click", () => {
     const digitadas = {};
     for (const chave of ["diurnaSemana", "diurnaFds", "noturnaSemana", "noturnaFds"]) {
@@ -2670,23 +2702,23 @@ function renderAjustes(alvo) {
           <option value="linha_do_tempo" ${a.visaoCalendario === "linha_do_tempo" ? "selected" : ""}>Lista</option>
         </select>
       </label>
-      <label class="interruptor">Projetar mês futuro sem escala (trabalha 1, folga 2)
+      <label class="interruptor"><span class="interruptor-texto"><span>Projetar mês futuro sem escala</span><small>Trabalha 1, folga 2</small></span>
         <input type="checkbox" id="aj-projecao" ${a.projecaoLigada !== false ? "checked" : ""}></label>
     </details>
 
     <details class="cartao secao"><summary>Feriados ${cap ? "de " + esc(cap.capital) + " (" + cap.uf + ")" : ""}</summary>
-      <label class="interruptor">Feriados nacionais
+      <label class="interruptor"><span class="interruptor-texto">Feriados nacionais</span>
         <input type="checkbox" id="aj-camada-nacional" ${a.feriadosCamadas.nacional ? "checked" : ""}></label>
-      <label class="interruptor">Feriados estaduais
+      <label class="interruptor"><span class="interruptor-texto">Feriados estaduais</span>
         <input type="checkbox" id="aj-camada-estadual" ${a.feriadosCamadas.estadual ? "checked" : ""}></label>
-      <label class="interruptor">Feriados municipais
+      <label class="interruptor"><span class="interruptor-texto">Feriados municipais</span>
         <input type="checkbox" id="aj-camada-municipal" ${a.feriadosCamadas.municipal ? "checked" : ""}></label>
       <h3>Valor do feriado em dia de semana</h3>
-      <label class="interruptor">Nacional paga como fim de semana
+      <label class="interruptor"><span class="interruptor-texto">Nacional paga como fim de semana</span>
         <input type="checkbox" id="aj-valor-nacional" ${a.feriadoNacionalComoFds ? "checked" : ""}></label>
-      <label class="interruptor">Estadual paga como fim de semana
+      <label class="interruptor"><span class="interruptor-texto">Estadual paga como fim de semana</span>
         <input type="checkbox" id="aj-valor-estadual" ${a.feriadoEstadualComoFds ? "checked" : ""}></label>
-      <label class="interruptor">Municipal paga como fim de semana
+      <label class="interruptor"><span class="interruptor-texto">Municipal paga como fim de semana</span>
         <input type="checkbox" id="aj-valor-municipal" ${a.feriadoMunicipalComoFds ? "checked" : ""}></label>
       ${a.capitalUf ? `
       <h3>Lista de ${ano}</h3><div class="linha-botoes"><button class="botao" id="feriado-ano-anterior" type="button">‹ ${ano - 1}</button><button class="botao" id="feriado-ano-seguinte" type="button">${ano + 1} ›</button></div>
@@ -2733,24 +2765,7 @@ function renderAjustes(alvo) {
         <label class="campo">e termina no dia
           <input type="number" id="aj-janela-fim" min="1" max="31" value="${a.janelaFimDia}"></label>
       </div>
-      <h3>Descontos da folha</h3>
-      <p class="suave">O líquido usa só os descontos ativos aqui. Percentual pode incidir sobre o bruto ou sobre o saldo após o primeiro desconto.</p>
-      <div id="aj-descontos-lista">
-      ${(Array.isArray(a.descontosFolha) ? a.descontosFolha : []).map((d, i) => `
-        <div class="grade-campos">
-          <label class="campo">Nome<input type="text" id="aj-desc-nome-${i}" value="${esc(d.nome || "")}"></label>
-          <label class="campo">Tipo<select id="aj-desc-tipo-${i}">
-            <option value="percentual" ${d.tipo !== "fixo" ? "selected" : ""}>Percentual do bruto</option>
-            <option value="fixo" ${d.tipo === "fixo" ? "selected" : ""}>Valor fixo</option></select></label>
-          <label class="campo">${d.tipo === "fixo" ? "Valor (R$)" : "Percentual (%)"}<input type="text" inputmode="decimal" id="aj-desc-valor-${i}" value="${d.tipo === "fixo" ? (Number.isFinite(d.valorCentavos) ? (d.valorCentavos/100).toFixed(2).replace(".", ",") : "") : (Number.isFinite(d.percentual) ? String(d.percentual).replace(".", ",") : "")}"></label>
-          <label class="campo">Base<select id="aj-desc-base-${i}">
-            <option value="bruto" ${d.baseCalculo !== "apos_primeiro" && d.baseCalculo !== "saldo" ? "selected" : ""}>Bruto previsto</option>
-            <option value="apos_primeiro" ${d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo" ? "selected" : ""}>Saldo após primeiro desconto</option></select></label>
-          <label class="interruptor">Ativo<input type="checkbox" id="aj-desc-ativo-${i}" ${d.ativo !== false ? "checked" : ""}></label>
-          <button class="botao" type="button" id="aj-desc-remover-${i}" data-remover-desconto="${i}">Remover desconto</button>
-        </div>`).join("") || `<p class="suave">Nenhum desconto configurado.</p>`}
-      </div>
-      <button class="botao" type="button" id="aj-desc-adicionar">Adicionar desconto</button>
+      <p class="suave">Descontos da folha ficam em Valores.</p>
     </section>
 
     <details class="cartao secao"><summary>Backup</summary>
@@ -2761,7 +2776,7 @@ function renderAjustes(alvo) {
       <h3>Google Drive</h3>
       ${driveConfigurado()
         ? `<p class="suave">Pasta "Meus Plantões" do seu Drive.</p>
-           <label class="interruptor">Backup automático diário no meu Drive
+           <label class="interruptor"><span class="interruptor-texto">Backup automático diário no meu Drive</span>
              <input type="checkbox" id="aj-backup-auto" ${a.backupAutomaticoDrive ? "checked" : ""}></label>
            ${a.ultimoBackupDrive ? `<p class="suave">Último backup no seu Drive: ${esc(formatarInstanteFortaleza(a.ultimoBackupDrive))} (Fortaleza)</p>` : ""}
            <button class="botao" id="btn-drive-conectar" type="button">
@@ -2815,15 +2830,6 @@ function renderAjustes(alvo) {
         taxaDiurnaFdsCentavos: lerTaxaValor(valores["aj-taxa-diurna-fds"], a.taxaDiurnaFdsCentavos),
         taxaNoturnaSemanaCentavos: lerTaxaValor(valores["aj-taxa-noturna-semana"], a.taxaNoturnaSemanaCentavos),
         taxaNoturnaFdsCentavos: lerTaxaValor(valores["aj-taxa-noturna-fds"], a.taxaNoturnaFdsCentavos),
-        descontosFolha: (Array.isArray(a.descontosFolha) ? a.descontosFolha : []).map((d, i) => {
-          const tipo = valores[`aj-desc-tipo-${i}`] === "fixo" ? "fixo" : "percentual";
-          const bruto = String(valores[`aj-desc-valor-${i}`] ?? "").trim().replace(/\./g, "").replace(",", ".");
-          const numero = bruto === "" ? null : Number(bruto);
-          return { id: d.id || `desconto-${i+1}`, nome: String(valores[`aj-desc-nome-${i}`] || "Desconto").trim() || "Desconto",
-            tipo, baseCalculo: valores[`aj-desc-base-${i}`] === "apos_primeiro" ? "apos_primeiro" : "bruto", percentual: tipo === "percentual" && Number.isFinite(numero) ? numero : null,
-            valorCentavos: tipo === "fixo" && Number.isFinite(numero) ? Math.round(numero * 100) : null,
-            ativo: !!valores[`aj-desc-ativo-${i}`] };
-        }),
         janelaInicioDia: ji,
         janelaFimDia: jf,
         projecaoLigada: campo("aj-projecao").checked,
@@ -2846,19 +2852,6 @@ function renderAjustes(alvo) {
     });
   });
 
-  campo("aj-desc-adicionar")?.addEventListener("click", () => {
-    const atual = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
-    estado.dados.ajustes = { ...estado.dados.ajustes, descontosFolha: [...atual,
-      { id: "desconto-" + Date.now(), nome: "Novo desconto", tipo: "percentual", percentual: null, valorCentavos: null, ativo: true }] };
-    salvar(); render();
-  });
-  alvo.querySelectorAll("[data-remover-desconto]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const atual = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
-      estado.dados.ajustes = { ...estado.dados.ajustes,
-        descontosFolha: atual.filter((_, i) => i !== Number(b.dataset.removerDesconto)) };
-      salvar(); render();
-    }));
   alvo.querySelectorAll("[data-ocultar-feriado]").forEach((b) =>
     b.addEventListener("click", () => {
       const chave = b.dataset.ocultarFeriado;

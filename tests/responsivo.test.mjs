@@ -38,3 +38,18 @@ test("cabeçalhos e botões em celular estreito, comum, tablet e web", () => {
   assert.ok(css.includes("@media (min-width:768px)")); assert.ok(css.includes("max-width:640px"));
   assert.ok(css.includes("@media (min-width:1200px)")); assert.ok(css.includes("max-width:720px"));
 });
+
+test("iPhone 15 Pro: projetar mês futuro sem quebra feia e revisão geral", () => {
+  const app = ler("app.js");
+  const css = ler("styles.css");
+  assert.match(app, /interruptor-texto"><span>Projetar mês futuro sem escala<\/span><small>Trabalha 1, folga 2<\/small>/);
+  assert.doesNotMatch(app, /Projetar mês futuro sem escala \(trabalha/);
+  assert.match(css, /\.interruptor\{display:grid;grid-template-columns:minmax\(0,1fr\) auto/);
+  assert.match(css, /\.interruptor-texto\{min-width:0;display:flex;flex-direction:column/);
+  assert.match(css, /p,label,button,span,strong,small,td,th\{overflow-wrap:break-word\}/);
+  assert.match(css, /\.linha-botoes\{flex-wrap:wrap\}/);
+  assert.match(css, /\.legenda>span\{white-space:nowrap;flex:none\}/);
+  assert.match(css, /\.menu-perfil\{width:min\(300px,calc\(100vw - 24px\)\);max-height:calc\(100dvh - 96px\)/);
+  assert.match(css, /\.dia-selo\{max-width:48%/);
+  assert.match(css, /\.dia-campos\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+});

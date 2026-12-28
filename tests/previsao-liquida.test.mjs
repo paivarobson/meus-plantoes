@@ -55,3 +55,19 @@ test("líquido: saldo sem desconto anterior não inventa base", () => {
     { nome: "B", tipo: "percentual", percentual: 5, baseCalculo: "saldo", ativo: true }] });
   assert.equal(r.liquidoCentavos, null); assert.ok(r.erros.length);
 });
+
+test("descontos em Valores, cartão editável sem duplicar Ajustes (D98)", async () => {
+  const { secaoDescontosFolha, cartaoDescontoFolha } = await import("../componentes.js");
+  const { readFileSync } = await import("node:fs");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const html = secaoDescontosFolha([{ nome: "Exemplo", tipo: "percentual", percentual: 10, baseCalculo: "bruto", ativo: true }]);
+  assert.match(html, /Descontos da folha/); assert.match(html, /10% sobre o bruto/);
+  assert.match(html, /id="desc-adicionar"/); assert.match(html, /data-remover-desconto="0"/);
+  assert.match(html, /id="desc-nome-0"/); assert.match(html, /id="desc-valor-0"/); assert.match(html, /Usar no líquido/);
+  assert.match(cartaoDescontoFolha({ nome: "Fixo", tipo: "fixo", valorCentavos: 1000, ativo: false }, 1), /Inativo/);
+  assert.equal((app.match(/secaoDescontosFolha\(a\.descontosFolha\)/g) || []).length, 1);
+  assert.doesNotMatch(app, /aj-desc-/); assert.match(app, /Descontos da folha ficam em Valores/);
+  assert.ok(css.includes(".desconto-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"));
+  assert.ok(css.includes(".desconto-grade{grid-template-columns:minmax(0,1fr)}"));
+});

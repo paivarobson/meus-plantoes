@@ -189,3 +189,48 @@ export function cabecalhoFecharPopup() {
       <span class="somente-leitor-tela" id="folha-ajuda-fechar">Para fechar, toque no X, toque fora, arraste para baixo ou use o voltar do aparelho.</span>
     </div>`;
 }
+
+// Descontos da folha componentizados (D98): fonte única em Valores,
+// sem duplicar em Ajustes. Cada desconto é cartão próprio com
+// resumo, ativo, remover e campos editáveis em grade responsiva.
+export function resumoDesconto(d = {}) {
+  const nome = String(d.nome || "Desconto").trim() || "Desconto";
+  if (d.tipo === "fixo") return Number.isFinite(d.valorCentavos) ? "Valor fixo" : "Valor fixo a preencher";
+  const pct = Number.isFinite(d.percentual) ? String(d.percentual).replace(".", ",") + "%" : "Percentual a preencher";
+  const base = d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo" ? "saldo após o primeiro" : "bruto";
+  return `${pct} sobre o ${base}`;
+}
+export function cartaoDescontoFolha(d = {}, i = 0) {
+  const nome = String(d.nome || "Desconto").trim() || "Desconto";
+  const ativo = d.ativo !== false;
+  const valor = d.tipo === "fixo"
+    ? (Number.isFinite(d.valorCentavos) ? (d.valorCentavos / 100).toFixed(2).replace(".", ",") : "")
+    : (Number.isFinite(d.percentual) ? String(d.percentual).replace(".", ",") : "");
+  return `<article class="desconto-cartao${ativo ? "" : " inativo"}" data-desconto-cartao="${i}">
+    <div class="desconto-topo">
+      <div class="desconto-identidade"><strong>${esc(nome)}</strong><small>${esc(resumoDesconto(d))}</small></div>
+      <span class="desconto-selo">${ativo ? "Ativo" : "Inativo"}</span>
+      <button class="desconto-remover" type="button" id="desc-remover-${i}" data-remover-desconto="${i}" aria-label="Remover ${esc(nome)}" title="Remover desconto">×</button>
+    </div>
+    <label class="campo">Nome<input class="campo-editavel" type="text" id="desc-nome-${i}" value="${esc(d.nome || "")}" autocomplete="off"></label>
+    <div class="desconto-grade">
+      <label class="campo">Tipo<select class="campo-editavel" id="desc-tipo-${i}">
+        <option value="percentual" ${d.tipo !== "fixo" ? "selected" : ""}>Percentual</option>
+        <option value="fixo" ${d.tipo === "fixo" ? "selected" : ""}>Valor fixo</option></select></label>
+      <label class="campo">${d.tipo === "fixo" ? "Valor (R$)" : "Percentual (%)"}<input class="campo-editavel" type="text" inputmode="decimal" id="desc-valor-${i}" value="${valor}" placeholder="0"></label>
+    </div>
+    ${d.tipo === "fixo" ? "" : `<label class="campo">Base do cálculo<select class="campo-editavel" id="desc-base-${i}">
+      <option value="bruto" ${d.baseCalculo !== "apos_primeiro" && d.baseCalculo !== "saldo" ? "selected" : ""}>Bruto previsto</option>
+      <option value="apos_primeiro" ${d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo" ? "selected" : ""}>Saldo após o primeiro desconto</option></select></label>`}
+    <label class="interruptor desconto-ativo"><span class="interruptor-texto">Usar no líquido</span><input type="checkbox" id="desc-ativo-${i}" ${ativo ? "checked" : ""}></label>
+  </article>`;
+}
+export function secaoDescontosFolha(descontos = []) {
+  const lista = Array.isArray(descontos) ? descontos : [];
+  return `<section class="descontos-folha" aria-labelledby="descontos-titulo">
+    <div class="descontos-cabecalho"><div><h3 id="descontos-titulo">Descontos da folha</h3>
+    <p class="suave">Edite aqui. O líquido usa só os ativos.</p></div>
+    <button class="botao botao-pequeno desconto-adicionar" type="button" id="desc-adicionar">+ Adicionar</button></div>
+    <div class="descontos-lista" id="descontos-lista">${lista.map((d, i) => cartaoDescontoFolha(d, i)).join("") || `<p class="descontos-vazio">Nenhum desconto configurado.</p>`}</div>
+  </section>`;
+}

@@ -284,11 +284,11 @@
           "evidencia": "evidencias/<versao>/ajustes.png"
         },
         {
-          "id": "aj-desc-adicionar",
-          "caso": "Abrir Ajustes, acionar aj-desc-adicionar e conferir descontos configurados sem erro.",
+          "id": "desc-adicionar",
+          "caso": "Abrir Valores, acionar desc-adicionar e conferir desconto editável sem erro.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real logado não coberto nesta máquina",
-          "evidencia": "evidencias/<versao>/ajustes.png"
+          "evidencia": "evidencias/<versao>/valores.png"
         }
       ],
       "evidencia": "evidencias/<versao>/ajustes.png"

@@ -720,3 +720,62 @@ input[type="checkbox"]:disabled{cursor:not-allowed;opacity:.55}
 .botao-acao-cedido{background:var(--cedido);border:1.5px dashed #a98f6d}
 .botao-acao:hover{filter:brightness(.97)}
 
+
+/* Responsivo fino iPhone 15 Pro e telas estreitas (D97):
+   texto comum quebra entre palavras, nunca no meio; anywhere só
+   para e-mail, código e dado técnico. Interruptor em grade com
+   texto próprio e caixa fixa, sem órfão de uma palavra. */
+body{text-wrap:pretty}
+h1,h2,h3,h4,summary,.botao,.dia-detalhe-topo h2{text-wrap:balance}
+p,label,button,span,strong,small,td,th{overflow-wrap:break-word}
+.menu-perfil-identidade small,.codigo-convite,.auditoria-json{overflow-wrap:anywhere}
+.interruptor{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;flex-wrap:nowrap;line-height:1.3}
+.interruptor-texto{min-width:0;display:flex;flex-direction:column;gap:2px}
+.interruptor-texto small{color:var(--texto-suave);font-size:13px;line-height:1.3}
+.interruptor input{justify-self:end}
+.botao{line-height:1.25;min-width:0}
+.linha-botoes{flex-wrap:wrap}
+.linha-botoes .botao{flex:1 1 min(150px,100%)}
+.legenda>span{white-space:nowrap;flex:none}
+.legenda .amostra{flex:none}
+.menu-perfil{width:min(300px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow-y:auto;overscroll-behavior:contain}
+.menu-perfil>button{line-height:1.3;overflow-wrap:break-word}
+.folha{width:100%;overscroll-behavior:contain}
+#folha-conteudo{min-width:0}
+.dia-detalhe-topo>div{min-width:0}
+.dia-selo{max-width:48%;text-align:center;line-height:1.25;overflow-wrap:break-word}
+.dia-campos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.resumo .item,.tempo-dia .detalhe,.feriado-linha .info{min-width:0}
+.tempo-dia .selo{flex:none;max-width:42%;overflow-wrap:break-word}
+table.valores{font-size:clamp(13px,3.8vw,15px)}
+.rodape{text-wrap:balance;line-height:1.5}
+input,select,textarea{min-width:0}
+@media (max-width:480px){
+  .interruptor{gap:10px;font-size:15px}
+  .legenda{gap:7px 10px}
+  .dia-detalhe-topo{gap:8px}
+  .folha{padding-inline:14px}
+  .popup-topo{margin-inline:-14px;padding-inline:14px}
+}
+
+/* Descontos em Valores (D98): cartão por desconto, resumo e selo,
+   campos em grade que empilha no celular, sem duplicar Ajustes. */
+.descontos-folha{display:flex;flex-direction:column;gap:12px;min-width:0}
+.descontos-cabecalho{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.descontos-cabecalho>div{min-width:0;flex:1 1 200px}
+.descontos-cabecalho h3{margin:0}
+.descontos-cabecalho p{margin:3px 0 0}
+.desconto-adicionar{flex:none;width:auto}
+.descontos-lista{display:flex;flex-direction:column;gap:10px;min-width:0}
+.desconto-cartao{display:flex;flex-direction:column;gap:10px;border:1px solid var(--borda);border-left:5px solid var(--destaque);border-radius:14px;padding:12px;background:var(--fundo);min-width:0}
+.desconto-cartao.inativo{opacity:.72;border-left-color:var(--borda)}
+.desconto-topo{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.desconto-identidade{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.desconto-identidade strong,.desconto-identidade small{overflow-wrap:break-word}
+.desconto-identidade small{color:var(--texto-suave);line-height:1.3}
+.desconto-selo{flex:none;border-radius:999px;padding:3px 9px;background:var(--cartao);border:1px solid var(--borda);font-size:12px;font-weight:800}
+.desconto-remover{flex:none;width:44px;height:44px;min-height:44px;border:1px solid var(--borda);border-radius:50%;background:var(--cartao);color:var(--erro);font:inherit;font-size:22px;line-height:1;cursor:pointer}
+.desconto-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.desconto-ativo{border-top:1px solid var(--borda);padding-top:8px}
+.descontos-vazio{margin:0;padding:14px;border:1px dashed var(--borda);border-radius:12px;text-align:center;color:var(--texto-suave)}
+@media(max-width:480px){.desconto-grade{grid-template-columns:minmax(0,1fr)}.desconto-adicionar{width:100%}.desconto-cartao{padding:11px}}
