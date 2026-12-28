@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.29.20261228.1500", data: "28/12/2026",
+    melhorias: ["Novidades agora agrupadas por data: toque na data para abrir ou fechar o dia, com Melhorias e Correções separadas dentro dele."],
+    correcoes: [] },
   { versao: "1.28.20261228.1454", data: "28/12/2026",
     melhorias: ["Ver como usuário agora é fiel: mesma tela e todas as funções da usuária, em simulação. Dá para testar marcar, trocar, ceder, lançar escala, histórico, Conta, Valores e Ajustes, e nada é salvo. Sair descarta a simulação."],
     correcoes: [] },
@@ -171,4 +174,18 @@ export const NOVIDADES = [
 ];
 export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
   return ultimaVista !== versaoAtual;
+}
+
+// Agrupa as versões por data, na ordem em que aparecem (mais nova
+// primeiro), juntando Melhorias e Correções do dia e guardando a
+// versão de cada item para a tela mostrar de qual versão veio.
+export function agruparNovidadesPorData(novidades) {
+  const dias = [];
+  for (const n of novidades) {
+    let dia = dias.find((d) => d.data === n.data);
+    if (!dia) { dia = { data: n.data, melhorias: [], correcoes: [] }; dias.push(dia); }
+    for (const texto of n.melhorias) dia.melhorias.push({ versao: n.versao, texto });
+    for (const texto of n.correcoes) dia.correcoes.push({ versao: n.versao, texto });
+  }
+  return dias;
 }

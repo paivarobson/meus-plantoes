@@ -20,9 +20,9 @@ import {
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome,
 } from "./extras.js";
-import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
+import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData } from "./novidades.js";
 
-const VERSAO = "1.28.20261228.1454";
+const VERSAO = "1.29.20261228.1500";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -505,12 +505,12 @@ function atualizarMarcaNovidades() {
 function abrirNovidades() {
   abrirFolha(`
     <h2 id="folha-titulo">Novidades</h2>
-    ${NOVIDADES.map((n) => `
-      <section class="novidade">
-        <h3>Versão ${esc(n.versao)} · ${esc(n.data)}</h3>
-        ${n.melhorias.length ? `<h4>Melhorias</h4><ul>${n.melhorias.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
-        ${n.correcoes.length ? `<h4>Correções</h4><ul>${n.correcoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
-      </section>`).join("")}
+    ${agruparNovidadesPorData(NOVIDADES).map((dia, indice) => `
+      <details class="novidade-dia" ${indice === 0 ? "open" : ""}>
+        <summary>${esc(dia.data)}</summary>
+        ${dia.melhorias.length ? `<h4>Melhorias</h4><ul>${dia.melhorias.map((i) => `<li>${esc(i.texto)} <span class="suave">(versão ${esc(i.versao)})</span></li>`).join("")}</ul>` : ""}
+        ${dia.correcoes.length ? `<h4>Correções</h4><ul>${dia.correcoes.map((i) => `<li>${esc(i.texto)} <span class="suave">(versão ${esc(i.versao)})</span></li>`).join("")}</ul>` : ""}
+      </details>`).join("")}
     <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
   const folhaNovidades = document.querySelector(".folha");
