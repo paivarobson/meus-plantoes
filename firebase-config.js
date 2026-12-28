@@ -21,7 +21,7 @@ export const FIREBASE_CONFIG = {
   appId: "1:278150783801:web:9437aa994f5c456a393ee8",
 };
 
-export const DRIVE_CLIENT_ID = "PREENCHER.apps.googleusercontent.com";
+export const DRIVE_CLIENT_ID = "278150783801-a8bf0h2oqpveid9b6tdbs0plo73aitrk.apps.googleusercontent.com";
 
 // Feedback por e-mail, padrão já decidido no Painel do fim de
 // semana: Web3Forms primeiro e FormSubmit só como contingência.

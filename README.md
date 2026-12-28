@@ -131,8 +131,10 @@ gratuito.
    **Aplicativo da Web**, com a origem JavaScript autorizada do site
    (ex.: `https://seu-usuario.github.io`).
 3. Cole o Client ID em `DRIVE_CLIENT_ID` no `firebase-config.js`.
-   Enquanto estiver `PREENCHER`, os Ajustes explicam que o Drive não
-   está configurado e o backup por arquivo continua funcionando.
+   Neste endereço ele já está configurado (28/12/2026, D79): Ajustes
+   oferece conectar o Drive da própria pessoa, só com os dados dela.
+   Se voltar a `PREENCHER`, os Ajustes explicam que o Drive não está
+   configurado e o backup por arquivo continua funcionando.
 
 ### 4. GitHub Pages
 

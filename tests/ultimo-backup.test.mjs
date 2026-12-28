@@ -18,3 +18,9 @@ test("Drive pessoal só dados dela e reconecta sem janela",()=>{
  assert.match(drive,/drive\.file/);
  assert.doesNotMatch(app,/gerarBackup\(.*perfis/);
 });
+
+test("Drive pessoal configurado com Client ID público",()=>{
+ const cfg=readFileSync(new URL("../firebase-config.js",import.meta.url),"utf8");
+ assert.match(cfg,/DRIVE_CLIENT_ID = "278150783801-a8bf0h2oqpveid9b6tdbs0plo73aitrk.apps.googleusercontent.com"/);
+ assert.doesNotMatch(cfg,/PREENCHER\.apps\.googleusercontent\.com/);
+});

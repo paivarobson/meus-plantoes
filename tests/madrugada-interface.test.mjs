@@ -228,7 +228,8 @@ test("31: Drive reconecta uma vez, mostra conta, desconecta e trata pasta duplic
   assert.equal(modulo.driveConectado(), false);
   assert.equal(modulo.contaDrive(), null);
   await modulo.desconectarDrive();
-  await assert.rejects(modulo.conectarDrive(), /ainda não configurado/);
+  assert.equal(modulo.driveProntoParaConfigurar(), true);
+  await assert.rejects(modulo.conectarDrive(), /window is not defined|Não foi possível carregar/);
 });
 
 test("33: README acompanha código de convite, visão Lista e fonte única de versão", () => {
