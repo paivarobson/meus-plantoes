@@ -28,7 +28,18 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
     }
   }
   const hoje = dias[0].versoes;
-  assert.equal(hoje[0].exibida, "1.43.20261228.80");
+  assert.equal(hoje[0].exibida, "1.43.20261228.78");
+  // Salto antigo no identificador gravado não vaza para a tela:
+  // a sequência registrada do dia renumera retroativo (D105).
+  assert.equal(versaoExibida("1.43.20261228.2030.80", 77), "1.43.20261228.77");
+  assert.equal(versaoExibidaRegistrada("1.43.20261228.2030.80"), "1.43.20261228.77");
+  assert.equal(versaoExibidaRegistrada("1.43.20261228.1802.70"), "1.43.20261228.67");
+  // Cada data começa em 1: dias anteriores também. Versão só de
+  // administrador conta na sequência sem aparecer ao perfil comum.
+  const primeiraPorData = {};
+  for (const n of [...NOVIDADES].reverse()) primeiraPorData[n.data] ??= n.versao;
+  for (const [data, v] of Object.entries(primeiraPorData))
+    assert.equal(versaoExibidaRegistrada(v).split(".").at(-1), "1", data);
   assert.equal(hoje.at(-1).exibida, "1.11.20261228.1");
   assert.equal(versaoExibidaRegistrada("1.34.20261228.1524"), "1.34.20261228.47");
   assert.equal(versaoExibidaRegistrada("1.0.20261218.2210"), "1.0.20261218.1");
@@ -39,7 +50,7 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
   for (const n of NOVIDADES) assert.match(n.versao, /^\d+\.\d+\.\d{8}\.\d{4}(\.\d+)?$/, n.versao);
   const porData = {};
   for (const n of NOVIDADES) porData[n.data] = (porData[n.data] || 0) + 1;
-  assert.deepEqual(porData, { "28/12/2026": 77, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
+  assert.deepEqual(porData, { "28/12/2026": 78, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
 });
 
 test("tela usa exibida; registro interno continua completo", () => {

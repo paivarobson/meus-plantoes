@@ -11,16 +11,18 @@
 export const POR_PAGINA = 20; // histórico e auditoria, poucos por vez
 export const ADMIN_POR_PAGINA = 10; // listas da Administração
 
-// Versão exibida sem hora (D69): interna completa
+// Versão exibida sem hora (D69/D105): interna completa
 // maior.menor.AAAAMMDD.HHMM.identificador fica registrada; tela
-// mostra maior.menor.AAAAMMDD.identificador. Versão antiga sem
-// identificador recebe a sequência do dia ao agrupar Novidades.
+// mostra maior.menor.AAAAMMDD.identificador. Identificador é a
+// sequência da publicação no dia, começando em 1 a cada data e
+// retroativo em todas as datas. Quando a sequência registrada do
+// dia é conhecida, ela vale na exibição, mesmo se o identificador
+// gravado numa versão antiga tiver saltado número.
 export function versaoExibida(versao, sequencia) {
   const texto = String(versao || "").trim();
-  const completa = texto.match(/^(\d+)\.(\d+)\.(\d{8})\.(\d{4})\.(\d+)$/);
-  if (completa) return `${completa[1]}.${completa[2]}.${completa[3]}.${completa[5]}`;
-  const antiga = texto.match(/^(\d+)\.(\d+)\.(\d{8})\.(\d{4})$/);
-  if (antiga && sequencia) return `${antiga[1]}.${antiga[2]}.${antiga[3]}.${sequencia}`;
+  const completa = texto.match(/^(\d+)\.(\d+)\.(\d{8})\.(\d{4})(?:\.(\d+))?$/);
+  if (completa && sequencia) return `${completa[1]}.${completa[2]}.${completa[3]}.${sequencia}`;
+  if (completa && completa[5]) return `${completa[1]}.${completa[2]}.${completa[3]}.${completa[5]}`;
   return texto;
 }
 

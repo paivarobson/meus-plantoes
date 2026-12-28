@@ -176,7 +176,8 @@ gravar e conta desativada) roda no emulador; passo a passo em
 
 Fonte única: `VERSAO` no `app.js`, interna completa no formato
 `maior.menor.AAAAMMDD.HHMM.identificador` (America/Sao_Paulo;
-identificador é a sequência da publicação no dia). A tela mostra
+identificador é a sequência da publicação registrada no dia,
+começando em 1 a cada data, retroativo nas Novidades). A tela mostra
 sem a hora: `maior.menor.AAAAMMDD.identificador`, inclusive nas
 versões antigas de Novidades, cuja sequência sai da ordem do dia.
 A interna completa continua registrada no servidor, na auditoria,
