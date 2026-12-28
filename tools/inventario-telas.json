@@ -1132,8 +1132,8 @@
           "evidencia": "evidencias/<versao>/novidades.png"
         },
         {
-          "id": "btn-fechar-folha-flutuante",
-          "caso": "Abrir popup Novidades, rolar e tocar Fechar flutuante embaixo sem procurar fora.",
+          "id": "btn-fechar-popup",
+          "caso": "Abrir popup Novidades, rolar e fechar no X do topo; conferir também tocar fora, arrastar para baixo e voltar do aparelho.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador",
           "evidencia": "evidencias/<versao>/novidades.png"

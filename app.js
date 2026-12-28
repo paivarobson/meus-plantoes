@@ -21,9 +21,9 @@ import {
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
-import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome } from "./componentes.js";
+import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.40.20261228.1701.62";
+const VERSAO = "1.41.20261228.1719.63";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -152,39 +152,96 @@ function aviso(texto) {
   avisoTimer = setTimeout(() => { el.hidden = true; }, 3600);
 }
 
+// Fechar popup único e componentizado (D82): todo popup usa a
+// folha única com cabeçalho de componentes.js. Fecha no X do topo,
+// tocando fora, arrastando para baixo pela alça, no voltar do
+// aparelho e com Esc. Sem Fechar flutuante e sem botão próprio
+// dentro de cada popup.
+document.getElementById("popup-cabecalho").innerHTML = cabecalhoFecharPopup();
 let focoAntesFolha = null;
-// Um Fechar só em todo popup: o flutuante centralizado do index.
-// Nenhum popup coloca botão Fechar/Cancelar/Voltar próprio dentro.
+let popupHistoricoAberto = false;
+let ignorarProximoPopstate = false;
 function abrirFolha(html) {
-  focoAntesFolha = document.activeElement;
-  const folha = document.getElementById("folha");
+  const fundo = document.getElementById("folha");
+  const folha = fundo.querySelector(".folha");
+  if (fundo.hidden) {
+    focoAntesFolha = document.activeElement;
+    // Voltar do aparelho fecha o popup em vez de sair do aplicativo.
+    try {
+      history.pushState({ meusPlantoesPopup: true }, "", location.href);
+      popupHistoricoAberto = true;
+    } catch { popupHistoricoAberto = false; }
+  }
   document.getElementById("folha-conteudo").innerHTML = html;
-  folha.hidden = false;
-  folha.setAttribute("role", "dialog"); folha.setAttribute("aria-modal", "true");
+  fundo.hidden = false;
+  folha.style.transform = "";
+  folha.scrollTop = 0;
   // Sem foco automático em campo: no celular, focar select abre o
   // combo sozinho e focar input abre o teclado. Foco só ao tocar.
-  folha.querySelector(".folha")?.focus?.({ preventScroll: true });
+  folha.focus?.({ preventScroll: true });
 }
-function fecharFolha() {
-  document.getElementById("folha").hidden = true;
+function fecharFolha({ doVoltar = false } = {}) {
+  const fundo = document.getElementById("folha");
+  if (fundo.hidden) return;
+  fundo.hidden = true;
   document.getElementById("folha-conteudo").innerHTML = "";
+  fundo.querySelector(".folha").style.transform = "";
   focoAntesFolha?.focus?.(); focoAntesFolha = null;
+  if (!doVoltar && popupHistoricoAberto) {
+    // Consome a entrada criada ao abrir, sem sair do aplicativo.
+    ignorarProximoPopstate = true;
+    popupHistoricoAberto = false;
+    history.back();
+  } else if (doVoltar) popupHistoricoAberto = false;
 }
+window.addEventListener("popstate", () => {
+  if (ignorarProximoPopstate) { ignorarProximoPopstate = false; return; }
+  if (!document.getElementById("folha").hidden) fecharFolha({ doVoltar: true });
+});
 document.addEventListener("keydown", (e) => {
   const folha = document.getElementById("folha");
   if (folha.hidden) return;
-  if (e.key === "Escape") { fecharFolha(); return; }
+  if (e.key === "Escape") { e.preventDefault(); fecharFolha(); return; }
   if (e.key !== "Tab") return;
-  const itens = [...folha.querySelectorAll("button,input,select,textarea,a[href]")].filter((x) => !x.disabled && x.offsetParent !== null);
+  const itens = [...folha.querySelectorAll("button,input,select,textarea,a[href],[tabindex]:not([tabindex='-1'])")]
+    .filter((x) => !x.disabled && !x.hidden && x.offsetParent !== null);
   if (!itens.length) return;
   const primeiro = itens[0], ultimo = itens[itens.length - 1];
-  if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
-  else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+  if (e.shiftKey && (document.activeElement === primeiro || document.activeElement === folha.querySelector(".folha"))) {
+    e.preventDefault(); ultimo.focus();
+  } else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
 });
-document.getElementById("btn-fechar-folha-flutuante").addEventListener("click", fecharFolha);
+document.getElementById("btn-fechar-popup").addEventListener("click", () => fecharFolha());
 document.getElementById("folha").addEventListener("click", (e) => {
-  if (e.target.id === "folha") fecharFolha();
+  if (e.target.id === "folha") fecharFolha(); // tocar fora fecha
 });
+// Arrastar para baixo pela alça/cabeçalho fecha; arrasto curto volta.
+{
+  const topo = document.querySelector("[data-popup-arrasto]");
+  const folha = document.querySelector(".folha");
+  let arrasto = null;
+  topo.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    arrasto = { id: e.pointerId, y: e.clientY, inicio: performance.now(), deslocamento: 0 };
+    topo.setPointerCapture?.(e.pointerId);
+    folha.style.transition = "none";
+  });
+  topo.addEventListener("pointermove", (e) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    arrasto.deslocamento = Math.max(0, e.clientY - arrasto.y);
+    folha.style.transform = `translateY(${arrasto.deslocamento}px)`;
+  });
+  const terminarArrasto = (e) => {
+    if (!arrasto || e.pointerId !== arrasto.id) return;
+    const { deslocamento, inicio } = arrasto;
+    arrasto = null;
+    folha.style.transition = "";
+    if (deveFecharPopupArrasto({ deslocamento, duracaoMs: performance.now() - inicio })) fecharFolha();
+    else folha.style.transform = "";
+  };
+  topo.addEventListener("pointerup", terminarArrasto);
+  topo.addEventListener("pointercancel", terminarArrasto);
+}
 
 
 // Perfil no topo: tocar no redondo abre a foto ampliada. Fora da
@@ -2297,9 +2354,9 @@ function abrirDia(data) {
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
     ${acoes}`);
-  // Um Fechar só: o flutuante centralizado da folha.
+  // Fechar pelo padrão único do popup: X, fora, arrastar ou voltar.
   if (outroTroca) document.getElementById("dia-outro-troca").addEventListener("click", () => {
-    estado.mes = mesDe(outroTroca); fecharFolha(); render(); abrirDia(outroTroca);
+    estado.mes = mesDe(outroTroca); render(); abrirDia(outroTroca);
   });
 
   const campo = (id) => document.getElementById(id);

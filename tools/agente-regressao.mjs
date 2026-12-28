@@ -135,7 +135,7 @@ async function cliqueReal() {
     // Detalhe de um dia (primeira célula clicável), sem gravar nada.
     await avaliar("(()=>{const d=document.querySelector('[data-dia],.dia');if(d)d.click();return !!d})()");
     await dormir(700); await conferirTela("detalhe-dia");
-    await clicar("folha-fechar");
+    await clicar("btn-fechar-popup");
     await clicar("btn-novidades"); await conferirTela("novidades"); await avaliar("document.getElementById('folha')?.click()");
     await dormir(400);
     await clicar("btn-feedback"); await conferirTela("feedback"); await avaliar("document.getElementById('folha')?.click()");

@@ -75,7 +75,7 @@ test("29 (HTML/CSS): h1, região viva só no aviso, folha focável e foco visív
   assert.match(html, /<h1>Meus Plantões<\/h1>/);
   assert.doesNotMatch(html, /<main[^>]*aria-live/);
   assert.match(html, /id="aviso"[^>]*role="status"[^>]*aria-live="polite"/);
-  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="folha-titulo" tabindex="-1"/);
+  assert.match(html, /role="dialog" aria-modal="true" aria-labelledby="folha-titulo" aria-describedby="folha-ajuda-fechar" tabindex="-1"/);
   assert.match(css, /:focus-visible\{outline:3px solid var\(--destaque\)/);
   assert.match(css, /\.visao button\[aria-pressed="true"\]/);
   assert.match(css, /body:has\(\.folha-fundo:not\(\[hidden\]\)\)\{overflow:hidden\}/);

@@ -1,8 +1,9 @@
 // Componentes e padrões únicos da interface (D67).
 // Mudar um padrão aqui muda todas as telas que usam. Nenhuma tela
 // monta à mão botão Mostrar mais, campo de busca, item clicável,
-// data ou hora: usa estas funções. Fechar é um só, o flutuante
-// centralizado do index.html; nenhum popup coloca Fechar próprio.
+// data ou hora: usa estas funções. Fechar popup é padrão único
+// daqui (D82): X no topo, tocar fora, arrastar para baixo, voltar
+// do aparelho e Esc; nenhum popup coloca Fechar próprio.
 
 export const POR_PAGINA = 20; // histórico e auditoria, poucos por vez
 export const ADMIN_POR_PAGINA = 10; // listas da Administração
@@ -132,4 +133,25 @@ export function camposNomeSobrenome({ prefixo, nome = "", sobrenome = "" }) {
           <input type="text" id="${prefixo}-sobrenome" autocomplete="family-name" maxlength="60" placeholder="Seu sobrenome" value="${esc(sobrenome)}" required>
         </label>
       </div>`;
+}
+
+// Fechar popup único e componentizado (D82). A folha única do
+// index recebe este cabeçalho; todo popup aberto por abrirFolha
+// herda o mesmo X, a mesma alça de arrastar e a mesma ajuda para
+// leitor de tela. Sem botão Fechar flutuante embaixo.
+export const POPUP_ARRASTO_LIMIAR_PX = 90;
+export const POPUP_ARRASTO_VELOCIDADE_PX_MS = 0.55;
+export function deveFecharPopupArrasto({ deslocamento = 0, duracaoMs = 0 } = {}) {
+  const d = Number(deslocamento) || 0;
+  const velocidade = duracaoMs > 0 ? d / duracaoMs : 0;
+  return d >= POPUP_ARRASTO_LIMIAR_PX
+    || (d >= 36 && velocidade >= POPUP_ARRASTO_VELOCIDADE_PX_MS);
+}
+export function cabecalhoFecharPopup() {
+  return `<div class="popup-topo" data-popup-arrasto>
+      <span class="popup-alca" aria-hidden="true"></span>
+      <button class="popup-fechar-x" id="btn-fechar-popup" type="button"
+        aria-label="Fechar" title="Fechar"><span aria-hidden="true">×</span></button>
+      <span class="somente-leitor-tela" id="folha-ajuda-fechar">Para fechar, toque no X, toque fora, arraste para baixo ou use o voltar do aparelho.</span>
+    </div>`;
 }

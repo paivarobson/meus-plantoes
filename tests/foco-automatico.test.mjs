@@ -7,7 +7,7 @@ const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 test("abrir folha/dia não foca campo nenhum, combo não abre sozinho", () => {
   const fn = app.match(/function abrirFolha[\s\S]*?\n}/)[0];
   assert.doesNotMatch(fn, /querySelector\("input,select,textarea,button"\)/);
-  assert.match(fn, /querySelector\("\.folha"\)\?\.focus/);
+  assert.match(fn, /folha\.focus\?\.\(\{ preventScroll: true \}\)/);
 });
 
 test("nenhuma tela foca campo ao abrir, foco só ao tocar", () => {

@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.41.20261228.1719.63", data: "28/12/2026",
+    melhorias: ["Fechar qualquer janela agora é igual em todo o aplicativo: toque no X no topo, toque fora, arraste para baixo ou use o voltar do aparelho. O botão Fechar embaixo saiu."],
+    correcoes: [] },
   { versao: "1.40.20261228.1701.62", data: "28/12/2026",
     melhorias: ["Valores agora mostra previsão do líquido com os descontos que você configurar nos Ajustes, mostrando a base de cada desconto."],
     correcoes: [] },
