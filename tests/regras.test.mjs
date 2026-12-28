@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  agendaEfetiva, detectarConflitosAgenda, diasDeTrabalho,
+  agendaEfetiva, detectarConflitosAgenda, diasDeTrabalho, rotuloTipoDia,
   movimentacoesQueContam, simular, avaliarDescanso, categoriaDoDia,
   janelaDaFolha, horasDoTurno, previsaoDaJanela, somarDias,
   AJUSTES_PADRAO,
@@ -30,6 +30,18 @@ test("agenda efetiva: original intacta, cedido tracejado, troca roxa", () => {
   assert.equal(agenda.get("2027-01-23").tipo, "troca");
   assert.equal(agenda.get("2027-01-05").tipo, "extra");
   assert.equal(agenda.get("2027-01-04").tipo, "original");
+});
+
+test("rótulo: dia original de troca é Trocado, cessão sozinha é Cedido", () => {
+  const agenda = agendaEfetiva(originais, movimentacoes);
+  assert.equal(rotuloTipoDia(agenda.get("2027-01-22")), "Trocado");
+  assert.equal(rotuloTipoDia(agenda.get("2027-01-23")), "Troca");
+  assert.equal(rotuloTipoDia(agenda.get("2027-01-13")), "Cedido");
+  // Tipo interno igual: nenhum dos dois conta como trabalho.
+  const trabalho = diasDeTrabalho(agenda);
+  assert.equal(trabalho.has("2027-01-22"), false);
+  assert.equal(trabalho.has("2027-01-13"), false);
+  assert.equal(trabalho.has("2027-01-23"), true);
 });
 
 test("limite de 3 conta só troca e dia cedido; extra não conta", () => {

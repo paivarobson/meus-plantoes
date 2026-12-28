@@ -120,6 +120,7 @@ export function agendaEfetiva(originais, movimentacoes) {
       } else {
         atual.tipo = "cedido";
         atual.movimentacaoId = m.id;
+        atual.movimentacaoTipo = m.tipo;
       }
     }
   }
@@ -143,6 +144,7 @@ export function agendaEfetiva(originais, movimentacoes) {
           tipo: d.papel === "extra" ? "extra" : "troca",
           turno: d.turno || "diurno",
           movimentacaoId: m.id,
+          movimentacaoTipo: m.tipo,
           conflitos: [],
         });
       }
@@ -150,6 +152,16 @@ export function agendaEfetiva(originais, movimentacoes) {
   }
   agenda.conflitos = conflitos;
   return agenda;
+}
+
+// Rótulo de exibição do dia: dia original de troca vinculada é
+// "Trocado"; "Cedido" é só cessão sem outro dia em troca. O tipo
+// interno segue "cedido" nos dois casos (não trabalha), então
+// cálculo, limite e descanso não mudam.
+export function rotuloTipoDia(p) {
+  if (!p) return "Folga";
+  if (p.tipo === "cedido" && p.movimentacaoTipo === "troca") return "Trocado";
+  return { original: "Original", extra: "Extra", troca: "Troca", cedido: "Cedido" }[p.tipo] || "Folga";
 }
 
 // Só os conflitos da agenda, para a tela avisar antes de gravar e para

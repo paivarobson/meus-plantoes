@@ -5,7 +5,7 @@
 
 import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCESS_KEY, FORMSUBMIT_ALIAS, feedbackEmailConfigurado } from "./firebase-config.js";
 import {
-  AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, diasDeTrabalho,
+  AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, rotuloTipoDia, diasDeTrabalho,
   movimentacoesQueContam, simular, categoriaDoDia, previsaoDaJanela,
   formatarReais, somarDias,
 } from "./regras.js";
@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261228.1017";
+const VERSAO = "1.11.20261228.1022";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1185,7 +1185,7 @@ function rotuloDia(agenda, data) {
     const mov = movimentacaoDoDia(data);
     return mov?.origem === "cedido_colega" ? "Extra · cedido" : "Extra";
   }
-  return ROTULO_TIPO[p.tipo];
+  return rotuloTipoDia(p);
 }
 function diasProjetados(agenda, mes, a) {
   const projetados = new Set();
@@ -1266,7 +1266,7 @@ function renderCalendario(alvo) {
       const excecao = !p || fora ? "" : p.turno === "24h" ? "24h" : p.turno === "noturno" ? "Noite" : a.inicioDiurno.replace(":00","h") + "–" + a.fimDiurno.replace(":00","h");
       celulas.push(`
         <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : tipo} ${data === hoje() ? "hoje" : ""} ${estado.lancandoEscala && estado.escalaSelecionados.has(data) ? "selecionado" : ""}"
-          data-dia="${data}" aria-label="${esc(fmtData(data))}, ${projetados.has(data) ? "Projeção" : ROTULO_TIPO[tipo]}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
+          data-dia="${data}" aria-label="${esc(fmtData(data))}, ${projetados.has(data) ? "Projeção" : rotuloDia(agenda, data)}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
           ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
           <span class="numero">${Number(data.slice(8))}</span>
           ${fora ? "" : projetados.has(data) ? `<span class="rotulo">Projeção</span>` : `<span class="rotulo">${rotuloDia(agenda, data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
@@ -1293,7 +1293,7 @@ function renderCalendario(alvo) {
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
         <span><i class="amostra troca"></i>Troca</span>
-        <span><i class="amostra cedido"></i>Cedido</span>
+        <span><i class="amostra cedido"></i>Trocado/Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
       </div>
@@ -1457,13 +1457,19 @@ function abrirDia(data) {
   let descricao = "";
   if (tipo === "folga") descricao = "Dia de folga na escala efetiva.";
   else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
+  else if (tipo === "cedido" && mov?.tipo === "troca") {
+    const outro = mov.dias.find((d) => d.data !== data);
+    descricao = "Dia da sua escala trocado: você não trabalha neste dia." +
+      (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : "") +
+      " A escala original continua guardada.";
+  }
   else if (tipo === "cedido") descricao = "Dia da sua escala cedido: você não trabalha neste dia. A escala original continua guardada.";
   else if (tipo === "extra") {
     descricao = `Plantão extra (${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}), ${rotuloTurno(p.turno)}.`;
   } else if (tipo === "troca") {
     const outro = mov?.dias.find((d) => d.data !== data);
     descricao = `Plantão recebido em troca, ${rotuloTurno(p.turno)}.` +
-      (outro ? ` Você cedeu ${fmtData(outro.data)}.` : " O dia cedido não foi registrado.");
+      (outro ? ` Dia trocado: ${fmtData(outro.data)}.` : " O dia trocado não foi registrado.");
   }
   if (mov?.colega) descricao += ` Com ${mov.colega}.`;
   if (mov?.nota) descricao += ` ${mov.nota}`;
@@ -1516,7 +1522,7 @@ function abrirDia(data) {
 
   abrirFolha(`
     <h2 id="folha-titulo">${fmtData(data)}</h2>
-    <p class="suave">${diaSemana(data)} · ${ROTULO_TIPO[tipo]}${cat === "feriado" ? " · valor de fim de semana" : cat === "fds" ? " · fim de semana" : ""}</p>
+    <p class="suave">${diaSemana(data)} · ${rotuloDia(agenda, data)}${cat === "feriado" ? " · valor de fim de semana" : cat === "fds" ? " · fim de semana" : ""}</p>
     ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
     <p>${esc(descricao)}</p>
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
@@ -2290,7 +2296,7 @@ function renderAgendaUsuario(alvo) {
     if (p.tipo === "extra") {
       return movDoDia(data)?.origem === "cedido_colega" ? "Extra · cedido" : "Extra";
     }
-    return ROTULO_TIPO[p.tipo];
+    return rotuloTipoDia(p);
   };
   const turnoTexto = (turno) => turno === "noturno"
     ? `Noturno ${a.inicioNoturno}–${a.fimNoturno}`
@@ -2311,7 +2317,7 @@ function renderAgendaUsuario(alvo) {
       : a.inicioDiurno.replace(":00", "h") + "–" + a.fimDiurno.replace(":00", "h");
     celulas.push(`
       <button type="button" class="dia ${fora ? "fora" : tipo} ${data === hoje() ? "hoje" : ""}"
-        data-dia-agenda="${data}" aria-label="${esc(fmtData(data))}, ${ROTULO_TIPO[tipo]}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
+        data-dia-agenda="${data}" aria-label="${esc(fmtData(data))}, ${rotulo(data)}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
         ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
         <span class="numero">${Number(data.slice(8))}</span>
         ${fora ? "" : `<span class="rotulo">${rotulo(data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
@@ -2333,7 +2339,7 @@ function renderAgendaUsuario(alvo) {
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
         <span><i class="amostra troca"></i>Troca</span>
-        <span><i class="amostra cedido"></i>Cedido</span>
+        <span><i class="amostra cedido"></i>Trocado/Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
       </div>
@@ -2392,18 +2398,23 @@ function renderAgendaUsuario(alvo) {
       if (tipo === "folga") descricao = rotulo(data) === "Folga após dobra"
         ? "Folga após dobra de 24h, sai às 7h." : "Dia de folga na escala efetiva.";
       else if (tipo === "original") descricao = `Plantão da escala original, ${turnoTexto(p.turno)}.`;
+      else if (tipo === "cedido" && mov?.tipo === "troca") {
+        const outro = mov.dias.find((d) => d.data !== data);
+        descricao = "Dia da escala trocado: não trabalha neste dia." +
+          (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : "");
+      }
       else if (tipo === "cedido") descricao = "Dia da escala cedido: não trabalha neste dia.";
       else if (tipo === "extra") descricao = `Plantão extra (${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}), ${turnoTexto(p.turno)}.`;
       else if (tipo === "troca") {
         const outro = mov?.dias.find((d) => d.data !== data);
         descricao = `Plantão recebido em troca, ${turnoTexto(p.turno)}.` +
-          (outro ? ` Cedeu ${fmtData(outro.data)}.` : "");
+          (outro ? ` Dia trocado: ${fmtData(outro.data)}.` : "");
       }
       if (mov?.colega) descricao += ` Com ${mov.colega}.`;
       if (mov?.nota) descricao += ` ${mov.nota}`;
       abrirFolha(`
         <h2 id="folha-titulo">${fmtData(data)}</h2>
-        <p class="suave">${diaSemana(data)} · ${ROTULO_TIPO[tipo]} · agenda de ${esc(nome)}, somente leitura</p>
+        <p class="suave">${diaSemana(data)} · ${rotulo(data)} · agenda de ${esc(nome)}, somente leitura</p>
         ${feriado ? `<p>Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
         <p>${esc(descricao)}</p>
         <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
