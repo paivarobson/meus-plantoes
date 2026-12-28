@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.12.20261228.1051";
+const VERSAO = "1.13.20261228.1101";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1314,7 +1314,7 @@ function renderCalendario(alvo) {
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
         <span><i class="amostra troca"></i>Troca ⇄</span>
-        <span><i class="amostra trocado"></i>Trocado ⇄</span>
+        <span><i class="amostra trocado"></i>Trocado = folga ⇄</span>
         <span><i class="amostra cedido"></i>Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
@@ -1482,7 +1482,7 @@ function abrirDia(data) {
   else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
   else if (tipo === "cedido" && mov?.tipo === "troca") {
     const outro = mov.dias.find((d) => d.data !== data);
-    descricao = "Dia da sua escala trocado: você não trabalha neste dia." +
+    descricao = "Folga neste dia. Dia da sua escala trocado: você não trabalha neste dia." +
       (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : "") +
       " A escala original continua guardada.";
   }
@@ -2367,7 +2367,7 @@ function renderAgendaUsuario(alvo) {
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
         <span><i class="amostra troca"></i>Troca ⇄</span>
-        <span><i class="amostra trocado"></i>Trocado ⇄</span>
+        <span><i class="amostra trocado"></i>Trocado = folga ⇄</span>
         <span><i class="amostra cedido"></i>Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>
@@ -2429,7 +2429,7 @@ function renderAgendaUsuario(alvo) {
       else if (tipo === "original") descricao = `Plantão da escala original, ${turnoTexto(p.turno)}.`;
       else if (tipo === "cedido" && mov?.tipo === "troca") {
         const outro = mov.dias.find((d) => d.data !== data);
-        descricao = "Dia da escala trocado: não trabalha neste dia." +
+        descricao = "Folga neste dia. Dia da escala trocado: não trabalha neste dia." +
           (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : "");
       }
       else if (tipo === "cedido") descricao = "Dia da escala cedido: não trabalha neste dia.";

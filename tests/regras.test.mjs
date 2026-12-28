@@ -310,3 +310,13 @@ test("trocado separado de cedido, marquinha nos dois dias da troca (D43)", () =>
   assert.equal(ehDiaDeTroca(agenda.get("2027-01-05")), true);
   assert.equal(ehDiaDeTroca(agenda.get("2027-01-07")), false);
 });
+
+test("trocado indica folga sem trocar nome: legenda, detalhe e cor (D46)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+  assert.equal((app.match(/Trocado = folga ⇄/g) || []).length, 2);
+  assert.equal((app.match(/Folga neste dia\. Dia da/g) || []).length, 2);
+  assert.match(css, /--trocado:#d3e9c8/);
+  assert.match(css, /--folga: #d3e9c8/);
+});
