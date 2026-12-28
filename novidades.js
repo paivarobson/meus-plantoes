@@ -1,0 +1,28 @@
+// Novidades por versão, em linguagem simples.
+// Regra: o texto nasce junto da publicação. Toda versão nova entra
+// aqui, no topo, na mesma entrega que sobe a versão.
+export const NOVIDADES = [
+  { versao: "1.12.20261228.1037", data: "28/12/2026", itens: [
+    "Nova tela Novidades: veja o que mudou em cada versão, em linguagem simples.",
+    "Um pontinho mostra quando há novidade que você ainda não viu.",
+  ]},
+  { versao: "1.11.20261228.1034", data: "28/12/2026", itens: [
+    "Quando sair versão nova, aparece um aviso com Atualizar agora ou Depois. Nada recarrega sozinho.",
+  ]},
+  { versao: "1.11.20261228.1029", data: "28/12/2026", itens: [
+    "Calendário mais limpo: plantão de dia sem hora repetida, noite e 24h marcados no dia.",
+    "Troca e cedido com cores separadas. Tocando na outra data da troca, você vai direto para ela.",
+  ]},
+  { versao: "1.11.20261228.1022", data: "28/12/2026", itens: [
+    "Dia que você trocou agora aparece como Trocado. Cedido fica só para quando você cede sem receber outro dia.",
+  ]},
+  { versao: "1.11.20261228.1017", data: "28/12/2026", itens: [
+    "Ao abrir um dia, a lista de turno não abre mais sozinha.",
+  ]},
+  { versao: "1.11.20261228.0958", data: "28/12/2026", itens: [
+    "Na troca, digite a data só com números. As barras entram sozinhas.",
+  ]},
+];
+export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
+  return ultimaVista !== versaoAtual;
+}

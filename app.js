@@ -17,7 +17,7 @@ import {
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
 
-const VERSAO = "1.11.20261228.1034";
+const VERSAO = "1.12.20261228.1037";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -287,6 +287,29 @@ async function enviarFeedback() {
   }
 }
 document.getElementById("btn-feedback").addEventListener("click", abrirFeedback);
+
+// Novidades por versão: pontinho no rodapé quando a versão atual
+// ainda não foi vista neste aparelho; abrir marca como vista.
+function atualizarMarcaNovidades() {
+  const marca = document.getElementById("novidades-marca");
+  if (marca) marca.hidden = !temNovidadeNaoVista(VERSAO, localStorage.getItem("novidades-vista"));
+}
+function abrirNovidades() {
+  abrirFolha(`
+    <h2 id="folha-titulo">Novidades</h2>
+    ${NOVIDADES.map((n) => `
+      <section class="novidade">
+        <h3>Versão ${esc(n.versao)} · ${esc(n.data)}</h3>
+        <ul>${n.itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
+      </section>`).join("")}
+    <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
+  document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
+  localStorage.setItem("novidades-vista", VERSAO);
+  atualizarMarcaNovidades();
+}
+document.getElementById("btn-novidades").addEventListener("click", abrirNovidades);
+atualizarMarcaNovidades();
+
 
 // ---------- Firebase ----------
 

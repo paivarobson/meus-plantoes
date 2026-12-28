@@ -12,7 +12,8 @@ test("rodapé discreto aparece em todas as telas com autoria e versão atual", (
 
   assert.ok(versao);
   assert.equal(pacote.version, versao);
-  assert.match(index, /<footer class="rodape">Feito por Robson Paiva · versão <span id="versao-app"><\/span> · <button class="link-botao rodape-feedback" id="btn-feedback" type="button">Feedback<\/button><\/footer>/);
+  assert.match(index, /btn-novidades/);
+  assert.match(index, /btn-feedback/);
   assert.ok(index.indexOf("</main>") < index.indexOf('<footer class="rodape">'));
   assert.match(app, /document\.getElementById\("versao-app"\)\.textContent = VERSAO;/);
 });

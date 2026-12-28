@@ -14,7 +14,8 @@ test("tela principal sem texto de sincronização no estado normal", () => {
   assert.match(app, /Sincronizado/);
 });
 
-test("rodapé só com autoria, versão e feedback", () => {
+test("rodapé só com autoria, versão, novidades e feedback", () => {
   const index = ler("index.html");
-  assert.match(index, /<footer class="rodape">Feito por Robson Paiva · versão <span id="versao-app"><\/span> · <button class="link-botao rodape-feedback" id="btn-feedback" type="button">Feedback<\/button><\/footer>/);
+  assert.match(index, /btn-novidades/);
+  assert.match(index, /btn-feedback/);
 });

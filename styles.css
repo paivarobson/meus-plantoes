@@ -480,3 +480,7 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
 .aviso-atualizacao[hidden]{display:none}
 .aviso-atualizacao button{min-height:44px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
 #atualizar-agora{background:var(--destaque);border-color:var(--destaque);color:var(--destaque-texto)}
+
+.novidades-marca{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d33;margin-left:4px;vertical-align:super}
+.novidade h3{margin:8px 0 4px;font-size:15px}
+.novidade ul{margin:0;padding-left:18px}

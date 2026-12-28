@@ -14,7 +14,7 @@ const ARQUIVOS = [
   ".",
   "index.html",
   "styles.css",
-  "app.js",
+  "app.js", "novidades.js",
   "regras.js",
   "feriados.js",
   "backup.js",

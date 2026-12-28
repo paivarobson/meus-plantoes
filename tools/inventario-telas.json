@@ -917,6 +917,26 @@
         }
       ],
       "evidencia": "evidencias/<versao>/valores-e-historico.png"
+    },
+    {
+      "tela": "novidades",
+      "controles": [
+        {
+          "id": "btn-novidades",
+          "caso": "Abrir Novidades pelo rodapé, conferir versões em linguagem simples, pontinho some ao abrir.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/novidades.png"
+        },
+        {
+          "id": "novidades-marca",
+          "caso": "Pontinho aparece quando a versão atual não foi vista e some depois de abrir.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/novidades.png"
+        }
+      ],
+      "evidencia": "evidencias/<versao>/novidades.png"
     }
   ]
 }
