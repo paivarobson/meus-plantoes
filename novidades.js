@@ -2,6 +2,9 @@
 // Regra: o texto nasce junto da publicação. Toda versão nova entra
 // aqui, no topo, na mesma entrega que sobe a versão.
 export const NOVIDADES = [
+  { versao: "1.12.20261228.1051", data: "28/12/2026", itens: [
+    "Correção: o aplicativo não fica mais preso em Carregando ao abrir.",
+  ]},
   { versao: "1.12.20261228.1046", data: "28/12/2026", itens: [
     "Ao abrir a agenda de uma pessoa na Administração, ela agora abre já no calendário, no topo da tela.",
   ]},

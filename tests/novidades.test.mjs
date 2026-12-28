@@ -16,4 +16,7 @@ test("botão Novidades no rodapé ligado", () => {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(html, /id="btn-novidades"/);
   assert.match(app, /abrirNovidades/);
+  // Sem este import o módulo morre antes de iniciar a conta e a tela
+  // fica presa em Carregando (defeito da 1.12.20261228.1037).
+  assert.match(app, /import \{ NOVIDADES, temNovidadeNaoVista \} from "\.\/novidades\.js";/);
 });

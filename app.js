@@ -16,8 +16,9 @@ import {
   gerarIcs, conferirDemonstrativo, registrarEventoAuditoria,
   verificarAuditoria, sugerirDiasVizinhos, ancoraAuditoria,
 } from "./extras.js";
+import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.12.20261228.1046";
+const VERSAO = "1.12.20261228.1051";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
