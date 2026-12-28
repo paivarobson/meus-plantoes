@@ -2,6 +2,11 @@
 // Regra: o texto nasce junto da publicação. Toda versão nova entra
 // aqui, no topo, na mesma entrega que sobe a versão.
 export const NOVIDADES = [
+  { versao: "1.16.20261228.1205", data: "28/12/2026", itens: [
+    "Correção importante: salvar e remover plantão voltaram a funcionar. A versão anterior dizia removido e depois mostrava sem permissão, sem salvar de verdade.",
+    "Agora a mensagem de sucesso só aparece depois que a gravação confirma. Se não salvar, o aplicativo avisa e desfaz na tela.",
+    "Quando sair versão nova, o aviso chega na hora com o aplicativo aberto, sem ele ficar conferindo de tempos em tempos. Fechar e abrir de novo já entra na versão nova.",
+  ]},
   { versao: "1.15.20261228.1152", data: "28/12/2026", itens: [
     "Agora aparece Sincronizando e Atualizado na tela quando uma mudança chega de outro aparelho.",
     "Se a agenda mudar em outro aparelho, o aplicativo avisa e não salva por cima sem você revisar.",

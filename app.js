@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.15.20261228.1152";
+const VERSAO = "1.16.20261228.1205";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -340,6 +340,7 @@ async function iniciarFirebase() {
     db = fsMod.getFirestore(app);
   }
   estado.fb = { authMod, fsMod, auth, db };
+  escutarVersaoPublicada();
   authMod.onAuthStateChanged(auth, (usuario) => {
     estado.usuario = usuario;
     if (!usuario) {
@@ -566,7 +567,7 @@ async function entrarNaConta() {
   const snap = await fsMod.getDoc(ref);
   if (snap.exists()) {
     const d = snap.data();
-    estado.versaoDadosServidor = d.versaoGravacao || "";
+    estado.versaoDadosServidor = d.ajustes?.versaoGravacao || d.versaoGravacao || "";
     estado.baseAtualizadoEm = d.atualizadoEm || "";
     estado.dados = {
       primeiroUsoFeito: !!d.primeiroUsoFeito,
@@ -598,7 +599,7 @@ async function entrarNaConta() {
     atualizarEstadoSync();
     if (!s.exists() || s.metadata.hasPendingWrites) return;
     const d = s.data();
-    estado.versaoDadosServidor = d.versaoGravacao || estado.versaoDadosServidor;
+    estado.versaoDadosServidor = d.ajustes?.versaoGravacao || d.versaoGravacao || estado.versaoDadosServidor;
     if (!s.metadata.hasPendingWrites) estado.baseAtualizadoEm = d.atualizadoEm || estado.baseAtualizadoEm;
     const novo = {
       primeiroUsoFeito: !!d.primeiroUsoFeito,
@@ -685,11 +686,15 @@ async function tentarBackupAutomatico() {
 // no aparelho e envia quando a conexão voltar.
 let filaSalvar = Promise.resolve();
 function salvar() {
-  // Serializa gravações para a conferência abaixo não correr consigo.
-  filaSalvar = filaSalvar.then(salvarAgora).catch(() => {});
+  // Fotografa o que esta gravação quer salvar; serializa para a
+  // conferência não correr consigo. Devolve true só com a gravação
+  // confirmada (ou na fila do aparelho sem conexão): mensagem de
+  // sucesso só depois disso, nunca antes.
+  const pretendido = JSON.stringify(estado.dados);
+  filaSalvar = filaSalvar.then(() => salvarAgora(pretendido)).catch(() => false);
   return filaSalvar;
 }
-async function salvarAgora() {
+async function salvarAgora(pretendido) {
   // Trava de versão antiga: se os dados foram gravados por versão
   // mais nova, ou já existe versão nova publicada, não salva por
   // cima. Desfaz a mudança na tela e pede para atualizar antes.
@@ -700,7 +705,7 @@ async function salvarAgora() {
     mostrarAvisoAtualizacao();
     aviso("Versão nova disponível. Atualize antes de mexer, para não desfazer mudança feita em outro aparelho.");
     if (estado.tela === "principal") render();
-    return;
+    return false;
   }
   const { fsMod } = estado.fb;
   // Proteção contra sobrescrever mudança ainda não recebida: confere
@@ -725,30 +730,57 @@ async function salvarAgora() {
           estado.dados = dadosServidor;
           estado.ultimoJson = jsonServidor;
           estado.baseAtualizadoEm = d.atualizadoEm || "";
-          estado.versaoDadosServidor = d.versaoGravacao || estado.versaoDadosServidor;
+          estado.versaoDadosServidor = d.ajustes?.versaoGravacao || d.versaoGravacao || estado.versaoDadosServidor;
           estado.atualizadoAgoraEm = Date.now();
           aviso("Houve atualização em outro lugar. Sua mudança não foi salva. Revise a agenda e tente de novo.");
           if (estado.tela === "principal") render();
           atualizarEstadoSync();
-          return;
+          return false;
         }
       }
     } catch { /* conferência falhou: segue e o erro de gravação avisa */ }
   }
-  estado.ultimoJson = JSON.stringify(estado.dados);
+  const dados = JSON.parse(pretendido);
+  // A versão que gravou vai dentro de ajustes: campo novo no topo do
+  // documento é recusado pelas regras do servidor (foi o defeito da
+  // 1.15.20261228.1152, toda gravação sem permissão).
+  dados.ajustes = { ...(dados.ajustes || {}), versaoGravacao: VERSAO };
+  const jsonFinal = JSON.stringify(dados);
   const agoraIso = new Date().toISOString();
-  estado.baseAtualizadoEm = agoraIso;
-  fsMod.setDoc(estado.fb.docRef, {
+  const gravar = fsMod.setDoc(estado.fb.docRef, {
     schemaVersion: 1,
-    primeiroUsoFeito: !!estado.dados.primeiroUsoFeito,
-    originais: estado.dados.originais,
-    movimentacoes: estado.dados.movimentacoes,
-    ajustes: estado.dados.ajustes,
-    auditoria: estado.dados.auditoria || [],
+    primeiroUsoFeito: !!dados.primeiroUsoFeito,
+    originais: dados.originais,
+    movimentacoes: dados.movimentacoes,
+    ajustes: dados.ajustes,
+    auditoria: dados.auditoria || [],
     atualizadoEm: agoraIso,
-    versaoGravacao: VERSAO,
-  }).catch((e) => aviso(mensagemErro(e)));
+  });
+  if (!navigator.onLine) {
+    // Sem conexão: fica na fila do aparelho e sobe ao voltar; o
+    // indicador mostra a pendência. Erro ao subir avisa e desfaz.
+    estado.dados = dados;
+    estado.ultimoJson = jsonFinal;
+    estado.baseAtualizadoEm = agoraIso;
+    gravar.catch((e) => aviso(mensagemErro(e)));
+    tentarBackupAutomatico();
+    return true;
+  }
+  try {
+    await gravar;
+  } catch (e) {
+    // Não confirmou: desfaz na tela, sem mensagem de sucesso.
+    if (JSON.stringify(estado.dados) === pretendido && estado.ultimoJson)
+      estado.dados = JSON.parse(estado.ultimoJson);
+    aviso("Não foi possível salvar: " + mensagemErro(e));
+    if (estado.tela === "principal") render();
+    return false;
+  }
+  estado.dados = dados;
+  estado.ultimoJson = jsonFinal;
+  estado.baseAtualizadoEm = agoraIso;
   tentarBackupAutomatico();
+  return true;
 }
 
 async function sair() {
@@ -1263,9 +1295,9 @@ function renderConta(alvo) {
     render();
   });
   alvo.querySelectorAll("[data-desfazer-hist]").forEach((b) =>
-    b.addEventListener("click", () => {
+    b.addEventListener("click", async () => {
       const mov = estado.dados.movimentacoes.find((m) => m.id === b.dataset.desfazerHist);
-      if (mov && confirm("Desfazer esta movimentação?")) { mov.desfeita = true; auditar("desfazer", mov.tipo); salvar(); render(); aviso("Movimentação desfeita."); }
+      if (mov && confirm("Desfazer esta movimentação?")) { mov.desfeita = true; auditar("desfazer", mov.tipo); if (await salvar()) aviso("Movimentação desfeita."); render(); }
     }));
 }
 
@@ -1478,7 +1510,7 @@ function renderCalendario(alvo) {
       <button class="botao principal" id="escala-confirmar" type="button">Lançar escala</button>
       <button class="link-botao" id="folha-fechar" type="button">Voltar</button>`);
     document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
-    document.getElementById("escala-confirmar").addEventListener("click", () => {
+    document.getElementById("escala-confirmar").addEventListener("click", async () => {
       estado.dados.originais = [
         ...estado.dados.originais.filter((o) => !o.data.startsWith(mes)),
         ...selecionados.map((data) => ({
@@ -1490,7 +1522,7 @@ function renderCalendario(alvo) {
       auditar("escala-mes", `${mes}: ${selecionados.length} dias`);
       estado.lancandoEscala = false;
       estado.escalaSelecionados = new Set();
-      salvar(); fecharFolha(); render(); aviso("Escala lançada.");
+      fecharFolha(); if (await salvar()) aviso("Escala lançada."); render();
     });
   });
   // Arrastar para o lado troca de mês, como no miniapp.
@@ -1642,10 +1674,10 @@ function abrirDia(data) {
   });
 
   const campo = (id) => document.getElementById(id);
-  if (campo("acao-original")) campo("acao-original").addEventListener("click", () => {
+  if (campo("acao-original")) campo("acao-original").addEventListener("click", async () => {
     estado.dados.originais.push({ id: novoId(), data, turno: campo("acao-turno").value });
     auditar("original", data);
-    salvar(); fecharFolha(); render(); aviso("Plantão original marcado.");
+    fecharFolha(); if (await salvar()) aviso("Plantão original marcado."); render();
   });
   if (campo("acao-extra")) campo("acao-extra").addEventListener("click", () => {
     confirmarMovimentacao({
@@ -1695,9 +1727,9 @@ function abrirDia(data) {
       });
     }
   });
-  if (campo("acao-desfazer")) campo("acao-desfazer").addEventListener("click", () => {
+  if (campo("acao-desfazer")) campo("acao-desfazer").addEventListener("click", async () => {
     if (mov) { mov.desfeita = true; auditar("desfazer", mov.tipo + " " + data); }
-    salvar(); fecharFolha(); render(); aviso("Movimentação desfeita.");
+    fecharFolha(); if (await salvar()) aviso("Movimentação desfeita."); render();
   });
   if (campo("acao-remover-original")) campo("acao-remover-original").addEventListener("click", () => {
     abrirFolha(`
@@ -1706,10 +1738,10 @@ function abrirDia(data) {
       <button class="botao perigo" id="confirmar-remover" type="button">Remover</button>
       <button class="link-botao" id="folha-fechar" type="button">Cancelar</button>`);
     document.getElementById("folha-fechar").addEventListener("click", fecharFolha);
-    document.getElementById("confirmar-remover").addEventListener("click", () => {
+    document.getElementById("confirmar-remover").addEventListener("click", async () => {
       estado.dados.originais = estado.dados.originais.filter((o) => o.data !== data);
       auditar("remover-original", data);
-      salvar(); fecharFolha(); render(); aviso("Plantão original removido.");
+      fecharFolha(); if (await salvar()) aviso("Plantão original removido."); render();
     });
   });
 }
@@ -1725,10 +1757,10 @@ function confirmarMovimentacao(candidata) {
   if (impedimento) { aviso(impedimento); return; }
   const { alertas } = simular(
     estado.dados.originais, estado.dados.movimentacoes, candidata, ajustes());
-  const gravar = () => {
+  const gravar = async () => {
     estado.dados.movimentacoes.push(candidata);
     auditar("movimentacao", candidata.tipo + " " + candidata.dias.map((d) => d.data).join(","));
-    salvar(); fecharFolha(); render(); aviso("Movimentação registrada.");
+    fecharFolha(); if (await salvar()) aviso("Movimentação registrada."); render();
   };
   if (!alertas.length) { gravar(); return; }
   const caixa = document.getElementById("acao-alertas");
@@ -2652,15 +2684,15 @@ let campoMexido = false;
 document.addEventListener("input", (e) => {
   if (e.target.matches("input, select, textarea")) campoMexido = true;
 });
-// O sw.js não muda entre versões (o cache deriva da VERSAO), então o
-// navegador sozinho não detecta versão nova numa aba já aberta. A
-// checagem lê a versão publicada em novidades.js (arquivo leve, sem
-// cache) ao voltar o foco, ao ficar visível, ao reconectar e a cada
-// 5 minutos com a aba aberta. Depois dispensa aquela versão; uma
-// versão ainda mais nova avisa de novo.
+// Aviso pela publicação (D50): ao publicar, a versão nova é gravada
+// no servidor (app/versaoPublicada) e a aba aberta recebe na hora
+// pela mesma escuta dos dados, sem checagem de tempos em tempos.
+// Trocar de aba não recarrega: só mostra o aviso com botão. Fechar e
+// reabrir atualiza sozinho, porque o service worker busca o código
+// na rede primeiro, revalidando o cache. Depois dispensa aquela
+// versão; uma ainda mais nova avisa de novo.
 let versaoNovaDetectada = null;
 let versaoDispensada = null;
-let checandoNovaVersao = false;
 function versaoMaisNova(publicada, atual) {
   const a = String(publicada).split(".").map(Number);
   const b = String(atual).split(".").map(Number);
@@ -2675,31 +2707,22 @@ function mostrarAvisoAtualizacao() {
   const caixa = document.getElementById("aviso-atualizacao");
   if (caixa) caixa.hidden = false;
 }
-async function checarNovaVersao() {
-  if (checandoNovaVersao || !navigator.onLine) return;
-  checandoNovaVersao = true;
-  try {
-    const resposta = await fetch("novidades.js", { cache: "no-store" });
-    if (resposta.ok) {
-      const publicada = (await resposta.text())
-        .match(/versao:\s*"([\d.]+)"/)?.[1];
+function escutarVersaoPublicada() {
+  const { fsMod, db } = estado.fb;
+  if (estado.fb.pararEscutaVersao) estado.fb.pararEscutaVersao();
+  estado.fb.pararEscutaVersao = fsMod.onSnapshot(
+    fsMod.doc(db, "app", "versaoPublicada"),
+    (s) => {
+      const publicada = s.exists() ? s.data().versao : null;
       if (publicada && versaoMaisNova(publicada, VERSAO)) {
         versaoNovaDetectada = publicada;
         estado.versaoNovaDetectada = publicada;
         mostrarAvisoAtualizacao();
       }
-    }
-  } catch { /* sem rede: tenta na próxima checagem */ }
-  finally { checandoNovaVersao = false; }
-  navigator.serviceWorker?.getRegistration()
-    .then((r) => r?.update()).catch(() => {});
+    },
+    () => { /* sem o documento ainda: nenhum aviso, sem erro na tela */ },
+  );
 }
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") checarNovaVersao();
-});
-window.addEventListener("focus", checarNovaVersao);
-window.addEventListener("online", checarNovaVersao);
-setInterval(checarNovaVersao, 5 * 60 * 1000);
 document.getElementById("atualizar-depois")?.addEventListener("click", () => {
   versaoDispensada = versaoNovaDetectada;
   document.getElementById("aviso-atualizacao").hidden = true;
@@ -2715,7 +2738,6 @@ if ("serviceWorker" in navigator) {
     if (e.data?.tipo === "meus-plantoes-atualizado") mostrarAvisoAtualizacao();
   });
   navigator.serviceWorker.register("sw.js").catch(() => aviso("Offline não pôde ser preparado neste aparelho."));
-  checarNovaVersao();
 }
 
 if (!firebaseConfigurado()) {

@@ -40,7 +40,7 @@ function documentoBase() {
       { id: "teste-3", data: "2099-01-10", turno: "diurno" },
     ],
     movimentacoes: [],
-    ajustes: { ...AJUSTES_PADRAO, nome: "Conta de teste" },
+    ajustes: { ...AJUSTES_PADRAO, nome: "Conta de teste", versaoGravacao: "teste" },
     auditoria: [],
     atualizadoEm: new Date().toISOString(),
   };

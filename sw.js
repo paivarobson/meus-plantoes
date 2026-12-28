@@ -110,12 +110,16 @@ self.addEventListener("fetch", (event) => {
       // SDK tem versão fixa no endereço: cache primeiro, rede só se faltar.
       const emCache = await cache.match(event.request);
       if (emCache) return emCache;
-      const resposta = await fetch(event.request);
+      // no-cache revalida com o servidor: fechar e reabrir pega a
+      // versão nova antes de mostrar a tela, sem esperar o cache HTTP.
+      const resposta = await fetch(event.request, { cache: "no-cache" });
       if (resposta.ok) await cache.put(event.request, resposta.clone());
       return resposta;
     }
     try {
-      const resposta = await fetch(event.request);
+      // no-cache revalida com o servidor: fechar e reabrir pega a
+      // versão nova antes de mostrar a tela, sem esperar o cache HTTP.
+      const resposta = await fetch(event.request, { cache: "no-cache" });
       // Só guarda resposta boa: erro do servidor não vira "offline".
       if (resposta.ok) await cache.put(event.request, resposta.clone());
       limparCachesAntigos(nome).catch(() => {});

@@ -253,6 +253,19 @@ service cloud.firestore {
         && request.resource.data.status in ['novo', 'lido'];
     }
 
+    // Versão publicada: só o número da versão, sem dado pessoal.
+    // Leitura aberta para a aba aberta receber o aviso de nova
+    // versão pela escuta; escrita só do administrador, no ato da
+    // publicação (tools/publicar-versao.mjs).
+    match /app/{documento} {
+      allow get: if documento == 'versaoPublicada';
+      allow list: if false;
+      allow create, update: if ehAdmin() && documento == 'versaoPublicada'
+        && request.resource.data.keys().hasOnly(['versao', 'publicadoEm'])
+        && textoValido(request.resource.data.versao, 30);
+      allow delete: if false;
+    }
+
     // Qualquer outra coleção: fechado.
     match /{document=**} {
       allow read, write: if false;

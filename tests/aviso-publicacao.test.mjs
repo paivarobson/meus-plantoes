@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const ler = (a) => readFileSync(new URL(`../${a}`, import.meta.url), "utf8");
+
+test("aviso de nova versão vem da publicação no servidor, sem checagem periódica", () => {
+  const app = ler("app.js");
+  assert.match(app, /escutarVersaoPublicada/);
+  assert.match(app, /doc\(db, "app", "versaoPublicada"\)/);
+  assert.doesNotMatch(app, /setInterval\(checarNovaVersao/);
+  assert.doesNotMatch(app, /checarNovaVersao/);
+  // Trocar de aba não recarrega: aviso com botão segue.
+  assert.match(app, /atualizar-agora/);
+  assert.match(app, /atualizar-depois/);
+});
+
+test("fechar e reabrir atualiza: service worker revalida na rede", () => {
+  const sw = ler("sw.js");
+  assert.match(sw, /cache: "no-cache"/);
+});
+
+test("regras: versão publicada legível, escrita só do administrador", () => {
+  const regras = ler("firestore.rules");
+  assert.match(regras, /match \/app\/\{documento\}/);
+  assert.match(regras, /allow get: if documento == 'versaoPublicada'/);
+  assert.match(regras, /allow create, update: if ehAdmin\(\) && documento == 'versaoPublicada'/);
+});
+
+test("publicação grava a versão no servidor", () => {
+  const script = ler("tools/publicar-versao.mjs");
+  assert.match(script, /app\/versaoPublicada/);
+  assert.match(script, /includes\("teste"\)/);
+});
+
+test("gravação confirma antes da mensagem de sucesso e desfaz em erro", () => {
+  const app = ler("app.js");
+  // Defeito da 1.15.20261228.1152: campo novo no topo do documento
+  // recusado pelas regras, toda gravação sem permissão, e a tela
+  // dizia "removido" antes de confirmar.
+  assert.doesNotMatch(app, /atualizadoEm: agoraIso,\n    versaoGravacao: VERSAO,/);
+  assert.match(app, /versaoGravacao: VERSAO \}/);
+  assert.match(app, /await gravar;/);
+  assert.match(app, /Não foi possível salvar/);
+  assert.match(app, /if \(await salvar\(\)\) aviso\("Plantão original removido\."\)/);
+  assert.doesNotMatch(app, /salvar\(\); fecharFolha\(\); render\(\); aviso\(/);
+});

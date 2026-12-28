@@ -82,6 +82,10 @@ e Ajustes.
    **Firestore Database → Regras** e publique (ou use
    `npx firebase deploy --only firestore:rules` com o `firebase.json`
    deste repositório).
+6. A cada publicação de versão nova, depois de subir o código, rode
+   `node tools/publicar-versao.mjs`: grava a versão em
+   `app/versaoPublicada` no servidor e as abas abertas recebem o
+   aviso de nova versão na hora, pela escuta, sem checagem periódica.
 6. Em **Authentication → Settings → Authorized domains**, adicione o
    domínio do GitHub Pages (ex.: `seu-usuario.github.io`).
 

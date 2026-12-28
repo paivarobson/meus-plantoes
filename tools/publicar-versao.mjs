@@ -1,0 +1,42 @@
+// Grava a versão publicada no servidor (app/versaoPublicada) para as
+// abas abertas receberem o aviso de nova versão na hora, pela escuta.
+// Uso, no ato de cada publicação, depois de subir o código:
+//   node tools/publicar-versao.mjs
+// Lê a versão do app.js (fonte única) e entra com a conta
+// administradora dedicada de ~/.config/meus-plantoes/testador.json
+// (600, fora do Git). Recusa e-mail sem "teste": credencial oficial
+// de pessoa real não entra em rotina (D42). Só escreve o número da
+// versão e a data; nenhum dado pessoal.
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const versao = app.match(/const VERSAO = "([^"]+)"/)[1];
+const config = readFileSync(new URL("../firebase-config.js", import.meta.url), "utf8");
+const apiKey = config.match(/apiKey:\s*"([^"]+)"/)[1];
+const projeto = config.match(/projectId:\s*"([^"]+)"/)[1];
+const creds = JSON.parse(readFileSync(homedir() + "/.config/meus-plantoes/testador.json", "utf8"));
+const admin = creds.admin;
+if (!admin?.email?.toLowerCase().includes("teste"))
+  throw new Error("conta administradora dedicada não configurada; recusando credencial oficial");
+
+const login = await fetch(
+  `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
+  { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: admin.email, password: admin.senha, returnSecureToken: true }) });
+const sessao = await login.json();
+if (!login.ok) throw new Error("login da administradora falhou: " + (sessao.error?.message || login.status));
+
+const url = `https://firestore.googleapis.com/v1/projects/${projeto}/databases/(default)/documents/app/versaoPublicada`;
+const cab = { Authorization: "Bearer " + sessao.idToken, "Content-Type": "application/json" };
+const gravar = await fetch(url, { method: "PATCH", headers: cab,
+  body: JSON.stringify({ fields: {
+    versao: { stringValue: versao },
+    publicadoEm: { stringValue: new Date().toISOString() },
+  } }) });
+if (!gravar.ok) throw new Error("gravar versão publicada falhou: HTTP " + gravar.status +
+  " (regras novas de firestore.rules já foram publicadas no servidor?)");
+const lido = await (await fetch(url, { headers: cab })).json();
+const confirmada = lido.fields?.versao?.stringValue;
+if (confirmada !== versao) throw new Error("leitura de volta divergiu: " + confirmada);
+console.log(JSON.stringify({ versaoPublicada: confirmada, ok: true }));
