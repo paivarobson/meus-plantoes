@@ -4,8 +4,12 @@ import { readFileSync } from "node:fs";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData } from "../novidades.js";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const versao = app.match(/const VERSAO = "([^"]+)"/)[1];
-test("novidade da versão atual nasce junto da publicação", () => {
+test("versão atual nasce junto: item de usuário ou só interna", () => {
   assert.equal(NOVIDADES[0].versao, versao);
+  // Só interna: sem item de usuário, registro completo no changelog
+  // interno; de usuário: pelo menos um item em linguagem simples.
+  if (NOVIDADES[0].interna) assert.equal(NOVIDADES[0].melhorias.length + NOVIDADES[0].correcoes.length, 0);
+  else assert.ok(NOVIDADES[0].melhorias.length + NOVIDADES[0].correcoes.length);
 });
 test("formato separado em Melhorias e Correções, retroativo desde 18/12", () => {
   for (const n of NOVIDADES) {
@@ -14,11 +18,14 @@ test("formato separado em Melhorias e Correções, retroativo desde 18/12", () =
     assert.ok(Array.isArray(n.correcoes), n.versao);
     assert.equal(n.itens, undefined, n.versao);
     const todos = [...n.melhorias, ...n.correcoes];
-    assert.ok(todos.length, n.versao);
+    if (n.interna) assert.equal(todos.length, 0, n.versao);
+    else assert.ok(todos.length, n.versao);
     for (const item of todos) {
       assert.equal(typeof item, "string");
       assert.ok(item.trim().length > 10, item);
       assert.doesNotMatch(item, /^Correção:/);
+      // Só item de usuário, linguagem simples, sem jargão interno.
+      assert.doesNotMatch(item, /firestore|commit|deploy|cache|service worker|snapshot|backend|frontend|changelog/i);
     }
   }
   const datas = new Set(NOVIDADES.map((n) => n.data));
@@ -57,7 +64,7 @@ test("novidades por data, versão dentro do dia, Melhorias e Correções dentro 
   const dias = agruparNovidadesPorData(NOVIDADES);
   const datas = dias.map((d) => d.data);
   assert.equal(new Set(datas).size, datas.length, "uma seção por data");
-  assert.equal(datas[0], NOVIDADES[0].data);
+  assert.equal(datas[0], NOVIDADES.find((n) => !n.interna).data);
   const total = (campo) => NOVIDADES.reduce((a, n) => a + n[campo].length, 0);
   const itens = (campo) => dias.reduce((a, d) => a + d.versoes.reduce((b, v) => b + v[campo].length, 0), 0);
   assert.equal(itens("melhorias"), total("melhorias"));
@@ -77,4 +84,15 @@ test("novidades por data, versão dentro do dia, Melhorias e Correções dentro 
   assert.match(app, /<div class="novidade-versao"><h4>Versão \$\{esc\(v\.exibida\)\}<\/h4>/);
   assert.match(app, /<h5>Melhorias<\/h5>/);
   assert.match(app, /<h5>Correções<\/h5>/);
+});
+
+test("versão só interna não aparece nem acende pontinho, sequência mantida", () => {
+  const sinteticas = [
+    { versao: "1.0.20261228.1200.3", data: "28/12/2026", interna: true, melhorias: [], correcoes: [] },
+    { versao: "1.0.20261228.1100.2", data: "28/12/2026", melhorias: ["Melhoria simples para quem usa."], correcoes: [] },
+    { versao: "1.0.20261228.1000.1", data: "28/12/2026", melhorias: [], correcoes: ["Correção simples para quem usa."] },
+  ];
+  const dias = agruparNovidadesPorData(sinteticas);
+  assert.deepEqual(dias[0].versoes.map((v) => v.exibida), ["1.0.20261228.2", "1.0.20261228.1"]);
+  assert.equal(temNovidadeNaoVista(versao, NOVIDADES.find((n) => !n.interna).versao), false);
 });

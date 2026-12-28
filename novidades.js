@@ -1,11 +1,16 @@
 // Novidades por versão, em linguagem simples, separadas em
 // Melhorias e Correções (decisão do dono em 28/12/2026, retroativo
 // desde a primeira versão pública de 18/12/2026).
-// Regra: o texto nasce junto da publicação. Toda versão nova entra
-// aqui, no topo, na mesma entrega que sobe a versão, sempre com os
-// dois campos melhorias e correcoes (lista vazia quando não houver).
+// Regra (D77): Novidades só tem item de usuário, em linguagem
+// simples. Toda versão nova entra aqui, no topo, na mesma entrega
+// que sobe a versão, sempre com melhorias e correcoes. Versão só
+// interna entra marcada interna: true, sem item de usuário, não
+// aparece na tela nem acende o pontinho; o registro completo dela
+// fica no changelog interno do repositório privado.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.35.20261228.1620.56", data: "28/12/2026", interna: true,
+    melhorias: [], correcoes: [] },
   { versao: "1.35.20261228.1618.55", data: "28/12/2026",
     melhorias: ["Rodapé agora diz Desenvolvido por Robson Paiva, com a versão exibida sem a hora."],
     correcoes: [] },
@@ -261,6 +266,13 @@ export const NOVIDADES = [
     correcoes: [] },
 ];
 export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
+  // Versão só interna não acende o pontinho; vale a última novidade
+  // de usuário ainda não vista.
+  const atual = NOVIDADES.find((n) => n.versao === versaoAtual);
+  if (atual?.interna) {
+    const ultimaVisivel = NOVIDADES.find((n) => !n.interna);
+    return ultimaVista !== versaoAtual && ultimaVista !== ultimaVisivel?.versao;
+  }
   return ultimaVista !== versaoAtual;
 }
 
@@ -277,6 +289,8 @@ export function agruparNovidadesPorData(novidades) {
     posicaoPorData.set(n.data, posicao + 1);
     // Lista é mais nova primeiro; sequência do dia é cronológica.
     const sequencia = totalPorData.get(n.data) - posicao;
+    // Versão só interna conta na sequência do dia, mas não aparece.
+    if (n.interna) continue;
     let dia = dias.find((d) => d.data === n.data);
     if (!dia) { dia = { data: n.data, versoes: [] }; dias.push(dia); }
     dia.versoes.push({ versao: n.versao, exibida: versaoExibida(n.versao, sequencia),
@@ -288,7 +302,13 @@ export function agruparNovidadesPorData(novidades) {
 // Para rodapé, Conta e Auditoria: acha a sequência registrada da
 // versão antiga; versão nova já traz o identificador nela mesma.
 export function versaoExibidaRegistrada(versao) {
-  for (const dia of agruparNovidadesPorData(NOVIDADES))
-    for (const v of dia.versoes) if (v.versao === versao) return v.exibida;
+  const totalPorData = new Map();
+  for (const n of NOVIDADES) totalPorData.set(n.data, (totalPorData.get(n.data) || 0) + 1);
+  const posicaoPorData = new Map();
+  for (const n of NOVIDADES) {
+    const posicao = posicaoPorData.get(n.data) || 0;
+    posicaoPorData.set(n.data, posicao + 1);
+    if (n.versao === versao) return versaoExibida(n.versao, totalPorData.get(n.data) - posicao);
+  }
   return versaoExibida(versao);
 }
