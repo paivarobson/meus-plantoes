@@ -3,17 +3,25 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const ler = (a) => readFileSync(new URL(`../${a}`, import.meta.url), "utf8");
 
-test("aviso de nova versão em uma linha, sem quebrar nem cobrir", () => {
+test("aviso de nova versão empilhado, botões sem largura inteira", () => {
   const html = ler("index.html");
   const css = ler("styles.css");
-  // Grade de uma linha: texto curto no celular estreito, botões sem quebra.
-  assert.match(css, /\.aviso-atualizacao\{display:grid;grid-template-columns:minmax\(0,1fr\) auto auto;flex-wrap:nowrap/);
-  assert.match(css, /\.aviso-atualizacao button\{white-space:nowrap/);
-  assert.ok(css.includes(".aviso-longo{display:none}"));
-  assert.match(html, /class="aviso-curto">Nova versão</);
-  assert.match(html, /class="aviso-curto">Atualizar</);
-  // Rolagem respeita a altura do aviso preso no topo.
-  assert.match(css, /scroll-padding-top:calc\(76px \+ env\(safe-area-inset-top\)\)/);
+  // Texto em cima ocupando a linha da caixa, botões embaixo lado a
+  // lado só do tamanho do rótulo, caixa do tamanho do conteúdo.
+  assert.match(css, /\.aviso-atualizacao\{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;width:max-content;max-width:calc\(100vw - 24px\)/);
+  assert.match(css, /\.aviso-atualizacao \.aviso-texto\{grid-column:1\/-1/);
+  assert.match(css, /\.aviso-atualizacao button\{width:auto;max-width:100%;white-space:nowrap/);
+  assert.doesNotMatch(css, /\.aviso-atualizacao button\{[^}]*[^-]width:100%/);
+  // Rótulos inteiros cabem empilhados, sem troca para texto curto.
+  assert.doesNotMatch(css, /\.aviso-longo\{display:none\}/);
+  assert.match(html, /Nova versão disponível\./);
+  assert.match(html, />Atualizar agora</);
+  // Preso no topo no fluxo, antes do rodapé: nunca cobre o rodapé.
+  assert.match(css, /\.aviso-atualizacao\{position:sticky;top:calc\(8px \+ env\(safe-area-inset-top\)\)/);
+  assert.doesNotMatch(css, /\.aviso-atualizacao\{position:fixed/);
+  assert.ok(html.indexOf('id="aviso-atualizacao"') < html.indexOf('class="rodape"'));
+  // Rolagem respeita a altura do aviso empilhado preso no topo.
+  assert.match(css, /scroll-padding-top:calc\(128px \+ env\(safe-area-inset-top\)\)/);
 });
 
 test("cabeçalhos e botões em celular estreito, comum, tablet e web", () => {

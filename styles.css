@@ -510,13 +510,14 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
   .dia-semana{font-size:11px}
 }
 
-/* Auditoria responsiva 28/12/2026: aviso de nova versão em uma
-   linha só, sem quebrar nem cobrir conteúdo ao rolar; cabeçalhos e
-   botões conferidos em 320, 360, 390, 430, 768, 1024 e 1440px. */
-html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(76px + env(safe-area-inset-top))}
-.aviso-atualizacao{display:grid;grid-template-columns:minmax(0,1fr) auto auto;flex-wrap:nowrap;width:min(calc(100% - 24px),520px);max-width:calc(100vw - 24px);padding:8px 10px;gap:8px;text-align:left}
-.aviso-atualizacao .aviso-texto{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.aviso-atualizacao button{white-space:nowrap;padding:8px 12px}
+/* Aviso de nova versão empilhado (28/12/2026): texto em cima,
+   botões embaixo lado a lado sem largura inteira, caixa só do
+   tamanho do conteúdo e centrada. Preso no topo, no fluxo, sem
+   cobrir o rodapé; cabeçalhos conferidos em 320 a 1440px. */
+html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(safe-area-inset-top))}
+.aviso-atualizacao{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;gap:8px 10px;text-align:center}
+.aviso-atualizacao .aviso-texto{grid-column:1/-1;min-width:0;white-space:normal}
+.aviso-atualizacao button{width:auto;max-width:100%;white-space:nowrap;padding:8px 16px}
 .aviso-curto{display:none}
 .topo h1{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cartao h2,.cartao h3{overflow-wrap:break-word}
@@ -529,10 +530,8 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(76px + env(sa
 .dia .rotulo{white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(8px,2.55vw,10px);letter-spacing:-.02em}
 .aviso{width:max-content;max-width:calc(100vw - 32px);border-radius:16px}
 @media (max-width:480px){
-  .aviso-atualizacao{font-size:14px;gap:6px;padding:7px 8px}
-  .aviso-atualizacao button{padding:8px 10px}
-  .aviso-longo{display:none}
-  .aviso-curto{display:inline}
+  .aviso-atualizacao{font-size:14px;gap:8px;padding:10px 12px}
+  .aviso-atualizacao button{padding:8px 14px}
   .legenda{gap:7px 10px;font-size:12px}
   .resumo-linha{flex-direction:column;gap:2px}
 }
@@ -546,7 +545,7 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(76px + env(sa
 @media (min-width:768px){
   .topo,.coluna,.rodape{max-width:640px}
   .folha{max-width:640px}
-  .aviso-atualizacao{width:min(calc(100% - 32px),640px)}
+  .aviso-atualizacao{max-width:calc(100vw - 32px)}
 }
 @media (min-width:1200px){
   .topo,.coluna,.rodape{max-width:720px}
