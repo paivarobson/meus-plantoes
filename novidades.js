@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.2017.78", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Telas conferidas em celular estreito, iPhone, tablet e computador: calendário, janela do dia, menu, Valores e rodapé sem corte nem quebra estranha."] },
   { versao: "1.43.20261228.2005.77", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Rodapé arrumado no celular: autoria e versão ficam numa linha e Novidades e Feedback em outra, sem quebra estranha nem ponto solto."] },

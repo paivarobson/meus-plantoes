@@ -789,3 +789,29 @@ input,select,textarea{min-width:0}
 .rodape-links{display:inline-flex;align-items:center;justify-content:center;gap:10px;flex-wrap:nowrap;line-height:1.45}
 .rodape-links .rodape-feedback{min-height:44px;padding:10px 4px}
 .rodape-separador{flex:none}
+
+/* Responsivo conferido por largura (D100): 320px, iPhone 15 Pro
+   393px, tablet 768px e computador 1280px. Rodapé, calendário,
+   popup, menu e Valores sem vazamento nem corte. */
+.topo,.coluna,.rodape{margin-inline:auto}
+.previsao-total{font-size:clamp(28px,9vw,34px)}
+table.valores th:nth-child(1),table.valores td:nth-child(1){width:46%}
+table.valores th:nth-child(2),table.valores td:nth-child(2){width:24%}
+table.valores th:nth-child(3),table.valores td:nth-child(3){width:30%}
+@media (max-width:420px){
+  .dia-campos{grid-template-columns:minmax(0,1fr)}
+  .dia-selo{max-width:42%}
+}
+@media (max-width:360px){
+  .coluna{padding-inline:8px}
+  .cartao,.cartao.entrada{padding-inline:10px}
+  .grade{gap:3px}
+  .dia{padding-inline:0}
+  .dia .rotulo{font-size:7.5px;letter-spacing:-.04em}
+  .legenda{gap:6px 8px;font-size:11px}
+  .rodape{padding-inline:8px;font-size:clamp(10px,3.25vw,12px)}
+  .rodape-autoria{white-space:nowrap}
+  .cal-cabecalho .mes{font-size:17px}
+  table.valores td,table.valores th{padding-inline:3px}
+  .menu-perfil{width:min(300px,calc(100vw - 16px))}
+}

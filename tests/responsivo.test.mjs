@@ -53,3 +53,14 @@ test("iPhone 15 Pro: projetar mês futuro sem quebra feia e revisão geral", () 
   assert.match(css, /\.dia-selo\{max-width:48%/);
   assert.match(css, /\.dia-campos\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
 });
+
+test("larguras 320, 393, 768 e 1280 sem quebra nos blocos principais", () => {
+  const css = ler("styles.css");
+  assert.match(css, /@media \(max-width:420px\)\{[\s\S]*\.dia-campos\{grid-template-columns:minmax\(0,1fr\)\}/);
+  assert.match(css, /@media \(max-width:360px\)\{[\s\S]*\.grade\{gap:3px\}[\s\S]*\.dia \.rotulo\{font-size:7\.5px/);
+  assert.match(css, /\.rodape-autoria\{white-space:nowrap\}/);
+  assert.match(css, /\.menu-perfil\{width:min\(300px,calc\(100vw - 16px\)\)\}/);
+  assert.match(css, /table\.valores th:nth-child\(1\)[^{]*\{width:46%\}/);
+  assert.ok(css.includes("@media (min-width:768px)"));
+  assert.ok(css.includes("@media (min-width:1200px)"));
+});
