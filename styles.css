@@ -486,4 +486,5 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
 .novidades-marca[hidden]{display:none}
 .novidades-marca{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d33;margin-left:4px;vertical-align:super}
 .novidade h3{margin:8px 0 4px;font-size:15px}
+.novidade h4{margin:6px 0 2px;font-size:13px}
 .novidade ul{margin:0;padding-left:18px}

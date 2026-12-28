@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.17.20261228.1235";
+const VERSAO = "1.18.20261228.1244";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -305,7 +305,8 @@ function abrirNovidades() {
     ${NOVIDADES.map((n) => `
       <section class="novidade">
         <h3>Versão ${esc(n.versao)} · ${esc(n.data)}</h3>
-        <ul>${n.itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>
+        ${n.melhorias.length ? `<h4>Melhorias</h4><ul>${n.melhorias.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
+        ${n.correcoes.length ? `<h4>Correções</h4><ul>${n.correcoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
       </section>`).join("")}
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);
   document.getElementById("folha-fechar").addEventListener("click", fecharFolha);

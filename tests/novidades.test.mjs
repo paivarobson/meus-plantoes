@@ -6,7 +6,31 @@ const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const versao = app.match(/const VERSAO = "([^"]+)"/)[1];
 test("novidade da versão atual nasce junto da publicação", () => {
   assert.equal(NOVIDADES[0].versao, versao);
-  assert.ok(NOVIDADES.every((n) => n.itens.length && n.data));
+});
+test("formato separado em Melhorias e Correções, retroativo desde 18/12", () => {
+  for (const n of NOVIDADES) {
+    assert.ok(n.data, n.versao);
+    assert.ok(Array.isArray(n.melhorias), n.versao);
+    assert.ok(Array.isArray(n.correcoes), n.versao);
+    assert.equal(n.itens, undefined, n.versao);
+    const todos = [...n.melhorias, ...n.correcoes];
+    assert.ok(todos.length, n.versao);
+    for (const item of todos) {
+      assert.equal(typeof item, "string");
+      assert.ok(item.trim().length > 10, item);
+      assert.doesNotMatch(item, /^Correção:/);
+    }
+  }
+  const datas = new Set(NOVIDADES.map((n) => n.data));
+  for (const d of ["18/12/2026", "19/12/2026", "26/12/2026", "28/12/2026"]) assert.ok(datas.has(d), d);
+  assert.ok(NOVIDADES.some((n) => n.melhorias.length));
+  assert.ok(NOVIDADES.some((n) => n.correcoes.length));
+});
+test("tela mostra os títulos Melhorias e Correções só quando há item", () => {
+  assert.match(app, /<h4>Melhorias<\/h4>/);
+  assert.match(app, /<h4>Correções<\/h4>/);
+  assert.match(app, /n\.melhorias\.length/);
+  assert.match(app, /n\.correcoes\.length/);
 });
 test("marca de não vista", () => {
   assert.equal(temNovidadeNaoVista(versao, null), true);
