@@ -22,7 +22,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.27.20261228.1438";
+const VERSAO = "1.27.20261228.1441";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1640,6 +1640,14 @@ function botaoMaisHistoricoDia(g, admin=false){
   if(admin) return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia-admin" data-mais-historico-dia-admin="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
   return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia" data-mais-historico-dia="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
 }
+function refocarSemRolar(id,pos,y){
+  // Recriar o campo no render e focar sem preventScroll fazia a
+  // página subir ao apagar com backspace. Foco volta sem rolar e
+  // a posição guardada é restaurada.
+  const n=document.getElementById(id);
+  if(n){n.focus({preventScroll:true});try{n.setSelectionRange(pos,pos);}catch{}}
+  window.scrollTo(0,y);
+}
 function mostrarMaisHistorico(admin=false){
   // Renderizar de novo recria o <details>: sem guardar o estado
   // aberto, Mostrar mais recolhia a seção inteira. Guarda aberto e
@@ -1830,7 +1838,7 @@ function renderConta(alvo) {
   const histTipo = document.getElementById("hist-tipo");
   if (histTipo) histTipo.addEventListener("change", () => { estado.histTipo = histTipo.value; estado.limiteHistorico=HISTORICO_POR_PAGINA; estado.historicoAberto=true; render(); });
   const buscaHist=document.getElementById("busca-historico");
-  if(buscaHist)buscaHist.addEventListener("input",()=>{estado.buscaHistorico=buscaHist.value;estado.limiteHistorico=HISTORICO_POR_PAGINA;estado.historicoAberto=true;const pos=buscaHist.selectionStart;render();const n=document.getElementById("busca-historico");if(n){n.focus();n.setSelectionRange(pos,pos);}});
+  if(buscaHist)buscaHist.addEventListener("input",()=>{estado.buscaHistorico=buscaHist.value;estado.limiteHistorico=HISTORICO_POR_PAGINA;estado.historicoAberto=true;const pos=buscaHist.selectionStart;const y=window.scrollY;render();refocarSemRolar("busca-historico",pos,y);});
   const maisHist=document.getElementById("btn-mais-historico");
   if(maisHist)maisHist.addEventListener("click",()=>mostrarMaisHistorico(false));
   document.querySelectorAll("#btn-mais-historico-dia").forEach((b)=>b.addEventListener("click",()=>mostrarMaisHistorico(false)));
@@ -3102,7 +3110,7 @@ function historicoAdminHtml(dados) {
 function ligarHistoricoAdmin() {
   document.getElementById("secao-historico-admin")?.addEventListener("toggle", (e) => { estado.historicoAdminAberto = e.currentTarget.open; });
   const busca = document.getElementById("busca-historico-admin");
-  if (busca) busca.addEventListener("input", () => { estado.buscaHistoricoAdmin = busca.value; estado.limiteHistoricoAdmin = HISTORICO_POR_PAGINA; estado.historicoAdminAberto = true; const pos = busca.selectionStart; render(); const n = document.getElementById("busca-historico-admin"); if (n) { n.focus(); n.setSelectionRange(pos, pos); } });
+  if (busca) busca.addEventListener("input", () => { estado.buscaHistoricoAdmin = busca.value; estado.limiteHistoricoAdmin = HISTORICO_POR_PAGINA; estado.historicoAdminAberto = true; const pos = busca.selectionStart; const y = window.scrollY; render(); refocarSemRolar("busca-historico-admin", pos, y); });
   const mais = document.getElementById("btn-mais-historico-admin");
   if (mais) mais.addEventListener("click", () => mostrarMaisHistorico(true));
   document.querySelectorAll("#btn-mais-historico-dia-admin").forEach((b) => b.addEventListener("click", () => mostrarMaisHistorico(true)));

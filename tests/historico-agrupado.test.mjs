@@ -76,3 +76,11 @@ test("botões Mostrar mais do histórico claros e responsivos",()=>{
  assert.match(css,/\.hist-mais-dia\{align-self:center;width:fit-content;max-width:100%/);
  assert.match(css,/@media\(max-width:380px\)\{\.hist-mais-dia,\.hist-mais-geral\{width:100%\}\}/);
 });
+
+test("filtro histórico backspace mantém foco rolagem seção",()=>{
+ const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+ assert.match(app,/function refocarSemRolar/);
+ assert.match(app,/focus\(\{preventScroll:true\}\)/);
+ assert.match(app,/refocarSemRolar\("busca-historico",pos,y\)/);
+ assert.match(app,/refocarSemRolar\("busca-historico-admin", pos, y\)/);
+});
