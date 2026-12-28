@@ -188,3 +188,12 @@ e o teste do rodapé cobra os dois iguais.
   padrão do Firebase.
 - Nenhum dado pessoal, nome de colega ou valor de contrato nasce no
   código: taxas e ajustes começam em branco para cada conta.
+
+## Regressão antes de publicar
+
+Antes de cada publicação oficial: `node tools/agente-regressao.mjs`.
+Roda testes locais, roteiro com conta de teste dedicada e clique real
+em navegador nos controles seguros do inventário de telas, com
+captura e relatório de cobertura. Defeito bloqueia a publicação.
+Correção urgente pequena só com `--excecao-urgente "motivo"`,
+registrada no relatório.
