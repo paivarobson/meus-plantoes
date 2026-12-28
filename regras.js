@@ -63,9 +63,9 @@ export function ajustesComPadrao(ajustes) {
   return a;
 }
 
-// Hora no quadro do calendário (D43): só aparece quando foge do padrão
-// diurno da usuária. Diurno padrão não mostra hora; noite mostra a hora
-// curta configurada; 24h mostra a marca. Hora completa fica no detalhe.
+// Horário padrão implícito (D95): diurno e noturno padrão não
+// mostram hora em tela nenhuma. Hora só aparece fora do padrão
+// configurado; 24h mostra só a marca quando começa no padrão.
 export function horaCurta(horario) {
   if (typeof horario !== "string") return "";
   const [h, m] = horario.split(":");
@@ -74,15 +74,25 @@ export function horaCurta(horario) {
 }
 export function horaNoQuadro(turno, ajustes) {
   const a = ajustesComPadrao(ajustes);
-  if (turno === "noturno") return `${horaCurta(a.inicioNoturno)}–${horaCurta(a.fimNoturno)}`;
+  if (turno === "noturno")
+    return a.inicioNoturno === AJUSTES_PADRAO.inicioNoturno && a.fimNoturno === AJUSTES_PADRAO.fimNoturno
+      ? "" : `${horaCurta(a.inicioNoturno)}–${horaCurta(a.fimNoturno)}`;
+  if (turno === "diurno")
+    return a.inicioDiurno === AJUSTES_PADRAO.inicioDiurno && a.fimDiurno === AJUSTES_PADRAO.fimDiurno
+      ? "" : `${horaCurta(a.inicioDiurno)}–${horaCurta(a.fimDiurno)}`;
   if (turno === "24h") return "24h";
   return "";
 }
 export function horaCompletaTurno(turno, ajustes) {
   const a = ajustesComPadrao(ajustes);
-  if (turno === "noturno") return `Noturno ${a.inicioNoturno}–${a.fimNoturno}`;
-  if (turno === "24h") return `24h, ${a.inicioDiurno} às ${a.inicioDiurno} do dia seguinte`;
-  return `${a.inicioDiurno}–${a.fimDiurno}`;
+  if (turno === "noturno")
+    return a.inicioNoturno === AJUSTES_PADRAO.inicioNoturno && a.fimNoturno === AJUSTES_PADRAO.fimNoturno
+      ? "Noturno" : `Noturno ${a.inicioNoturno}–${a.fimNoturno}`;
+  if (turno === "24h")
+    return a.inicioDiurno === AJUSTES_PADRAO.inicioDiurno
+      ? "24h" : `24h, ${a.inicioDiurno} às ${a.inicioDiurno} do dia seguinte`;
+  return a.inicioDiurno === AJUSTES_PADRAO.inicioDiurno && a.fimDiurno === AJUSTES_PADRAO.fimDiurno
+    ? "Diurno" : `Diurno ${a.inicioDiurno}–${a.fimDiurno}`;
 }
 
 export function diasEntre(inicio, fim) {

@@ -285,14 +285,18 @@ test("24h soma 24h, horário igual ou inválido e taxa inválida não fecham tot
   assert.ok(horarioRuim.erros.length > 0);
 });
 
-test("hora no quadro só fora do padrão, completa no detalhe (D43)", () => {
+test("horário padrão implícito, hora só fora do padrão (D95)", () => {
   assert.equal(horaNoQuadro("diurno", {}), "");
-  assert.equal(horaNoQuadro("noturno", {}), "19h–7h");
+  assert.equal(horaNoQuadro("noturno", {}), "");
   assert.equal(horaNoQuadro("24h", {}), "24h");
+  assert.equal(horaNoQuadro("diurno", { inicioDiurno: "08:00", fimDiurno: "20:00" }), "8h–20h");
   assert.equal(horaNoQuadro("noturno", { inicioNoturno: "18:30", fimNoturno: "06:30" }), "18h30–6h30");
-  assert.equal(horaCompletaTurno("diurno", {}), "07:00–19:00");
-  assert.equal(horaCompletaTurno("noturno", {}), "Noturno 19:00–07:00");
-  assert.equal(horaCompletaTurno("24h", {}), "24h, 07:00 às 07:00 do dia seguinte");
+  assert.equal(horaCompletaTurno("diurno", {}), "Diurno");
+  assert.equal(horaCompletaTurno("noturno", {}), "Noturno");
+  assert.equal(horaCompletaTurno("24h", {}), "24h");
+  assert.equal(horaCompletaTurno("diurno", { inicioDiurno: "08:00", fimDiurno: "20:00" }), "Diurno 08:00–20:00");
+  assert.equal(horaCompletaTurno("noturno", { inicioNoturno: "18:30", fimNoturno: "06:30" }), "Noturno 18:30–06:30");
+  assert.equal(horaCompletaTurno("24h", { inicioDiurno: "08:00" }), "24h, 08:00 às 08:00 do dia seguinte");
 });
 
 test("trocado separado de cedido, marquinha nos dois dias da troca (D43)", () => {
@@ -335,7 +339,7 @@ test("folga de troca: símbolo abaixo da descrição, legenda coerente, sem cant
   // Leitor de tela ouve o vínculo, não só Folga.
   assert.match(app, /classeVisualDia\(p\) === "trocado" \? "Folga por troca"/);
   assert.doesNotMatch(app, /Trocado/);
-  assert.equal((app.match(/Folga neste dia\. Dia da/g) || []).length, 1); // detalhe único, também na simulação
+  assert.equal((app.match(/descricaoCurtaTroca\(\{ folga: true/g) || []).length, 1); // detalhe único enxuto (D94), também na simulação
   assert.match(css, /\.dia\.trocado\{background:var\(--folga\);border:1px dashed/); assert.match(css, /padding:5px 1px 3px;color:var\(--texto\)/);
   assert.match(css, /--folga: #d3e9c8/);
 });

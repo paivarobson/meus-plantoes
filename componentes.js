@@ -148,6 +148,18 @@ export const TIPOS_CADASTRO_PLANTAO = {
   troca: { titulo: "Troca", simbolo: "⇄" },
   cedido: { titulo: "Cedido", simbolo: "" },
 };
+// Detalhe da troca enxuto (D94): frase curta com a pessoa, sem
+// repetir a outra data. A data aparece uma vez só, no botão
+// clicável do outro dia, na cor da troca do calendário.
+export function descricaoCurtaTroca({ folga = false, colega = "", turno = "" } = {}) {
+  const com = String(colega || "").trim() ? ` com ${String(colega).trim()}` : "";
+  if (folga) return `Plantão trocado${com}.`;
+  return `Plantão de troca${turno ? `, ${turno}` : ""}${com}.`;
+}
+export function botaoOutroDiaTroca({ folga = false, data = "" } = {}) {
+  if (!data) return "";
+  return `<button class="botao botao-outro-troca" id="dia-outro-troca" type="button"><span aria-hidden="true">⇄</span> ${folga ? "Trabalha em" : "Folga em"} ${esc(data)}</button>`;
+}
 export function secaoCadastroPlantao({ tipo, titulo = "", conteudo = "" }) {
   const t = TIPOS_CADASTRO_PLANTAO[tipo] ? tipo : "original";
   const padrao = TIPOS_CADASTRO_PLANTAO[t];

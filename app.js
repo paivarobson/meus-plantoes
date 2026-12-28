@@ -21,9 +21,9 @@ import {
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
-import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
+import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.1813.73";
+const VERSAO = "1.43.20261228.1824.74";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2306,29 +2306,24 @@ function abrirDia(data) {
   let descricao = "";
   if (projetado) descricao = "Projeção pela escala padrão. Ainda não é plantão registrado.";
   else if (tipo === "folga") descricao = rotuloDia(agenda, data) === "Folga após dobra"
-    ? `Folga após dobra de 24h, sai às ${a.inicioDiurno}.` : "Você não trabalha neste dia.";
+    ? (a.inicioDiurno === "07:00" ? "Folga após dobra de 24h." : `Folga após dobra de 24h, sai às ${a.inicioDiurno}.`) : "Você não trabalha neste dia.";
   else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
   else if (tipo === "cedido" && mov?.tipo === "troca") {
-    const outro = mov.dias.find((d) => d.data !== data);
-    descricao = "Folga neste dia. Dia da sua escala trocado: você não trabalha neste dia." +
-      (outro ? ` Em troca, trabalha em ${fmtData(outro.data)}.` : "") +
-      " A escala original continua guardada.";
+    descricao = descricaoCurtaTroca({ folga: true, colega: mov.colega });
   }
   else if (tipo === "cedido") descricao = "Dia da sua escala cedido: você não trabalha neste dia. A escala original continua guardada.";
   else if (tipo === "extra") {
     descricao = `Plantão extra (${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}), ${rotuloTurno(p.turno)}.`;
   } else if (tipo === "troca") {
-    const outro = mov?.dias.find((d) => d.data !== data);
-    descricao = `Plantão recebido em troca, ${rotuloTurno(p.turno)}.` +
-      (outro ? ` Folga em ${fmtData(outro.data)}.` : " O dia de folga da troca não foi registrado.");
+    descricao = descricaoCurtaTroca({ colega: mov?.colega, turno: rotuloTurno(p.turno) });
   }
-  if (mov?.colega) descricao += ` Com ${mov.colega}.`;
+  if (mov?.colega && mov.tipo !== "troca") descricao += ` Com ${mov.colega}.`;
   if (mov?.nota) descricao += ` ${mov.nota}`;
   const outroTroca = mov?.tipo === "troca"
     ? mov.dias.find((d) => d.data !== data)?.data : null;
 
   const opcoesTurno = (selecionado) => ["diurno", "noturno", "24h"].map((t) =>
-    `<option value="${t}" ${t === selecionado ? "selected" : ""}>${t === "diurno" ? "Diurno " + a.inicioDiurno + "–" + a.fimDiurno : t === "noturno" ? "Noturno " + a.inicioNoturno + "–" + a.fimNoturno : "24h"}</option>`).join("");
+    `<option value="${t}" ${t === selecionado ? "selected" : ""}>${rotuloTurno(t)}</option>`).join("");
 
   let acoes = "";
   if (tipo === "folga") {
@@ -2395,7 +2390,7 @@ function abrirDia(data) {
       ${feriado ? `<p class="dia-feriado">Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
       <p class="dia-descricao">${esc(descricao)}</p>
     </div>
-    ${outroTroca ? `<button class="botao" id="dia-outro-troca" type="button">⇄ ${tipo === "cedido" ? "Trabalha em" : "Folga em"}: ${fmtData(outroTroca)}</button>` : ""}
+    ${botaoOutroDiaTroca({ folga: tipo === "cedido", data: outroTroca ? fmtData(outroTroca) : "" })}
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
     ${acoes}`);

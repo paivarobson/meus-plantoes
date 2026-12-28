@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.1824.74", data: "28/12/2026",
+    melhorias: ["Detalhe da troca mais curto: frase direta com quem foi a troca e a outra data uma vez só, no botão roxo clicável do outro dia.", "Horário padrão saiu das telas: diurno e noturno já dizem o horário. Hora só aparece quando foge do padrão."],
+    correcoes: [] },
   { versao: "1.43.20261228.1813.73", data: "28/12/2026",
     melhorias: ["Ao cadastrar um plantão tocando no dia, cada opção agora tem a cor dela no calendário: Original rosa, Extra azul, Troca roxa e Cedido bege tracejado, igual à legenda."],
     correcoes: [] },

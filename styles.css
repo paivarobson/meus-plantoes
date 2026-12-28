@@ -657,6 +657,8 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .dia-detalhe.original .dia-selo{background:var(--original)}
 .dia-detalhe.extra .dia-selo{background:var(--extra)}
 .dia-detalhe.troca .dia-selo{background:var(--troca)}
+.dia-detalhe.trocado .dia-selo{background:var(--folga);border:1px dashed var(--trocado-borda)}
+.botao-outro-troca{width:100%;background:var(--troca);border-color:#9b7ed9;color:var(--texto);font-weight:700}
 .dia-detalhe.projecao .dia-selo{background:transparent;border:1px dashed var(--borda);color:var(--texto-suave)}
 .dia-feriado,.dia-descricao{margin:0;font-size:14px;line-height:1.4}
 .dia-acoes{display:flex;flex-direction:column;gap:10px}
