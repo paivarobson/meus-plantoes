@@ -481,14 +481,22 @@ body:has(.folha-fundo:not([hidden])){overflow:hidden}
 .campo-senha .link-botao{flex:none;padding:10px 6px;font-size:14px}
 
 /* Folga por troca é folga: mesma cor e alinhamento das folgas,
-   tracejado discreto e marquinha no canto (D84/D86/D89). Borda fina
-   com respiro compensado para número e rótulo não saírem do lugar. */
-:root{--trocado-borda:#7fa86f}
-@media (prefers-color-scheme:dark){:root{--trocado-borda:#7fa86f}}
+   tracejado discreto (D84/D86/D89). O símbolo ⇄ fica abaixo da
+   descrição do quadro, centralizado na mesma coluna do número e
+   do rótulo, maior e com contraste, sem cópia no canto (D91).
+   Borda fina com respiro compensado para número e rótulo não
+   saírem do lugar. A legenda repete o símbolo dentro da amostra
+   de Troca e de Folga por troca, igual ao quadro. */
+:root{--trocado-borda:#7fa86f;--troca-marca:#1e5c1e}
+@media (prefers-color-scheme:dark){:root{--trocado-borda:#7fa86f;--troca-marca:#c4e8b4}}
 .dia.trocado{background:var(--folga);border:1px dashed var(--trocado-borda);padding:5px 1px 3px;color:var(--texto)}
 .amostra.trocado{background:var(--folga);border:1px dashed var(--trocado-borda)}
 .tempo-dia .selo.trocado{background:var(--folga);border:1px dashed var(--trocado-borda);color:var(--texto)}
-.dia .troca-marca{position:absolute;top:3px;left:5px;font-size:11px;font-weight:800;line-height:1;color:var(--trocado-borda)}
+.dia .troca-marca{display:block;flex:none;height:14px;font-size:14px;font-weight:800;line-height:14px;text-align:center;color:var(--texto)}
+.dia.trocado .troca-marca{color:var(--troca-marca)}
+.dia .troca-marca-inline{font-size:12px;font-weight:800;color:var(--texto)}
+.legenda .amostra.troca,.legenda .amostra.trocado{display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:800;line-height:1;color:var(--texto)}
+.legenda .amostra.trocado{color:var(--troca-marca)}
 
 /* Aviso de nova versão: nunca recarrega sozinho (D44). Preso no
    topo, no fluxo logo abaixo do título: visível sem rolar no

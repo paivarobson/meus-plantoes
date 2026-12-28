@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.1808.71", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["O símbolo de troca no dia de folga ficou maior e fácil de ver: ele agora fica logo abaixo da palavra Folga, no meio do quadro do dia, sem ficar escondido no canto. A legenda mostra o mesmo símbolo."] },
   { versao: "1.43.20261228.1802.70", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Detalhe do dia mais compacto: cabeçalho com selo do tipo, textos curtos e ações agrupadas, cabendo melhor na tela.", "Folga por troca alinhada com as outras folgas, mesma cor e tracejado discreto.", "Menu do perfil sem opção Conta repetida: tocar no nome e e-mail no topo do menu abre a Conta.", "Previsão do líquido conferida: desconto configurado sobre o saldo após o primeiro desconto agora calcula sempre sobre esse saldo, também em configuração já gravada."] },

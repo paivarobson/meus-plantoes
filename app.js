@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.1802.70";
+const VERSAO = "1.43.20261228.1808.71";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2108,12 +2108,20 @@ function renderCalendario(alvo) {
       const p = agenda.get(data);
       const feriado = fora ? null : feriadoNaData(data, a);
       const excecao = !p || fora || tipo === "cedido" ? "" : horaNoQuadro(p.turno, a);
+      // Símbolo da troca abaixo da descrição do quadro, centralizado
+      // e alinhado com número e rótulo, sem cópia no canto (D91).
+      // Com horário fora do padrão, o símbolo divide a linha do
+      // horário para o quadro não estourar a altura uniforme.
+      const marcaTroca = !fora && ehDiaDeTroca(p)
+        ? `<span class="troca-marca" title="Troca" aria-hidden="true">⇄</span>` : "";
+      const rotuloAria = projetados.has(data) ? "Projeção"
+        : classeVisualDia(p) === "trocado" ? "Folga por troca" : rotuloDia(agenda, data);
       celulas.push(`
         <button type="button" class="dia ${fora ? "fora" : projetados.has(data) ? "projecao" : classeVisualDia(p)} ${data === hoje() ? "hoje" : ""} ${estado.lancandoEscala && estado.escalaSelecionados.has(data) ? "selecionado" : ""}"
-          data-dia="${data}" aria-label="${esc(fmtData(data))}, ${projetados.has(data) ? "Projeção" : rotuloDia(agenda, data)}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
-          ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}${!fora && ehDiaDeTroca(p) ? `<span class="troca-marca" title="Troca" aria-hidden="true">⇄</span>` : ""}
+          data-dia="${data}" aria-label="${esc(fmtData(data))}, ${rotuloAria}${feriado ? ", feriado " + esc(feriado.nome) : ""}${data === hoje() ? ", hoje" : ""}">
+          ${feriado ? `<span class="feriado-ponto" title="Feriado"></span>` : ""}
           <span class="numero">${Number(data.slice(8))}</span>
-          ${fora ? "" : projetados.has(data) ? `<span class="rotulo">Projeção</span>` : `<span class="rotulo">${rotuloDia(agenda, data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
+          ${fora ? "" : projetados.has(data) ? `<span class="rotulo">Projeção</span>` : `<span class="rotulo">${rotuloDia(agenda, data)}</span>${excecao ? `<span class="rotulo horario">${excecao}${marcaTroca ? ` <span class="troca-marca-inline" aria-hidden="true">⇄</span>` : ""}</span>` : marcaTroca}`}
         </button>`);
     }
     corpo = `<div class="grade">${celulas.join("")}</div>`;
@@ -2136,8 +2144,8 @@ function renderCalendario(alvo) {
       <div class="legenda">
         <span><i class="amostra original"></i>Original</span>
         <span><i class="amostra extra"></i>Extra</span>
-        <span><i class="amostra troca"></i>Troca</span>
-        <span><i class="amostra trocado"></i>Folga por troca</span>
+        <span><i class="amostra troca" aria-hidden="true">⇄</i>Troca</span>
+        <span><i class="amostra trocado" aria-hidden="true">⇄</i>Folga por troca</span>
         <span><i class="amostra cedido"></i>Cedido</span>
         <span><i class="amostra folga"></i>Folga</span>
         <span><i class="amostra" style="background:#c98a12;border-radius:50%;width:9px;height:9px"></i>Feriado</span>

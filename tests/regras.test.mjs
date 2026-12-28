@@ -311,11 +311,29 @@ test("trocado separado de cedido, marquinha nos dois dias da troca (D43)", () =>
   assert.equal(ehDiaDeTroca(agenda.get("2027-01-07")), false);
 });
 
-test("folga de troca: legenda, detalhe, histórico e cor (D84)", async () => {
+test("folga de troca: símbolo abaixo da descrição, legenda coerente, sem canto (D84/D91)", async () => {
   const { readFile } = await import("node:fs/promises");
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
   const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
   assert.equal((app.match(/>Folga por troca<\/span>/g) || []).length, 1); assert.doesNotMatch(app, /Folga ⇄/); assert.match(app, /troca-marca/);
+  // Símbolo nasce depois do rótulo do quadro, nunca antes do número
+  // nem absoluto no canto; um só por dia da troca.
+  const celula = app.slice(app.indexOf("const marcaTroca"), app.indexOf("corpo = `<div class=\"grade\""));
+  assert.ok(celula.indexOf('class="numero"') < celula.indexOf('class="rotulo">${rotuloDia'));
+  assert.ok(celula.indexOf('class="rotulo">${rotuloDia') < celula.indexOf(": marcaTroca}"));
+  assert.doesNotMatch(css, /\.troca-marca\{[^}]*position:absolute/);
+  assert.match(css, /\.dia \.troca-marca\{display:block;[^}]*font-size:14px;[^}]*text-align:center/);
+  assert.match(css, /--troca-marca:#1e5c1e/);
+  // Com horário fora do padrão, símbolo na linha do horário, sem
+  // estourar a altura uniforme do quadro.
+  assert.match(app, /troca-marca-inline/);
+  // Legenda coerente com o quadro: amostra de Troca e de Folga por
+  // troca levam o mesmo ⇄ centralizado, texto sem duplicar símbolo.
+  assert.match(app, /<i class="amostra troca" aria-hidden="true">⇄<\/i>Troca/);
+  assert.match(app, /<i class="amostra trocado" aria-hidden="true">⇄<\/i>Folga por troca/);
+  assert.match(css, /\.legenda \.amostra\.troca,\.legenda \.amostra\.trocado\{display:inline-flex;align-items:center;justify-content:center/);
+  // Leitor de tela ouve o vínculo, não só Folga.
+  assert.match(app, /classeVisualDia\(p\) === "trocado" \? "Folga por troca"/);
   assert.doesNotMatch(app, /Trocado/);
   assert.equal((app.match(/Folga neste dia\. Dia da/g) || []).length, 1); // detalhe único, também na simulação
   assert.match(css, /\.dia\.trocado\{background:var\(--folga\);border:1px dashed/); assert.match(css, /padding:5px 1px 3px;color:var\(--texto\)/);
