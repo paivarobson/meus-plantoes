@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   registrarEventoAuditoria, verificarAuditoria, sanitizarAuditoria,
   diferencaAuditoria, buscarAuditoria, aplicarRetencaoAuditoria,
-  RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA,
+  RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA, formatarInstanteFortaleza,
 } from "../extras.js";
 
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
@@ -50,4 +50,13 @@ test("retenção poda com marco e cadeia continua íntegra", () => {
   const adulterada = podada.map((e, i) => i === 0 ? { ...e, detalhe: "outro" } : e);
   assert.equal(verificarAuditoria(adulterada).integra, false);
   assert.deepEqual(RETENCAO_AUDITORIA, { maxEventos: 2000, maxDias: 1825 });
+});
+
+test("hora da auditoria em Fortaleza, dia/mês/ano 24h, sem futuro", () => {
+  assert.equal(formatarInstanteFortaleza("2026-12-28T18:16:23.000Z"), "28/12/2026 15:16:23");
+  assert.equal(formatarInstanteFortaleza("2026-01-01T02:00:00.000Z"), "31/12/2025 23:00:00");
+  assert.match(app, /formatarInstanteFortaleza\(e\.quando\?\.em \|\| e\.em\)/);
+  assert.match(app, /fortaleza: formatarInstanteFortaleza/);
+  assert.doesNotMatch(app, /String\(e\.em\)\.slice\(0, 16\)/);
+  assert.match(app, /return `\$\{d\}\/\$\{m\}\/\$\{a\}`/);
 });

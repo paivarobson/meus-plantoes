@@ -36,7 +36,7 @@ test("calendário padrão vale ao abrir e ao voltar", () => {
 });
 
 test("auditoria e histórico em seções que abrem e fecham", () => {
-  assert.ok(app.includes('<summary>Auditoria (${eventos.length})</summary>'));
+  assert.ok(app.includes('<summary>Auditoria</summary>'));
   assert.ok(app.includes('estado.resultadoAuditoria || estado.buscaAuditoria ? "open"'));
   assert.ok(app.includes("Nenhuma movimentação ainda."));
   assert.ok(app.includes("Nenhum evento ainda."));

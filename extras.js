@@ -308,6 +308,20 @@ export function verificarAuditoria(auditoria, ancoraEsperada = null) {
 // cadeia. Valor de taxa/janela nunca entra no antes/depois: só o
 // nome do campo que mudou, para a auditoria não virar cópia de valor.
 
+// Instante gravado em ISO (UTC) exibido em dia/mês/ano, hora 24h,
+// no fuso de Fortaleza. Cortar o texto ISO mostrava a hora UTC como
+// se fosse local: três horas no futuro em Fortaleza.
+export function formatarInstanteFortaleza(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso || "");
+  const partes = Object.fromEntries(new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Fortaleza", day: "2-digit", month: "2-digit",
+    year: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${partes.day}/${partes.month}/${partes.year} ${partes.hour}:${partes.minute}:${partes.second}`;
+}
+
 export const RETENCAO_AUDITORIA = { maxEventos: 2000, maxDias: 1825 };
 export const AUDITORIA_POR_PAGINA = 20;
 
@@ -393,7 +407,7 @@ export function buscarAuditoria(eventos, termo) {
   const busca = semAcento(String(termo || "").trim());
   if (!busca) return [...lista].reverse();
   return [...lista].reverse().filter((e) =>
-    semAcento(textoEstavel(e)).includes(busca));
+    semAcento(textoEstavel(e) + " " + formatarInstanteFortaleza(e.quando?.em || e.em)).includes(busca));
 }
 
 // Retenção: no máximo maxEventos e maxDias. O que sai vira um marco

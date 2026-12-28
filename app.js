@@ -18,11 +18,11 @@ import {
   sanitizarAuditoria, diferencaAuditoria, buscarAuditoria,
   aplicarRetencaoAuditoria, RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA,
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
-  FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome,
+  FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData } from "./novidades.js";
 
-const VERSAO = "1.31.20261228.1509";
+const VERSAO = "1.32.20261228.1513";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -95,8 +95,8 @@ function fmtData(data) {
   return `${d} de ${MESES[m - 1]} de ${a}`;
 }
 function fmtDataCurta(data) {
-  const [, m, d] = data.split("-");
-  return `${d}/${m}`;
+  const [a, m, d] = data.split("-");
+  return `${d}/${m}/${a}`;
 }
 // Campos de data e hora em pt-BR controlado: o campo nativo muda com o
 // idioma do navegador (12/26/2026, 07:00 PM). Texto com máscara leve
@@ -225,8 +225,9 @@ document.getElementById("folha").addEventListener("click", (e) => {
 });
 
 
-// Perfil no topo: foto opcional ou iniciais, clicar abre opções.
-// Conta continua também abaixo da agenda, fácil de achar.
+// Perfil no topo: tocar no redondo com foto ou iniciais (ex.: KP)
+// abre direto a escolha da foto. A seta ao lado abre as opções da
+// conta, para o menu continuar claro e sem clique escondido.
 function avatarHtml(nome, foto, classe = "") {
   return fotoPerfilValida(foto) && foto
     ? `<img class="avatar avatar-foto ${classe}" src="${foto}" alt="">`
@@ -241,15 +242,24 @@ function atualizarPerfilTopo() {
   const nome = nomeDaConta() || "Pessoa usuária";
   const fotoTopo = estado.modoVerComo ? estado.modoVerComo.perfil?.foto : estado.perfil?.foto;
   const emailTopo = estado.modoVerComo ? estado.modoVerComo.perfil?.email : estado.usuario?.email;
+  const rotuloFoto = fotoTopo ? "Trocar foto de perfil" : "Adicionar foto de perfil";
   alvo.innerHTML = `
-    <button class="perfil-topo-botao" id="btn-perfil-topo" type="button"
-      aria-haspopup="menu" aria-expanded="${estado.menuPerfilAberto}" aria-label="Abrir opções da conta de ${esc(nome)}">
-      ${avatarHtml(nome, fotoTopo, "avatar-topo")}
-    </button>
+    <div class="perfil-topo-acoes">
+      <button class="perfil-topo-botao" id="btn-foto-perfil-topo" type="button"
+        aria-label="${rotuloFoto}" title="${rotuloFoto}">
+        ${avatarHtml(nome, fotoTopo, "avatar-topo")}
+        <span class="perfil-foto-selo" aria-hidden="true">📷</span>
+      </button>
+      <button class="perfil-menu-botao" id="btn-perfil-topo" type="button"
+        aria-haspopup="menu" aria-expanded="${estado.menuPerfilAberto}" aria-label="Abrir opções da conta de ${esc(nome)}" title="Opções da conta">▾</button>
+    </div>
+    <input type="file" id="campo-foto-perfil-topo" accept="image/jpeg,image/png,image/webp" hidden>
     <div class="menu-perfil" id="menu-perfil" role="menu" ${estado.menuPerfilAberto ? "" : "hidden"}>
-      <div class="menu-perfil-cabecalho">${avatarHtml(nome, fotoTopo)}
+      <div class="menu-perfil-cabecalho">
+        <button class="perfil-cabecalho-foto" id="btn-foto-perfil-menu" type="button" aria-label="${rotuloFoto}" title="${rotuloFoto}">${avatarHtml(nome, fotoTopo)}<span class="perfil-foto-selo" aria-hidden="true">📷</span></button>
         <div><b>${esc(nome)}</b><small>${esc(emailTopo || "")}</small></div>
       </div>
+      <button type="button" role="menuitem" data-perfil-opcao="foto">${fotoTopo ? "Trocar foto" : "Adicionar foto"}</button>
       <button type="button" role="menuitem" data-perfil-opcao="conta">Conta</button>
       <button type="button" role="menuitem" data-perfil-opcao="valores">Valores</button>
       <button type="button" role="menuitem" data-perfil-opcao="ajustes">Ajustes</button>
@@ -257,6 +267,11 @@ function atualizarPerfilTopo() {
       <button type="button" role="menuitem" data-perfil-opcao="feedback">Feedback</button>
       <button type="button" role="menuitem" data-perfil-opcao="sair">Sair</button>
     </div>`;
+  const campoFotoTopo = document.getElementById("campo-foto-perfil-topo");
+  const escolherFoto = (e) => { e?.stopPropagation(); estado.menuPerfilAberto = false; campoFotoTopo.click(); };
+  document.getElementById("btn-foto-perfil-topo").addEventListener("click", escolherFoto);
+  document.getElementById("btn-foto-perfil-menu").addEventListener("click", escolherFoto);
+  campoFotoTopo.addEventListener("change", () => processarFotoPerfil(campoFotoTopo));
   document.getElementById("btn-perfil-topo").addEventListener("click", (e) => {
     e.stopPropagation();
     estado.menuPerfilAberto = !estado.menuPerfilAberto;
@@ -265,6 +280,7 @@ function atualizarPerfilTopo() {
   alvo.querySelectorAll("[data-perfil-opcao]").forEach((b) => b.addEventListener("click", () => {
     const opcao = b.dataset.perfilOpcao;
     estado.menuPerfilAberto = false;
+    if (opcao === "foto") { atualizarPerfilTopo(); document.getElementById("campo-foto-perfil-topo")?.click(); return; }
     if (opcao === "novidades") { atualizarPerfilTopo(); abrirNovidades(); return; }
     if (opcao === "feedback") { atualizarPerfilTopo(); abrirFeedback(); return; }
     if (opcao === "sair") { atualizarPerfilTopo(); sair(); return; }
@@ -323,6 +339,16 @@ async function salvarFotoPerfil(foto) {
     foto ? "Foto de perfil atualizada" : "Foto de perfil removida",
     { antes, depois: foto ? "com foto" : "sem foto", origem: "conta" });
   salvar();
+}
+async function processarFotoPerfil(campo) {
+  const arquivo = campo.files?.[0];
+  if (!arquivo) return;
+  try {
+    const foto = await comprimirFotoPerfil(arquivo);
+    await salvarFotoPerfil(foto);
+    render(); atualizarPerfilTopo(); aviso("Foto de perfil salva.");
+  } catch (e) { aviso(e.message || mensagemErro(e)); }
+  finally { campo.value = ""; }
 }
 
 // Feedback com texto e, se a pessoa quiser, uma imagem. Nome e
@@ -981,7 +1007,7 @@ function auditar(acao, detalhe, extra = {}) {
         email: estado.usuario?.email || "",
         perfil: estado.ehAdmin ? "administrador" : (estado.perfil?.role || "usuaria"),
       },
-      quando: { em: agora.toISOString(), fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "" },
+      quando: { em: agora.toISOString(), fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || "", fortaleza: formatarInstanteFortaleza(agora.toISOString()), fusoExibicao: "America/Fortaleza" },
       antes: sanitizarAuditoria(extra.antes ?? null),
       depois: sanitizarAuditoria(extra.depois ?? null),
       origem: extra.origem || estado.aba || estado.tela || "",
@@ -1744,20 +1770,20 @@ function auditoriaHtml() {
   const visiveis = encontrados.slice(0, limite);
   // Auditoria em seção que abre e fecha, como Histórico e Ajustes.
   // Busca e poucos por vez (D55); resultado da verificação visível.
-  return `<details class="historico secao" ${estado.resultadoAuditoria || estado.buscaAuditoria ? "open" : ""}><summary>Auditoria (${eventos.length})</summary>
-    <p class="suave">${eventos.length ? eventos.length + " evento(s) encadeados por hash, com quem, quando, antes, depois, origem, versão e ambiente." : "Nenhum evento ainda."}
+  return `<details class="historico secao" ${estado.resultadoAuditoria || estado.buscaAuditoria ? "open" : ""}><summary>Auditoria</summary>
+    <p class="suave">${eventos.length ? "Eventos encadeados por hash, com quem, quando, antes, depois, origem, versão e ambiente." : "Nenhum evento ainda."}
     Retenção: últimos ${RETENCAO_AUDITORIA.maxEventos} eventos e ${RETENCAO_AUDITORIA.maxDias} dias; o que sai vira marco na cadeia.</p>
     ${estado.resultadoAuditoria ? `<p>${esc(estado.resultadoAuditoria)}</p>` : ""}
     <label class="campo">Buscar na auditoria
       <input type="search" id="busca-auditoria" placeholder="ação, pessoa, data, origem…" value="${esc(estado.buscaAuditoria)}">
     </label>
     <button class="botao" type="button" id="btn-verificar-auditoria">Verificar integridade</button>
-    <p class="suave">Mostrando ${visiveis.length} de ${encontrados.length} evento(s)${estado.buscaAuditoria ? " na busca" : ""}, mais recente primeiro.</p>
+    <p class="suave">Mais recente primeiro.</p>
     ${visiveis.map((e) => `
       <details class="historico-dia"><summary>${esc(e.acao)} · ${esc(e.detalhe)}<br>
-      <span class="suave">${esc(String(e.em).slice(0, 16).replace("T", " "))}${e.quem?.nome || e.quem?.email ? " · " + esc(e.quem.nome || e.quem.email) : ""}${e.origem ? " · " + esc(e.origem) : ""}</span></summary>
+      <span class="suave">${esc(formatarInstanteFortaleza(e.quando?.em || e.em))} (Fortaleza)${e.quem?.nome || e.quem?.email ? " · " + esc(e.quem.nome || e.quem.email) : ""}${e.origem ? " · " + esc(e.origem) : ""}</span></summary>
       <p class="suave">Quem: ${esc(e.quem ? [e.quem.nome, e.quem.email, e.quem.perfil].filter(Boolean).join(" · ") : "não registrado (evento antigo)")}<br>
-      Quando: ${esc(e.quando?.em || e.em || "")}${e.quando?.fuso ? " (" + esc(e.quando.fuso) + ")" : ""}<br>
+      Quando: ${esc(formatarInstanteFortaleza(e.quando?.em || e.em))} (Fortaleza)${e.quando?.fuso && e.quando.fuso !== "America/Fortaleza" ? " · aparelho em " + esc(e.quando.fuso) : ""}<br>
       Origem: ${esc(e.origem || "não registrada")} · Versão: ${esc(e.versao || "não registrada")}<br>
       Ambiente: ${esc(e.ambiente ? [e.ambiente.tipo, e.ambiente.online ? "com internet" : "sem internet", e.ambiente.plataforma, e.ambiente.fuso].filter(Boolean).join(" · ") : "não registrado")}</p>
       <p><b>Antes</b></p><pre class="auditoria-json">${esc(textoAuditoria(e.antes))}</pre>
@@ -1791,12 +1817,12 @@ function renderConta(alvo) {
     <section class="cartao">
       <h2>Conta</h2>
       <div class="perfil">
-        ${avatarHtml(nome, perfilConta?.foto)}
-        <div class="grow"><h2>${esc(nome)}</h2><p class="suave">${esc(emailConta || "")}</p></div>
-        ${estado.editandoNome ? "" : `<button class="botao" type="button" id="btn-editar-nome">Editar nome</button>`}
+        <button class="perfil-conta-foto" id="btn-foto-perfil-avatar" type="button" aria-label="${perfilConta?.foto ? "Trocar foto de perfil" : "Adicionar foto de perfil"}" title="${perfilConta?.foto ? "Trocar foto" : "Adicionar foto"}">${avatarHtml(nome, perfilConta?.foto)}<span class="perfil-foto-selo" aria-hidden="true">📷</span></button>
+        ${estado.editandoNome
+          ? `<div class="grow"><h2>${esc(nome)}</h2><p class="suave">${esc(emailConta || "")}</p></div>`
+          : `<button class="perfil-nome-clicavel grow" type="button" id="btn-editar-nome" aria-label="Editar nome da conta" title="Editar nome"><h2>${esc(nome)}</h2><p class="suave">${esc(emailConta || "")}</p><span class="item-seta" aria-hidden="true">›</span></button>`}
       </div>
-      <div class="item-conta"><div class="grow"><b>Foto de perfil</b><small>Opcional. Sem foto, aparecem suas iniciais.</small></div>
-        <button class="botao" type="button" id="btn-foto-perfil">${perfilConta?.foto ? "Trocar foto" : "Adicionar foto"}</button>
+      <div class="item-conta"><div class="grow"><b>Foto de perfil</b><small>Opcional. Toque no redondo com suas iniciais ou foto para trocar. Sem foto, aparecem suas iniciais.</small></div>
         ${perfilConta?.foto ? `<button class="botao" type="button" id="btn-remover-foto-perfil">Remover foto</button>` : ""}
         <input type="file" id="campo-foto-perfil" accept="image/jpeg,image/png,image/webp" hidden></div>
       ${estado.editandoNome ? `<div class="item-conta">
@@ -1807,12 +1833,9 @@ function renderConta(alvo) {
         <button class="botao" type="button" id="btn-cancelar-nome">Cancelar</button>
       </div>` : ""}
       <div class="item-conta"><div class="grow"><b>${estado.modoVerComo ? "Simulação" : estado.sincronizando ? "Salvando…" : navigator.onLine ? "Sincronizado" : "Sem conexão"}</b><small>${estado.modoVerComo ? "Nada é salvo na conta" : estado.sincronizando ? "Gravação pendente" : navigator.onLine ? "Salvo na conta" : "Sincroniza ao voltar a conexão"}</small></div></div>
-      <div class="item-conta"><div class="grow"><b>Valores</b><small>Previsão do mês</small></div>
-        <button class="botao" type="button" data-ir="valores">Abrir</button></div>
-      <div class="item-conta"><div class="grow"><b>Ajustes</b><small>Cidade, horários, feriados e backup</small></div>
-        <button class="botao" type="button" data-ir="ajustes">Editar</button></div>
-      ${estado.ehAdmin && !estado.modoVerComo ? `<div class="item-conta"><div class="grow"><b>Administração</b><small>Convites, lista de espera e agendas</small></div>
-        <button class="botao" type="button" data-ir="administracao">Abrir</button></div>` : ""}
+      <button class="item-conta item-clicavel" type="button" data-ir="valores"><span class="grow"><b>Valores</b><small>Previsão do mês</small></span><span class="item-seta" aria-hidden="true">›</span></button>
+      <button class="item-conta item-clicavel" type="button" data-ir="ajustes"><span class="grow"><b>Ajustes</b><small>Cidade, horários, feriados e backup</small></span><span class="item-seta" aria-hidden="true">›</span></button>
+      ${estado.ehAdmin && !estado.modoVerComo ? `<button class="item-conta item-clicavel" type="button" data-ir="administracao"><span class="grow"><b>Administração</b><small>Convites, lista de espera e agendas</small></span><span class="item-seta" aria-hidden="true">›</span></button>` : ""}
       <div class="item-conta"><div class="grow"><b>Backup</b><small>Exportar ou importar arquivo</small></div>
         <button class="botao" type="button" id="btn-exportar-conta">Exportar</button>
         <button class="botao" type="button" id="btn-importar-conta">Importar</button>
@@ -1825,17 +1848,8 @@ function renderConta(alvo) {
     </section>`;
   voltarCalendario(alvo);
   const campoFotoPerfil = document.getElementById("campo-foto-perfil");
-  document.getElementById("btn-foto-perfil").addEventListener("click", () => campoFotoPerfil.click());
-  campoFotoPerfil.addEventListener("change", async () => {
-    const arquivo = campoFotoPerfil.files?.[0];
-    if (!arquivo) return;
-    try {
-      const foto = await comprimirFotoPerfil(arquivo);
-      await salvarFotoPerfil(foto);
-      render(); aviso("Foto de perfil salva.");
-    } catch (e) { aviso(e.message || mensagemErro(e)); }
-    finally { campoFotoPerfil.value = ""; }
-  });
+  document.getElementById("btn-foto-perfil-avatar").addEventListener("click", () => campoFotoPerfil.click());
+  campoFotoPerfil.addEventListener("change", () => processarFotoPerfil(campoFotoPerfil));
   document.getElementById("btn-remover-foto-perfil")?.addEventListener("click", async () => {
     try { await salvarFotoPerfil(""); render(); aviso("Foto de perfil removida."); }
     catch (e) { aviso(mensagemErro(e)); }
@@ -2883,7 +2897,7 @@ async function renderAdministracao(alvo) {
     .sort((x, y) => String(x.nome || x.email).localeCompare(String(y.nome || y.email)));
   const padraoUid = calendarioPadraoAdmin();
   const mais = (chave, total) => total > estado.limiteAdmin[chave]
-    ? `<button class="botao" type="button" data-mostrar-mais="${chave}">Mostrar mais (${total - estado.limiteAdmin[chave]} restantes)</button>` : "";
+    ? `<button class="botao" type="button" data-mostrar-mais="${chave}">Mostrar mais</button>` : "";
   const abaAdmin = estado.abaAdmin;
   const rotuloStatus = { pending: "aguardando aprovação", approved: "aprovada", disabled: "desativada" };
 
@@ -2937,7 +2951,7 @@ async function renderAdministracao(alvo) {
       ${feedbacksFiltrados.length ? feedbacksFiltrados.slice(0, estado.limiteAdmin.feedback).map((f) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(f.nome || "Sem nome")}</strong><br>
-            <span class="suave">${esc(f.email || "")} · ${esc(String(f.criadoEm || "").slice(0, 10))}</span><br>
+            <span class="suave">${esc(f.email || "")} · ${esc(formatarInstanteFortaleza(f.criadoEm))} (Fortaleza)</span><br>
             ${esc(f.texto || "")}
             ${imagemFeedbackValida(f.imagem) ? `<br><img class="feedback-imagem-admin" src="${f.imagem}" alt="Imagem anexada ao feedback de ${esc(f.nome || "pessoa usuária")}" loading="lazy"><br><span class="suave">${esc(f.imagemNome || "imagem.jpg")} · ${esc(formatarTamanho(Number(f.imagemTamanho) || 0))}</span>` : ""}</span>
           ${f.status === "lido" ? `<span class="etiqueta">lido</span>` : `<button class="botao botao-pequeno" type="button" data-ler-feedback="${esc(f.id)}">Marcar lido</button>`}

@@ -405,7 +405,7 @@
         },
         {
           "id": "btn-editar-nome",
-          "caso": "Abrir a tela conta-e-geral, acionar btn-editar-nome e conferir resultado esperado sem erro, NaN ou [object Object].",
+          "caso": "Abrir Conta, tocar no nome e conferir edição do nome sem botão Editar separado.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
@@ -545,21 +545,14 @@
         },
         {
           "id": "btn-perfil-topo",
-          "caso": "Abrir tela principal logado, tocar foto ou iniciais no topo e conferir menu de opções abre e fecha.",
+          "caso": "Abrir tela principal logado, tocar na seta ao lado do redondo do perfil e conferir menu de opções abre e fecha.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
         },
         {
           "id": "menu-perfil",
-          "caso": "Abrir menu do perfil e conferir Conta, Valores, Ajustes, Novidades, Feedback e Sair.",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "clique real exige navegador com conta de teste",
-          "evidencia": "evidencias/<versao>/conta-e-geral.png"
-        },
-        {
-          "id": "btn-foto-perfil",
-          "caso": "Abrir Conta, tocar Adicionar ou Trocar foto e conferir escolha de imagem comprimida.",
+          "caso": "Abrir menu do perfil e conferir Adicionar ou Trocar foto, Conta, Valores, Ajustes, Novidades, Feedback e Sair.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
@@ -581,6 +574,34 @@
         {
           "id": "perfil-topo",
           "caso": "Conferir perfil no topo só logado, foto ou iniciais, sem cobrir título.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "btn-foto-perfil-topo",
+          "caso": "Tocar no redondo com foto ou iniciais no topo e conferir que abre direto a escolha da foto.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "campo-foto-perfil-topo",
+          "caso": "Escolher imagem pelo redondo do topo e conferir compressão quadrada antes de guardar.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "btn-foto-perfil-menu",
+          "caso": "Abrir menu do perfil, tocar no redondo do cabeçalho e conferir que abre direto a escolha da foto.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "btn-foto-perfil-avatar",
+          "caso": "Abrir Conta, tocar no redondo com foto ou iniciais e conferir que abre direto a escolha da foto.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
