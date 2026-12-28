@@ -88,7 +88,7 @@ test("interface chama valor da hora, nunca taxa", () => {
   for (const fonte of [app, regras, backup]) {
     assert.doesNotMatch(fonte, /sem taxa|Falta taxa|Taxa bruta|Taxas de valor|taxa inválida|Taxa inválida/);
   }
-  assert.match(app, /Valor bruto da hora/);
+  assert.doesNotMatch(app, /Valor bruto da hora/);
   assert.match(app, /Falta valor da hora nos Ajustes/);
   assert.match(app, /sem valor da hora/);
 });

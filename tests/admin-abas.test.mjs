@@ -14,7 +14,7 @@ test("calendário padrão selecionável sem apagar conta", () => {
   assert.ok(app.includes("data-calendario-padrao"));
   assert.ok(app.includes("calendario-padrao-admin"));
   assert.ok(app.includes("abrirCalendarioPadraoSeHouver"));
-  assert.ok(app.includes("Não apaga conta nem agenda"));
+  assert.ok(!app.includes("Não apaga conta nem agenda"));
   assert.ok(app.includes('id="aj-visao-calendario"'));
   const trecho = app.slice(app.indexOf("data-calendario-padrao]"), app.indexOf("data-ver-agenda]"));
   assert.ok(!trecho.includes("deleteDoc"));

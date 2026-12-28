@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 test("ver como usuário fiel: todas as funções simuladas, sem persistência", () => {
   assert.match(app, /Ver como usuário/);
-  assert.match(app, /simulação fiel completa, inclusive Valores como ela vê: todas as funções funcionam na cópia e nada é salvo/);
+  assert.match(app, /simulação, nada é salvo/);
   assert.match(app, /btn-sair-ver-como/);
   // Mesma tela: lançar escala, atalhos Valores/Conta e detalhe com ações.
   assert.match(app, /id="btn-lancar-escala"/);

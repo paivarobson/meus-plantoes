@@ -349,7 +349,7 @@ test("detalhe do dia compacto componentizado, projeção explicada (D90)", async
   const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
   const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(app, /dia-detalhe-topo/); assert.match(app, /dia-selo/);
-  assert.match(app, /Projeção pela escala padrão\. Ainda não é plantão registrado\./);
+  assert.match(app, /descricao = "Ainda não registrado\."/);
   assert.match(app, /class="dia-acoes"/); assert.match(css, /\.dia-campos\{display:grid/);
   for (const id of ["acao-turno","acao-original","acao-origem","acao-colega","acao-extra","acao-troca"]) assert.match(app, new RegExp(`id="${id}"`));
 });

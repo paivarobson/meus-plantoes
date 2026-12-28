@@ -95,3 +95,14 @@ test("detalhe da troca enxuto, outro dia clicável sem duplicar (D94)", async ()
   assert.match(css, /\.botao-outro-troca\{[^}]*background:var\(--troca\)/);
   assert.match(css, /\.dia-detalhe\.trocado \.dia-selo\{background:var\(--folga\);border:1px dashed/);
 });
+
+test("textos redundantes fora das telas (D96)", () => {
+  for (const texto of [/Você não trabalha neste dia/, /continua guardada/,
+    /Para ceder ou trocar este dia, desfaça/, /Descanso só alerta/,
+    /Mais recente primeiro/, /Mostrando poucos por vez/,
+    /Importar mostra prévia/, /Calendário padrão é a agenda/,
+    /Eventos encadeados por hash/])
+    assert.doesNotMatch(app, texto);
+  assert.match(app, /descricao = "Plantão cedido\."/);
+  assert.match(app, /\$\{descricao \? `<p class="dia-descricao">/);
+});

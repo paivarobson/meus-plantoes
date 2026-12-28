@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.1824.74";
+const VERSAO = "1.43.20261228.1828.75";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1683,7 +1683,7 @@ function telaPrincipal() {
     && sessionStorage.getItem("mp-nome-depois") !== estado.usuario?.uid;
   appEl.innerHTML = `
     ${estado.modoVerComo ? `<section class="cartao"><h2>Vendo como ${esc(estado.modoVerComo.perfil.nome || "Sem nome")}</h2>
-      <p class="suave">${esc(estado.modoVerComo.perfil.email || "")} · simulação fiel completa, inclusive Valores como ela vê: todas as funções funcionam na cópia e nada é salvo. Sair descarta a simulação.</p>
+      <p class="suave">${esc(estado.modoVerComo.perfil.email || "")} · simulação, nada é salvo.</p>
       <button class="botao principal" id="btn-sair-ver-como" type="button">Sair do modo ver como usuário</button></section>` : ""}
     ${pedirNome ? `<section class="cartao">
       <h2>Complete seu nome</h2>
@@ -1824,7 +1824,6 @@ function historicoHtml() {
           <option value="cessao" ${estado.histTipo === "cessao" ? "selected" : ""}>Cedido</option>
         </select></label>
     </div>
-    <p class="suave">Mais recente primeiro.</p>
     ${grupos.length ? grupos.map((g) => `
       <div class="historico-dia"><b>${dataClara(g.data)}</b>
       ${g.movimentacoes.map((m) => cartaoMovHistorico(m,true)).join("")}
@@ -1847,12 +1846,11 @@ function auditoriaHtml() {
   // Auditoria em seção que abre e fecha, como Histórico e Ajustes.
   // Busca e poucos por vez (D55); resultado da verificação visível.
   return `<details class="historico secao" ${estado.resultadoAuditoria || estado.buscaAuditoria ? "open" : ""}><summary>Auditoria</summary>
-    <p class="suave">${eventos.length ? "Eventos encadeados por hash, com quem, quando, antes, depois, origem, versão e ambiente." : "Nenhum evento ainda."}
+    ${eventos.length ? "" : `<p class="suave">Nenhum evento ainda.</p>`}
     Retenção: últimos ${RETENCAO_AUDITORIA.maxEventos} eventos e ${RETENCAO_AUDITORIA.maxDias} dias; o que sai vira marco na cadeia.</p>
     ${estado.resultadoAuditoria ? `<p>${esc(estado.resultadoAuditoria)}</p>` : ""}
     ${campoBusca({ id: "busca-auditoria", rotulo: "Buscar na auditoria", placeholder: "ação, pessoa, data, origem…", texto: estado.buscaAuditoria })}
     <button class="botao" type="button" id="btn-verificar-auditoria">Verificar integridade</button>
-    <p class="suave">Mais recente primeiro.</p>
     ${visiveis.map((e) => `
       <details class="historico-dia"><summary>${esc(e.acao)} · ${esc(e.detalhe)}<br>
       <span class="suave">${esc(formatarInstanteFortaleza(e.quando?.em || e.em))} (Fortaleza)${e.quem?.nome || e.quem?.email ? " · " + esc(e.quem.nome || e.quem.email) : ""}${e.origem ? " · " + esc(e.origem) : ""}</span></summary>
@@ -2304,16 +2302,16 @@ function abrirDia(data) {
   const projetado = diasProjetados(agenda, mesDe(data), a).has(data);
 
   let descricao = "";
-  if (projetado) descricao = "Projeção pela escala padrão. Ainda não é plantão registrado.";
+  if (projetado) descricao = "Ainda não registrado.";
   else if (tipo === "folga") descricao = rotuloDia(agenda, data) === "Folga após dobra"
-    ? (a.inicioDiurno === "07:00" ? "Folga após dobra de 24h." : `Folga após dobra de 24h, sai às ${a.inicioDiurno}.`) : "Você não trabalha neste dia.";
-  else if (tipo === "original") descricao = `Plantão da escala original, ${rotuloTurno(p.turno)}.`;
+    ? (a.inicioDiurno === "07:00" ? "" : `Sai às ${a.inicioDiurno}.`) : "";
+  else if (tipo === "original") descricao = `${rotuloTurno(p.turno)}.`;
   else if (tipo === "cedido" && mov?.tipo === "troca") {
     descricao = descricaoCurtaTroca({ folga: true, colega: mov.colega });
   }
-  else if (tipo === "cedido") descricao = "Dia da sua escala cedido: você não trabalha neste dia. A escala original continua guardada.";
+  else if (tipo === "cedido") descricao = "Plantão cedido.";
   else if (tipo === "extra") {
-    descricao = `Plantão extra (${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}), ${rotuloTurno(p.turno)}.`;
+    descricao = `${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}, ${rotuloTurno(p.turno).toLowerCase()}.`;
   } else if (tipo === "troca") {
     descricao = descricaoCurtaTroca({ colega: mov?.colega, turno: rotuloTurno(p.turno) });
   }
@@ -2358,8 +2356,7 @@ function abrirDia(data) {
     acoes = `
       <button class="botao principal" id="acao-desfazer" type="button">Desfazer a cessão ou troca</button>`;
   } else if (mov && tipo !== "original") {
-    acoes = `<p class="suave">Para ceder ou trocar este dia, desfaça primeiro esta movimentação.</p>
-      <button class="botao perigo" id="acao-desfazer" type="button">Desfazer esta movimentação</button>`;
+    acoes = `<button class="botao perigo" id="acao-desfazer" type="button">Desfazer esta movimentação</button>`;
   } else {
     acoes = `
       <div class="dia-acoes">
@@ -2388,7 +2385,7 @@ function abrirDia(data) {
         <span class="dia-selo">${projetado ? "Projeção" : rotuloDia(agenda, data)}</span>
       </div>
       ${feriado ? `<p class="dia-feriado">Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
-      <p class="dia-descricao">${esc(descricao)}</p>
+      ${descricao ? `<p class="dia-descricao">${esc(descricao)}</p>` : ""}
     </div>
     ${botaoOutroDiaTroca({ folga: tipo === "cedido", data: outroTroca ? fmtData(outroTroca) : "" })}
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
@@ -2667,7 +2664,6 @@ function renderAjustes(alvo) {
         <label class="campo">Folga depois do máximo
           <input type="number" id="aj-folga-apos" min="0" max="14" value="${a.folgaAposMaximo}"></label>
       </div>
-      <p class="suave">Descanso só alerta.</p>
       <label class="campo">Calendário padrão ao abrir
         <select id="aj-visao-calendario">
           <option value="mes" ${a.visaoCalendario !== "linha_do_tempo" ? "selected" : ""}>Mês em grade</option>
@@ -2725,7 +2721,6 @@ function renderAjustes(alvo) {
 
     <section class="cartao">
       <h2>Previsão de valores</h2>
-      <p class="suave">Valor bruto da hora.</p>
       <div class="grade-campos">
         ${campoTaxa("aj-taxa-diurna-semana", "Diurna, dia de semana (R$/h)", a.taxaDiurnaSemanaCentavos)}
         ${campoTaxa("aj-taxa-diurna-fds", "Diurna, fim de semana (R$/h)", a.taxaDiurnaFdsCentavos)}
@@ -2762,7 +2757,6 @@ function renderAjustes(alvo) {
       <button class="botao" id="btn-exportar" type="button">Exportar arquivo de backup</button>
       <button class="botao" id="btn-importar" type="button">Importar backup</button>
       <input type="file" id="arquivo-importar" accept="application/json,.json" hidden>
-      <p class="suave">Importar mostra prévia antes de gravar.</p>
       <button class="botao" id="btn-ics" type="button">Exportar calendário (.ics)</button>
       <h3>Google Drive</h3>
       ${driveConfigurado()
@@ -3058,8 +3052,7 @@ async function renderAdministracao(alvo) {
           `<button type="button" role="tab" data-aba-admin="${id}" aria-selected="${abaAdmin === id}" class="${abaAdmin === id ? "ativa" : ""}">${rotulo}</button>`).join("")}
       </div>
       ${campoBusca({ id: "admin-busca", rotulo: "Buscar", placeholder: "Nome, e-mail ou texto", texto: estado.buscaAdmin })}
-      <p class="suave">Mostrando poucos por vez. Use a busca ou Mostrar mais.</p>
-    </section>
+      </section>
     <section class="cartao" ${abaAdmin === "espera" ? "" : "hidden"}>
       <h2>Lista de espera</h2>
       ${aguardando.length ? aguardando.slice(0, estado.limiteAdmin.espera).map((w) => `
@@ -3111,8 +3104,7 @@ async function renderAdministracao(alvo) {
 
     <section class="cartao" ${abaAdmin === "contas" ? "" : "hidden"}>
       <h2>Contas</h2>
-      <p class="suave">Calendário padrão é a agenda que abre direto ao entrar, neste aparelho. Não apaga conta nem agenda.</p>
-      
+        
       ${perfisFiltrados.length ? perfisFiltrados.slice(0, estado.limiteAdmin.contas).map((perfil) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(perfil.nome || "Sem nome")}</strong>
@@ -3300,7 +3292,6 @@ function historicoAdminHtml(dados) {
   const visiveisHist = historico.reduce((n, g) => n + g.movimentacoes.length, 0);
   return `<section class="cartao"><details class="historico secao" id="secao-historico-admin" ${estado.historicoAdminAberto || estado.buscaHistoricoAdmin ? "open" : ""}><summary>Histórico de movimentações</summary>
     ${campoBusca({ id: "busca-historico-admin", rotulo: "Buscar no histórico", placeholder: "colega, data, extra, troca, cedido…", texto: estado.buscaHistoricoAdmin })}
-    <p class="suave">Mais recente primeiro. Sem valores.</p>
     ${historico.length ? historico.map((g) => `
     <div class="historico-dia"><b>${dataClara(g.data)}</b>
     ${g.movimentacoes.map((m) => cartaoMovHistorico(m)).join("")}
