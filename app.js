@@ -22,11 +22,13 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.27.20261228.1441";
+const VERSAO = "1.27.20261228.1447";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
 document.getElementById("versao-app").textContent = VERSAO;
+if (new URLSearchParams(location.search).has("atualizar"))
+  history.replaceState(null, "", location.pathname + location.hash);
 
 // Botão flutuante discreto: só aparece depois de rolar a página.
 const btnVoltarTopo = document.getElementById("btn-voltar-topo");
@@ -1637,8 +1639,8 @@ function gruposHistoricoLimitados(movs, limite){
 }
 function botaoMaisHistoricoDia(g, admin=false){
   if(!g.restantesNoDia) return "";
-  if(admin) return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia-admin" data-mais-historico-dia-admin="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
-  return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia" data-mais-historico-dia="${esc(g.data)}">Mostrar mais deste dia (${g.restantesNoDia} restantes)</button>`;
+  if(admin) return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia-admin" data-mais-historico-dia-admin="${esc(g.data)}">Mostrar mais deste dia</button>`;
+  return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia" data-mais-historico-dia="${esc(g.data)}">Mostrar mais deste dia</button>`;
 }
 function refocarSemRolar(id,pos,y){
   // Recriar o campo no render e focar sem preventScroll fazia a
@@ -1667,7 +1669,7 @@ function historicoHtml() {
   const limite = estado.limiteHistorico || HISTORICO_POR_PAGINA;
   const grupos = gruposHistoricoLimitados(filtradas, limite);
   const visiveis = grupos.reduce((n,g)=>n+g.movimentacoes.length,0);
-  return `<details class="historico secao" id="secao-historico" ${estado.historicoAberto||estado.buscaHistorico?"open":""}><summary>Histórico de movimentações (${movs.length})</summary>
+  return `<details class="historico secao" id="secao-historico" ${estado.historicoAberto||estado.buscaHistorico?"open":""}><summary>Histórico de movimentações</summary>
     <label class="campo">Buscar no histórico
       <input type="search" id="busca-historico" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistorico)}"></label>
     <div class="grade-campos">
@@ -1682,7 +1684,7 @@ function historicoHtml() {
           <option value="cessao" ${estado.histTipo === "cessao" ? "selected" : ""}>Cedido</option>
         </select></label>
     </div>
-    <p class="suave">Mostrando ${visiveis} de ${filtradas.length} movimentação(ões), mais recente primeiro.</p>
+    <p class="suave">Mais recente primeiro.</p>
     ${grupos.length ? grupos.map((g) => `
       <div class="historico-dia"><b>${dataClara(g.data)}</b>
       ${g.movimentacoes.map((m) => cartaoMovHistorico(m,true)).join("")}
@@ -3095,10 +3097,10 @@ function historicoAdminHtml(dados) {
   const filtradasHist = buscarHistorico(dados.movimentacoes, estado.buscaHistoricoAdmin);
   const historico = gruposHistoricoLimitados(filtradasHist, estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA);
   const visiveisHist = historico.reduce((n, g) => n + g.movimentacoes.length, 0);
-  return `<section class="cartao"><details class="historico secao" id="secao-historico-admin" ${estado.historicoAdminAberto || estado.buscaHistoricoAdmin ? "open" : ""}><summary>Histórico de movimentações (${dados.movimentacoes.length})</summary>
+  return `<section class="cartao"><details class="historico secao" id="secao-historico-admin" ${estado.historicoAdminAberto || estado.buscaHistoricoAdmin ? "open" : ""}><summary>Histórico de movimentações</summary>
     <label class="campo">Buscar no histórico
       <input type="search" id="busca-historico-admin" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistoricoAdmin)}"></label>
-    <p class="suave">Mostrando ${visiveisHist} de ${filtradasHist.length} movimentação(ões), mais recente primeiro. Sem valores.</p>
+    <p class="suave">Mais recente primeiro. Sem valores.</p>
     ${historico.length ? historico.map((g) => `
     <div class="historico-dia"><b>${dataClara(g.data)}</b>
     ${g.movimentacoes.map((m) => cartaoMovHistorico(m)).join("")}
@@ -3308,8 +3310,26 @@ document.getElementById("atualizar-agora")?.addEventListener("click", async (e) 
   if (folhaAberta && campoMexido &&
       !confirm("Há campo preenchido que pode não ter sido salvo. Atualizar mesmo assim e perder o que não foi salvo?")) return;
   const botao = e.currentTarget;
+  const rotuloBotao = botao.innerHTML;
   botao.disabled = true;
   botao.textContent = "Atualizando…";
+  // O aviso vem do servidor e pode chegar antes de a página nova
+  // estar no ar (publicação propagando). Recarregar nessa hora só
+  // trazia o código velho de volta e o aviso persistia, em laço.
+  // Confere o código publicado sem cache: se a versão nova ainda
+  // não chegou, avisa e não recarrega; a pessoa tenta de novo em
+  // instantes, sem perder nada.
+  try {
+    const resp = await fetch("app.js?atualizar=" + Date.now(), { cache: "no-store" });
+    const texto = resp.ok ? await resp.text() : "";
+    const noAr = texto.match(/const VERSAO = "([^"]+)";/)?.[1];
+    if (!noAr || !versaoMaisNova(noAr, VERSAO)) {
+      botao.disabled = false;
+      botao.innerHTML = rotuloBotao;
+      aviso("A atualização ainda está chegando. Aguarde alguns instantes e toque em Atualizar agora de novo.");
+      return;
+    }
+  } catch { /* sem rede para conferir: segue o caminho normal */ }
   // Limpa o cache do código antes de recarregar, mas com limite de
   // espera: caches.delete e registro.update() podem nunca responder
   // no Safari/PWA, e o clique ficava sem efeito nenhum. Passado o
@@ -3323,7 +3343,10 @@ document.getElementById("atualizar-agora")?.addEventListener("click", async (e) 
     await registro?.update();
   })().catch(() => {});
   await Promise.race([limpar, new Promise((r) => setTimeout(r, 900))]);
-  location.reload();
+  // Endereço com marca de atualização: a página e os arquivos vêm
+  // frescos da rede, sem cópia velha do navegador nem da entrega da
+  // página. O aplicativo limpa a marca ao abrir já atualizado.
+  location.replace(location.pathname + "?atualizar=" + Date.now() + location.hash);
 });
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("message", (e) => {

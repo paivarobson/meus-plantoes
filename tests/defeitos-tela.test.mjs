@@ -51,7 +51,7 @@ test("nova versão: atualizar agora, depois, campo não salvo, sem recarregar so
   assert.match(app, /campoMexido/);
   assert.match(app, /pode não ter sido salvo/);
   assert.doesNotMatch(app, /controllerchange[\s\S]{0,120}location\.reload/);
-  assert.equal((app.match(/location\.reload\(\)/g) || []).length, 1);
+  assert.equal((app.match(/location\.replace\(location\.pathname \+ "\?atualizar="/g) || []).length, 1);
 });
 
 test("aviso de nova versão pela publicação no servidor, sem checagem periódica (D50)", () => {

@@ -118,7 +118,7 @@ async function montarSw() {
   const cachesMapa = new Map();
   const mensagens = [];
   let rede = async (url) => new Response(
-    String(url).endsWith("app.js") ? 'const VERSAO = "1.2.20261219.0615";' : "ok",
+    String(url).includes("app.js") ? 'const VERSAO = "1.2.20261219.0615";' : "ok",
     { status: 200 },
   );
   const normalizar = (pedido) => new URL(
@@ -136,7 +136,7 @@ async function montarSw() {
     };
   };
   const contexto = {
-    console, URL, Response, Promise,
+    console, URL, Response, Request, Promise,
     fetch: (pedido) => rede(typeof pedido === "string" ? pedido : pedido.url),
     caches: {
       open: async (nome) => abrirCache(nome),
@@ -151,7 +151,7 @@ async function montarSw() {
       },
     },
     self: {
-      location: { origin: "https://exemplo.test" },
+      location: { origin: "https://exemplo.test", href: "https://exemplo.test/sw.js" },
       addEventListener: (nome, fn) => { ouvintes[nome] = fn; },
       skipWaiting: async () => {},
       clients: {

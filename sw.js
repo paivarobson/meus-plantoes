@@ -37,7 +37,7 @@ function nomeDoCache() {
   if (!nomeCachePromise) {
     nomeCachePromise = (async () => {
       try {
-        const resposta = await fetch("app.js", { cache: "no-store" });
+        const resposta = await fetch("app.js?atualizar=" + Date.now(), { cache: "no-store" });
         const texto = resposta.ok ? await resposta.text() : "";
         const versao = texto.match(/const VERSAO = "([^"]+)";/)?.[1];
         if (versao) return PREFIXO_CACHE + versao;
@@ -66,7 +66,7 @@ self.addEventListener("install", (event) => {
     // de rede num item nunca derruba a instalação offline inteira.
     // O que faltar entra no cache no primeiro uso com internet.
     await Promise.allSettled(
-      [...ARQUIVOS, ...SDK_FIREBASE].map((url) => cache.add(url)),
+      [...ARQUIVOS, ...SDK_FIREBASE].map((url) => cache.add(new Request(new URL(url, self.location.href), { cache: "reload" }))),
     );
     await self.skipWaiting();
   })());
@@ -96,6 +96,13 @@ function respostaOffline() {
   );
 }
 
+// Navegação com marca de atualização (?atualizar=): nos segundos
+// seguintes, todo arquivo do código é buscado fresco com endereço
+// único, sem cópia velha do navegador nem da entrega da página.
+// Sem isso, Atualizar agora recarregava e voltava a versão antiga,
+// com o aviso persistindo em laço.
+let atualizacaoForcadaAte = 0;
+
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET") return;
@@ -117,9 +124,15 @@ self.addEventListener("fetch", (event) => {
       return resposta;
     }
     try {
-      // no-cache revalida com o servidor: fechar e reabrir pega a
+      // no-store busca direto na rede: fechar e reabrir pega a
       // versão nova antes de mostrar a tela, sem esperar o cache HTTP.
-      const resposta = await fetch(event.request, { cache: "no-cache" });
+      if (event.request.mode === "navigate" && url.searchParams.has("atualizar"))
+        atualizacaoForcadaAte = Date.now() + 60000;
+      const forcada = Date.now() < atualizacaoForcadaAte;
+      const alvo = forcada
+        ? url.pathname + "?atualizar=" + Date.now()
+        : event.request;
+      const resposta = await fetch(alvo, { cache: "no-store" });
       // Só guarda resposta boa: erro do servidor não vira "offline".
       if (resposta.ok) await cache.put(event.request, resposta.clone());
       limparCachesAntigos(nome).catch(() => {});

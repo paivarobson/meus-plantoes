@@ -48,6 +48,10 @@ if (manifesto) {
     catch (e) { defeitos.push("ícone do manifesto: " + e.message); }
   }
 }
+const versaoLocal = readFileSync(new URL("../app.js", import.meta.url), "utf8").match(/const VERSAO = "([^"]+)"/)?.[1];
+const versaoNoAr = appJs.match(/const VERSAO = "([^"]+)"/)?.[1];
+if (appJs && versaoNoAr !== versaoLocal)
+  defeitos.push("app.js no ar serve " + versaoNoAr + ", local é " + versaoLocal + " (publicação ainda propagando?)");
 if (sw && /cache\.addAll/.test(sw)) defeitos.push("sw.js usa cache.addAll: um arquivo faltando derruba o offline");
 if (index && !/manifest/.test(index)) defeitos.push("index.html sem manifesto");
 if (appJs && /addEventListener\("click", abrirIrParaMes\)/.test(appJs))

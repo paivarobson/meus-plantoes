@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.27.20261228.1447", data: "28/12/2026",
+    melhorias: ["Histórico de movimentações sem número no título. O Mostrar mais continua, mostrando poucos por vez."],
+    correcoes: ["Atualizar agora na web agora troca a versão de verdade. Antes ele podia recarregar, voltar a versão antiga e o aviso ficar aparecendo sem mudar o número da versão."] },
   { versao: "1.27.20261228.1441", data: "28/12/2026",
     melhorias: [],
     correcoes: ["No filtro do Histórico, apagar com backspace não faz mais a página subir. O foco, a rolagem e a seção aberta ficam no mesmo lugar."] },

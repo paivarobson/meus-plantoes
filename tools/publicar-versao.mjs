@@ -20,6 +20,21 @@ const admin = creds.admin;
 if (!admin?.email?.toLowerCase().includes("teste"))
   throw new Error("conta administradora dedicada não configurada; recusando credencial oficial");
 
+// Espera a página nova estar no ar antes de gravar o aviso: o
+// aviso chegando antes da página fazia Atualizar agora recarregar
+// o código velho e o aviso persistir em laço.
+const PAGINA = "https://paivarobson.github.io/meus-plantoes/";
+let noAr = null;
+for (let tentativa = 0; tentativa < 30 && noAr !== versao; tentativa++) {
+  try {
+    const r = await fetch(PAGINA + "app.js?publicar=" + Date.now(), { cache: "no-store" });
+    noAr = r.ok ? (await r.text()).match(/const VERSAO = "([^"]+)"/)?.[1] : null;
+  } catch { noAr = null; }
+  if (noAr !== versao) await new Promise((r) => setTimeout(r, 10000));
+}
+if (noAr !== versao)
+  throw new Error("página ainda não serve a versão " + versao + " (no ar: " + noAr + "); aviso não gravado, rode de novo quando propagar");
+
 const login = await fetch(
   `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
   { method: "POST", headers: { "Content-Type": "application/json" },

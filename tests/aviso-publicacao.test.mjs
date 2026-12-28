@@ -14,9 +14,10 @@ test("aviso de nova versão vem da publicação no servidor, sem checagem perió
   assert.match(app, /atualizar-depois/);
 });
 
-test("fechar e reabrir atualiza: service worker revalida na rede", () => {
+test("fechar e reabrir atualiza: service worker busca na rede sem cache", () => {
   const sw = ler("sw.js");
-  assert.match(sw, /cache: "no-cache"/);
+  assert.match(sw, /cache: "no-store"/);
+  assert.doesNotMatch(sw, /cache: "no-cache"\);\n      if \(resposta\.ok\) await cache\.put\(event\.request/);
 });
 
 test("regras: versão publicada legível, escrita só do administrador", () => {
@@ -78,4 +79,38 @@ test("aviso de nova versão preso no topo, sem cobrir o rodapé", () => {
   assert.ok(html.indexOf('id="aviso-atualizacao"') < html.indexOf('class="rodape"'));
   assert.match(css, /\.aviso-atualizacao\{position:sticky;top:calc\(8px \+ env\(safe-area-inset-top\)\)/);
   assert.doesNotMatch(css, /\.aviso-atualizacao\{position:fixed/);
+});
+
+test("Atualizar agora não entra em laço com página ainda propagando", () => {
+  const app = ler("app.js");
+  const sw = ler("sw.js");
+  const script = ler("tools/publicar-versao.mjs");
+  // Defeito relatado em 28/12 na web: clicar Atualizar recarregava,
+  // a versão não mudava e o aviso persistia. Causa: aviso do
+  // servidor chegava antes da página nova propagar e o recarregar
+  // pegava cópia velha. Agora o botão confere o código no ar sem
+  // cache antes de recarregar e avisa se ainda está chegando.
+  assert.match(app, /fetch\("app\.js\?atualizar=" \+ Date\.now\(\), \{ cache: "no-store" \}\)/);
+  assert.match(app, /A atualização ainda está chegando/);
+  assert.match(app, /location\.replace\(location\.pathname \+ "\?atualizar="/);
+  assert.match(app, /URLSearchParams\(location\.search\)\.has\("atualizar"\)/);
+  // Service worker: navegação marcada força busca fresca de todo o
+  // código com endereço único; nome do cache lido sem cópia velha.
+  assert.match(sw, /atualizacaoForcadaAte/);
+  assert.match(sw, /url\.searchParams\.has\("atualizar"\)/);
+  assert.match(sw, /fetch\("app\.js\?atualizar=" \+ Date\.now\(\), \{ cache: "no-store" \}\)/);
+  // Publicação só grava o aviso depois de a página servir a versão.
+  assert.match(script, /página ainda não serve a versão/);
+  assert.match(script, /aviso não gravado/);
+});
+
+test("histórico sem número, Mostrar mais mantido", () => {
+  const app = ler("app.js");
+  assert.doesNotMatch(app, /Histórico de movimentações \(\$\{/);
+  assert.doesNotMatch(app, /Mostrando \$\{visiveis\} de/);
+  assert.doesNotMatch(app, /Mostrando \$\{visiveisHist\} de/);
+  assert.doesNotMatch(app, /Mostrar mais deste dia \(\$\{/);
+  assert.match(app, /id="btn-mais-historico">Mostrar mais</);
+  assert.match(app, /id="btn-mais-historico-admin">Mostrar mais</);
+  assert.match(app, />Mostrar mais deste dia</);
 });
