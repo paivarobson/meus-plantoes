@@ -6,7 +6,7 @@
 import { FIREBASE_CONFIG, firebaseConfigurado, driveConfigurado, WEB3FORMS_ACCESS_KEY, FORMSUBMIT_ALIAS, feedbackEmailConfigurado } from "./firebase-config.js";
 import {
   AJUSTES_PADRAO, ajustesComPadrao, agendaEfetiva, rotuloTipoDia, diasDeTrabalho,
-  movimentacoesQueContam, simular, categoriaDoDia, previsaoDaJanela,
+  movimentacoesQueContam, agruparHistoricoPorDia, simular, categoriaDoDia, previsaoDaJanela,
   formatarReais, somarDias, horaNoQuadro, horaCompletaTurno, classeVisualDia, ehDiaDeTroca,
 } from "./regras.js";
 import { CAPITAIS, capitalPorUf, feriadoNaData, feriadosDoAno, validarFeriadoPersonalizado } from "./feriados.js";
@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.13.20261228.1115";
+const VERSAO = "1.14.20261228.1130";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -1048,10 +1048,14 @@ function historicoHtml() {
   const movs = [...estado.dados.movimentacoes].reverse();
   if (!movs.length) return "";
   const meses = [...new Set(movs.flatMap((m) => m.dias.map((d) => d.data.slice(0, 7))))].sort().reverse();
-  const filtradas = movs.filter((m) =>
+  const filtradas = estado.dados.movimentacoes.filter((m) =>
     (!estado.histTipo || m.tipo === estado.histTipo) &&
     (!estado.histMes || m.dias.some((d) => d.data.startsWith(estado.histMes))));
-  return `<div class="historico"><b>Histórico de movimentações</b>
+  let restantes = 50;
+  const grupos = agruparHistoricoPorDia(filtradas)
+    .map((g) => ({ ...g, movimentacoes: g.movimentacoes.slice(0, Math.max(restantes, 0)) }))
+    .filter((g) => { restantes -= g.movimentacoes.length; return g.movimentacoes.length; });
+  return `<details class="historico secao"><summary>Histórico de movimentações</summary>
     <div class="grade-campos">
       <label class="campo">Mês
         <select id="hist-mes"><option value="">Todos</option>
@@ -1064,11 +1068,14 @@ function historicoHtml() {
           <option value="cessao" ${estado.histTipo === "cessao" ? "selected" : ""}>Cedido</option>
         </select></label>
     </div>
-    ${filtradas.length ? filtradas.slice(0, 50).map((m) => `
-      <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.desfeita ? " · desfeita" : ""}</span>
-      ${m.desfeita ? "" : `<button class="botao botao-pequeno" type="button" data-desfazer-hist="${esc(m.id)}">Desfazer</button>`}</div>`).join("")
+    ${grupos.length ? grupos.map((g) => `
+      <div class="historico-dia"><b>${fmtData(g.data)}</b>
+      ${g.movimentacoes.map((m) => `
+        <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.desfeita ? " · desfeita" : ""}</span>
+        ${m.desfeita ? "" : `<button class="botao botao-pequeno" type="button" data-desfazer-hist="${esc(m.id)}">Desfazer</button>`}</div>`).join("")}
+      </div>`).join("")
       : `<p class="suave">Nada neste filtro.</p>`}
-  </div>`;
+  </details>`;
 }
 
 function auditoriaHtml() {
@@ -2351,7 +2358,10 @@ function renderAgendaUsuario(alvo) {
         ${fora ? "" : `<span class="rotulo">${rotulo(data)}</span>${excecao ? `<span class="rotulo horario">${excecao}</span>` : ""}`}
       </button>`);
   }
-  const historico = [...dados.movimentacoes].reverse().slice(0, 50);
+  let restantesHist = 50;
+  const historico = agruparHistoricoPorDia(dados.movimentacoes)
+    .map((g) => ({ ...g, movimentacoes: g.movimentacoes.slice(0, Math.max(restantesHist, 0)) }))
+    .filter((g) => { restantesHist -= g.movimentacoes.length; return g.movimentacoes.length; });
   alvo.innerHTML = `${voltar}
     <section class="cartao">
       <h2>Agenda de ${esc(nome)}</h2>
@@ -2377,10 +2387,13 @@ function renderAgendaUsuario(alvo) {
         <b>${contam} de ${a.limiteMovimentacoesMes} movimentações</b>
       </div>
       <p class="suave">Plantão ${esc(a.inicioDiurno)}–${esc(a.fimDiurno)} · limite de ${a.limiteMovimentacoesMes} movimentações por mês${dados.atualizadoEm ? ` · atualizado em ${esc(String(dados.atualizadoEm).slice(0, 10))}` : ""}</p>
-      ${historico.length ? `<div class="historico"><b>Histórico de movimentações</b>
-        ${historico.map((m) => `
+      ${historico.length ? `<details class="historico secao"><summary>Histórico de movimentações</summary>
+        ${historico.map((g) => `
+        <div class="historico-dia"><b>${fmtData(g.data)}</b>
+        ${g.movimentacoes.map((m) => `
         <div class="feriado-linha"><span class="info">${m.tipo === "extra" ? "Extra" : m.tipo === "troca" ? "Troca" : "Cedido"} · ${m.dias.map((d) => fmtDataCurta(d.data)).join(" e ")}${m.colega ? " · com " + esc(m.colega) : ""}${m.desfeita ? " · desfeita" : ""}</span></div>`).join("")}
-      </div>` : ""}
+        </div>`).join("")}
+      </details>` : ""}
     </section>`;
   document.getElementById("agenda-voltar").addEventListener("click", () => {
     estado.agendaUsuario = null; estado.aba = "administracao"; render();

@@ -236,6 +236,27 @@ export function movimentacoesQueContam(movimentacoes, mes) {
   return total;
 }
 
+// Histórico agrupado por dia, recente primeiro. O dia do grupo é o
+// dia principal da movimentação: o cedido na troca/cessão, o do extra,
+// ou o recebido na troca histórica só com esse dia conhecido. Sem valor.
+export function agruparHistoricoPorDia(movimentacoes) {
+  const entradas = (movimentacoes || []).map((m, indice) => {
+    const dias = (m?.dias || []).filter((d) => d && dataValida(d.data));
+    const principal = dias.find((d) => d.papel === "cedido") ||
+      dias.find((d) => d.papel === "extra") ||
+      dias.find((d) => d.papel === "recebido") || dias[0];
+    return principal ? { data: principal.data, movimentacao: m, indice } : null;
+  }).filter(Boolean);
+  entradas.sort((a, b) => b.data.localeCompare(a.data) || b.indice - a.indice);
+  const grupos = [];
+  for (const e of entradas) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.data === e.data) ultimo.movimentacoes.push(e.movimentacao);
+    else grupos.push({ data: e.data, movimentacoes: [e.movimentacao] });
+  }
+  return grupos;
+}
+
 function inteiroNaFaixa(valor, padrao, min, max) {
   const n = Number(valor);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.trunc(n))) : padrao;

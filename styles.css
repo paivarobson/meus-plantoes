@@ -316,6 +316,8 @@ input,select,textarea{min-height:50px;padding:11px 13px;border:1.5px solid var(-
 .dia .rotulo.horario{font-size:11px;opacity:.85}
 details.secao summary{font-size:20px;font-weight:800;cursor:pointer;padding:4px 0}
 .historico{border-top:1px solid var(--borda);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.historico-dia{display:flex;flex-direction:column;gap:6px;padding-top:8px}
+.historico-dia>b{font-size:15px}
 
 .codigo-convite {
   font-size: 1.6rem;
