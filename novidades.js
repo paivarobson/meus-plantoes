@@ -2,6 +2,9 @@
 // Regra: o texto nasce junto da publicação. Toda versão nova entra
 // aqui, no topo, na mesma entrega que sobe a versão.
 export const NOVIDADES = [
+  { versao: "1.17.20261228.1217", data: "28/12/2026", itens: [
+    "Novidades agora mostra também o que mudou desde a primeira versão, agrupado por dia.",
+  ]},
   { versao: "1.16.20261228.1205", data: "28/12/2026", itens: [
     "Correção importante: salvar e remover plantão voltaram a funcionar. A versão anterior dizia removido e depois mostrava sem permissão, sem salvar de verdade.",
     "Agora a mensagem de sucesso só aparece depois que a gravação confirma. Se não salvar, o aplicativo avisa e desfaz na tela.",
@@ -49,6 +52,26 @@ export const NOVIDADES = [
   ]},
   { versao: "1.11.20261228.0958", data: "28/12/2026", itens: [
     "Na troca, digite a data só com números. As barras entram sozinhas.",
+  ]},
+  { versao: "1.11 de 26/12/2026", data: "26/12/2026", itens: [
+    "Datas e horas em português, no formato dia/mês/ano e 24 horas.",
+    "Valores mostra o total mesmo quando está zerado. Conta e Ajustes ganharam título.",
+    "Mostrar senha ficou junto do campo de senha.",
+    "Na Administração, conta pendente ganhou botão Recusar, com confirmação antes.",
+    "O aplicativo instalado abre melhor sem internet.",
+    "Quem administra passou a ver a agenda de cada pessoa, só para olhar, sem valores.",
+  ]},
+  { versao: "1.9 de 19/12/2026", data: "19/12/2026", itens: [
+    "Agora dá para editar o nome da conta.",
+    "Correções de uma revisão completa: conta, convite, calendário, valores, backup e telas.",
+  ]},
+  { versao: "1.0 a 1.7 de 18/12/2026", data: "18/12/2026", itens: [
+    "Primeira versão pública: conta com convite ou lista de espera, entrar com Google ou e-mail e senha.",
+    "Calendário de plantões com troca, extra, cedido, limite, descanso, feriados e projeção.",
+    "Valores previstos, exportar e importar arquivo, histórico e desfazer.",
+    "Instalar no celular e usar sem internet, sincronizando ao voltar a conexão.",
+    "Botão Hoje, voltar ao topo e botão Feedback para enviar sugestão.",
+    "Rodapé com a versão do aplicativo.",
   ]},
 ];
 export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
