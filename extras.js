@@ -504,3 +504,21 @@ export function imagemFeedbackValida(valor) {
     && valor.startsWith("data:image/jpeg;base64,")
     && valor.length <= 500000;
 }
+
+// Foto de perfil opcional: quadrada, comprimida no aparelho antes de
+// guardar no perfil. Sem foto, a tela usa as iniciais do nome.
+export const FOTO_PERFIL = {
+  originalMaxBytes: 10 * 1024 * 1024,
+  comprimidaMaxBytes: 80 * 1024,
+  ladoMax: 256,
+  tiposAceitos: ["image/jpeg", "image/png", "image/webp"],
+};
+export function fotoPerfilValida(valor) {
+  return valor === "" || (typeof valor === "string"
+    && valor.startsWith("data:image/jpeg;base64,")
+    && valor.length <= 120000);
+}
+export function iniciaisDoNome(nome) {
+  const partes = String(nome || "").trim().split(/\s+/).filter(Boolean);
+  return partes.slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "PU";
+}

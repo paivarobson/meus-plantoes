@@ -15,7 +15,7 @@ test("nenhuma tela foca campo ao abrir, foco só ao tocar", () => {
   assert.doesNotMatch(app, /campoFeedback\.focus/);
   assert.doesNotMatch(app, /campo-nome-conta"\)\?\.focus/);
   // Focos restantes são legítimos: Tab na folha, botão Hoje tocado
-  // buscas enquanto digita, incluindo histórico.
+  // buscas enquanto digita, histórico e Escape do menu do perfil.
   const focos = app.match(/\.focus\(\)/g) || [];
-  assert.equal(focos.length, 7);
+  assert.equal(focos.length, 8);
 });

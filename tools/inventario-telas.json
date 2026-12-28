@@ -535,6 +535,48 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Clique real exige conta de teste no navegador; cobertura estática do código e teste automatizado do fluxo.",
           "evidencia": "evidencias/<versao>/completar-nome-antigo.png"
+        },
+        {
+          "id": "btn-perfil-topo",
+          "caso": "Abrir tela principal logado, tocar foto ou iniciais no topo e conferir menu de opções abre e fecha.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "menu-perfil",
+          "caso": "Abrir menu do perfil e conferir Conta, Valores, Ajustes, Novidades, Feedback e Sair.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "btn-foto-perfil",
+          "caso": "Abrir Conta, tocar Adicionar ou Trocar foto e conferir escolha de imagem comprimida.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "campo-foto-perfil",
+          "caso": "Escolher imagem de perfil e conferir compressão quadrada antes de guardar.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "btn-remover-foto-perfil",
+          "caso": "Com foto salva, remover foto e conferir iniciais voltam a aparecer.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
+        },
+        {
+          "id": "perfil-topo",
+          "caso": "Conferir perfil no topo só logado, foto ou iniciais, sem cobrir título.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "clique real exige navegador com conta de teste",
+          "evidencia": "evidencias/<versao>/conta-e-geral.png"
         }
       ],
       "evidencia": "evidencias/<versao>/conta-e-geral.png"

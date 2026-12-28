@@ -581,3 +581,19 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .msg-recuperar{margin:0;padding:12px;border-radius:12px;background:var(--aviso-fundo);color:var(--aviso-texto);font-weight:650;line-height:1.45}
 
 .historico-dia>.botao{align-self:flex-start;max-width:100%}
+
+/* Perfil no topo com foto ou iniciais e menu de opções. */
+.topo h1{flex:1}
+.perfil-topo{position:relative;margin-left:auto;flex:none}
+.perfil-topo[hidden]{display:none}
+.perfil-topo-botao{width:48px;height:48px;min-height:48px;padding:2px;border:2px solid var(--borda);border-radius:50%;background:var(--cartao);cursor:pointer;display:grid;place-items:center}
+.avatar-topo{width:40px;height:40px;font-size:14px}
+.avatar-foto{object-fit:cover;overflow:hidden}
+.menu-perfil{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:min(280px,calc(100vw - 24px));background:var(--cartao);color:var(--texto);border:1px solid var(--borda);border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.24);padding:8px;display:flex;flex-direction:column}
+.menu-perfil[hidden]{display:none}
+.menu-perfil-cabecalho{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--borda);margin-bottom:4px;min-width:0}
+.menu-perfil-cabecalho div{min-width:0;display:flex;flex-direction:column}
+.menu-perfil-cabecalho b,.menu-perfil-cabecalho small{overflow-wrap:anywhere}
+.menu-perfil-cabecalho small{color:var(--texto-suave)}
+.menu-perfil>button{min-height:48px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--texto);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.menu-perfil>button:hover,.menu-perfil>button:focus-visible{background:var(--fundo)}

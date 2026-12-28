@@ -9,7 +9,7 @@ test("Conta permite editar o nome e salva no perfil", () => {
   assert.match(app, /updateDoc\(fsMod\.doc\(db, "profiles", estado\.usuario\.uid\)/);
   assert.match(app, /nome: novoNome, atualizadoEm:/);
 });
-test("regras permitem a própria pessoa mudar só o nome", () => {
+test("regras permitem a própria pessoa mudar só nome e foto", () => {
   const regras = ler("firestore.rules");
-  assert.match(regras, /dono\(uid\)[\s\S]*?hasOnly\(\['nome', 'atualizadoEm'\]\)/);
+  assert.match(regras, /dono\(uid\)[\s\S]*?hasOnly\(\['nome', 'foto', 'atualizadoEm'\]\)/);
 });

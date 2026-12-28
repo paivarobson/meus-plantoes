@@ -7,7 +7,9 @@ rules_version = '2';
 // - admins/{uid}      quem é administrador. Criado só pelo console do
 //                     Firebase (passos no README); o aplicativo nunca
 //                     escreve aqui, nem para outro administrador.
-// - profiles/{uid}    cadastro da pessoa: { email, nome, role, status }.
+// - profiles/{uid}    cadastro da pessoa: { email, nome, foto, role, status }.
+//                     foto é opcional, JPEG comprimido no aparelho;
+//                     sem foto, a tela usa as iniciais do nome.
 //                     role: "admin" | "usuaria".
 //                     status: "pending" | "approved" | "disabled".
 //                     A pessoa cria o próprio perfil sempre como
@@ -62,6 +64,10 @@ service cloud.firestore {
           || get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.status != 'disabled');
     }
     function textoValido(v, max) { return v is string && v.size() <= max; }
+    function fotoPerfilValida(v) {
+      return v == '' || (v is string && v.size() <= 120000
+        && v.matches('data:image/jpeg;base64,.*'));
+    }
 
     function dono(uid) {
       return autenticado() && request.auth.uid == uid;
@@ -119,10 +125,11 @@ service cloud.firestore {
           && request.resource.data.email == resource.data.email
           && request.resource.data.role in ['admin', 'usuaria']
           && request.resource.data.status in ['pending', 'approved', 'disabled'])
-        // A própria pessoa só muda o nome...
+        // A própria pessoa só muda o nome e a própria foto...
         || (dono(uid) && textoValido(request.resource.data.nome, 120)
+          && (!('foto' in request.resource.data) || fotoPerfilValida(request.resource.data.foto))
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['nome', 'atualizadoEm']))
+               .hasOnly(['nome', 'foto', 'atualizadoEm']))
         // ...ou resgata o convite antigo só por e-mail: pending ->
         // approved, sem mudar papel nem e-mail. Conta desativada não
         // resgata.

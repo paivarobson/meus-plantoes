@@ -18,10 +18,11 @@ import {
   sanitizarAuditoria, diferencaAuditoria, buscarAuditoria,
   aplicarRetencaoAuditoria, RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA,
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
+  FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.26.20261228.1422";
+const VERSAO = "1.27.20261228.1435";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -68,7 +69,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "", buscaAuditoria: "", limiteAuditoria: 20,
-  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, dados, mes } ver como usuário, só leitura, sem valores
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, menuPerfilAberto: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, dados, mes } ver como usuário, só leitura, sem valores
 };
 
 // ---------- utilidades ----------
@@ -217,6 +218,98 @@ document.getElementById("btn-fechar-folha-flutuante").addEventListener("click", 
 document.getElementById("folha").addEventListener("click", (e) => {
   if (e.target.id === "folha") fecharFolha();
 });
+
+
+// Perfil no topo: foto opcional ou iniciais, clicar abre opções.
+// Conta continua também abaixo da agenda, fácil de achar.
+function avatarHtml(nome, foto, classe = "") {
+  return fotoPerfilValida(foto) && foto
+    ? `<img class="avatar avatar-foto ${classe}" src="${foto}" alt="">`
+    : `<span class="avatar ${classe}" aria-hidden="true">${esc(iniciaisDoNome(nome))}</span>`;
+}
+function atualizarPerfilTopo() {
+  const alvo = document.getElementById("perfil-topo");
+  if (!alvo) return;
+  const mostrar = estado.tela === "principal" && estado.usuario && estado.perfil && !estado.modoVerComo;
+  alvo.hidden = !mostrar;
+  if (!mostrar) { estado.menuPerfilAberto = false; alvo.innerHTML = ""; return; }
+  const nome = nomeDaConta() || "Pessoa usuária";
+  alvo.innerHTML = `
+    <button class="perfil-topo-botao" id="btn-perfil-topo" type="button"
+      aria-haspopup="menu" aria-expanded="${estado.menuPerfilAberto}" aria-label="Abrir opções da conta de ${esc(nome)}">
+      ${avatarHtml(nome, estado.perfil?.foto, "avatar-topo")}
+    </button>
+    <div class="menu-perfil" id="menu-perfil" role="menu" ${estado.menuPerfilAberto ? "" : "hidden"}>
+      <div class="menu-perfil-cabecalho">${avatarHtml(nome, estado.perfil?.foto)}
+        <div><b>${esc(nome)}</b><small>${esc(estado.usuario?.email || "")}</small></div>
+      </div>
+      <button type="button" role="menuitem" data-perfil-opcao="conta">Conta</button>
+      <button type="button" role="menuitem" data-perfil-opcao="valores">Valores</button>
+      <button type="button" role="menuitem" data-perfil-opcao="ajustes">Ajustes</button>
+      <button type="button" role="menuitem" data-perfil-opcao="novidades">Novidades</button>
+      <button type="button" role="menuitem" data-perfil-opcao="feedback">Feedback</button>
+      <button type="button" role="menuitem" data-perfil-opcao="sair">Sair</button>
+    </div>`;
+  document.getElementById("btn-perfil-topo").addEventListener("click", (e) => {
+    e.stopPropagation();
+    estado.menuPerfilAberto = !estado.menuPerfilAberto;
+    atualizarPerfilTopo();
+  });
+  alvo.querySelectorAll("[data-perfil-opcao]").forEach((b) => b.addEventListener("click", () => {
+    const opcao = b.dataset.perfilOpcao;
+    estado.menuPerfilAberto = false;
+    if (opcao === "novidades") { atualizarPerfilTopo(); abrirNovidades(); return; }
+    if (opcao === "feedback") { atualizarPerfilTopo(); abrirFeedback(); return; }
+    if (opcao === "sair") { atualizarPerfilTopo(); sair(); return; }
+    estado.tela = "principal"; estado.aba = opcao; render(); window.scrollTo({ top: 0 });
+  }));
+}
+document.addEventListener("click", (e) => {
+  if (estado.menuPerfilAberto && !e.target.closest("#perfil-topo")) {
+    estado.menuPerfilAberto = false; atualizarPerfilTopo();
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && estado.menuPerfilAberto) {
+    estado.menuPerfilAberto = false; atualizarPerfilTopo();
+    document.getElementById("btn-perfil-topo")?.focus();
+  }
+});
+async function comprimirFotoPerfil(arquivo) {
+  if (!FOTO_PERFIL.tiposAceitos.includes(arquivo.type))
+    throw new Error("Escolha uma imagem JPG, PNG ou WebP.");
+  if (arquivo.size > FOTO_PERFIL.originalMaxBytes)
+    throw new Error("A imagem passa de 10 MB. Escolha uma menor.");
+  const bitmap = await createImageBitmap(arquivo);
+  try {
+    const ladoOrigem = Math.min(bitmap.width, bitmap.height);
+    const x = Math.round((bitmap.width - ladoOrigem) / 2);
+    const y = Math.round((bitmap.height - ladoOrigem) / 2);
+    for (const lado of [FOTO_PERFIL.ladoMax, 224, 192, 160, 128]) {
+      const canvas = document.createElement("canvas");
+      canvas.width = lado; canvas.height = lado;
+      canvas.getContext("2d").drawImage(bitmap, x, y, ladoOrigem, ladoOrigem, 0, 0, lado, lado);
+      for (const qualidade of [0.82, 0.72, 0.62, 0.52, 0.42]) {
+        const dados = canvas.toDataURL("image/jpeg", qualidade);
+        const tamanho = Math.ceil((dados.length - "data:image/jpeg;base64,".length) * 3 / 4);
+        if (tamanho <= FOTO_PERFIL.comprimidaMaxBytes && fotoPerfilValida(dados)) return dados;
+      }
+    }
+    throw new Error("Não foi possível comprimir essa foto. Escolha outra.");
+  } finally { bitmap.close?.(); }
+}
+async function salvarFotoPerfil(foto) {
+  if (!fotoPerfilValida(foto)) throw new Error("Foto inválida.");
+  const antes = estado.perfil?.foto ? "com foto" : "sem foto";
+  const { fsMod, db } = estado.fb;
+  await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid),
+    { foto, atualizadoEm: new Date().toISOString() });
+  estado.perfil = { ...estado.perfil, foto };
+  auditar(foto ? "foto-perfil" : "remover-foto-perfil",
+    foto ? "Foto de perfil atualizada" : "Foto de perfil removida",
+    { antes, depois: foto ? "com foto" : "sem foto", origem: "conta" });
+  salvar();
+}
 
 // Feedback com texto e, se a pessoa quiser, uma imagem. Nome e
 // e-mail vêm da conta. A imagem é comprimida no aparelho (maior
@@ -1634,15 +1727,18 @@ function exportarIcs() {
 function renderConta(alvo) {
   const a = ajustes();
   const nome = a.nome || estado.perfil?.nome || "Pessoa usuária";
-  const iniciais = nome.split(" ").filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "PU";
   alvo.innerHTML = `
     <section class="cartao">
       <h2>Conta</h2>
       <div class="perfil">
-        <span class="avatar" aria-hidden="true">${esc(iniciais)}</span>
+        ${avatarHtml(nome, estado.perfil?.foto)}
         <div class="grow"><h2>${esc(nome)}</h2><p class="suave">${esc(estado.usuario?.email || "")}</p></div>
         ${estado.editandoNome ? "" : `<button class="botao" type="button" id="btn-editar-nome">Editar nome</button>`}
       </div>
+      <div class="item-conta"><div class="grow"><b>Foto de perfil</b><small>Opcional. Sem foto, aparecem suas iniciais.</small></div>
+        <button class="botao" type="button" id="btn-foto-perfil">${estado.perfil?.foto ? "Trocar foto" : "Adicionar foto"}</button>
+        ${estado.perfil?.foto ? `<button class="botao" type="button" id="btn-remover-foto-perfil">Remover foto</button>` : ""}
+        <input type="file" id="campo-foto-perfil" accept="image/jpeg,image/png,image/webp" hidden></div>
       ${estado.editandoNome ? `<div class="item-conta">
         <label class="campo grow">Nome da conta
           <input type="text" id="campo-nome-conta" autocomplete="name" maxlength="120" value="${esc(nome === "Pessoa usuária" ? "" : nome)}">
@@ -1668,6 +1764,22 @@ function renderConta(alvo) {
       <button class="botao perigo" id="btn-sair-conta" type="button">Sair</button>
     </section>`;
   voltarCalendario(alvo);
+  const campoFotoPerfil = document.getElementById("campo-foto-perfil");
+  document.getElementById("btn-foto-perfil").addEventListener("click", () => campoFotoPerfil.click());
+  campoFotoPerfil.addEventListener("change", async () => {
+    const arquivo = campoFotoPerfil.files?.[0];
+    if (!arquivo) return;
+    try {
+      const foto = await comprimirFotoPerfil(arquivo);
+      await salvarFotoPerfil(foto);
+      render(); aviso("Foto de perfil salva.");
+    } catch (e) { aviso(e.message || mensagemErro(e)); }
+    finally { campoFotoPerfil.value = ""; }
+  });
+  document.getElementById("btn-remover-foto-perfil")?.addEventListener("click", async () => {
+    try { await salvarFotoPerfil(""); render(); aviso("Foto de perfil removida."); }
+    catch (e) { aviso(mensagemErro(e)); }
+  });
   const btnEditarNome = document.getElementById("btn-editar-nome");
   if (btnEditarNome) btnEditarNome.addEventListener("click", () => {
     estado.editandoNome = true; render();
@@ -3094,6 +3206,7 @@ function abrirPreviaImportacao(dados, previa) {
 // ---------- início ----------
 
 function render() {
+  atualizarPerfilTopo();
   if (estado.tela === "config") telaConfigPendente();
   else if (estado.tela === "entrar") telaEntrar();
   else if (estado.tela === "verificar-email") telaVerificarEmail();
