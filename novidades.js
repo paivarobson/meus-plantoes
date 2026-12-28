@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.31.20261228.1507", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Novidades com a data como título principal do dia e a versão mantida dentro de Melhorias e Correções, como subtítulo de cada grupo."] },
   { versao: "1.30.20261228.1504", data: "28/12/2026",
     melhorias: ["Previsão de valores mais clara: valor bruto da folha em destaque, período da folha e quantidade de plantões logo abaixo, detalhe por categoria recolhível."],
     correcoes: [] },
@@ -179,16 +182,20 @@ export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
   return ultimaVista !== versaoAtual;
 }
 
-// Agrupa as versões por data, na ordem em que aparecem (mais nova
-// primeiro), juntando Melhorias e Correções do dia e guardando a
-// versão de cada item para a tela mostrar de qual versão veio.
+// Agrupa por data (dia master, mais nova primeiro). Dentro do dia,
+// Melhorias e Correções separados e, dentro de cada um, a versão
+// mantida como grupo com seus itens, na ordem das versões.
 export function agruparNovidadesPorData(novidades) {
   const dias = [];
   for (const n of novidades) {
     let dia = dias.find((d) => d.data === n.data);
     if (!dia) { dia = { data: n.data, melhorias: [], correcoes: [] }; dias.push(dia); }
-    for (const texto of n.melhorias) dia.melhorias.push({ versao: n.versao, texto });
-    for (const texto of n.correcoes) dia.correcoes.push({ versao: n.versao, texto });
+    for (const campo of ["melhorias", "correcoes"]) {
+      if (!n[campo].length) continue;
+      let grupo = dia[campo].find((g) => g.versao === n.versao);
+      if (!grupo) { grupo = { versao: n.versao, itens: [] }; dia[campo].push(grupo); }
+      grupo.itens.push(...n[campo]);
+    }
   }
   return dias;
 }

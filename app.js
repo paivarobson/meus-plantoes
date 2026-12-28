@@ -22,7 +22,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData } from "./novidades.js";
 
-const VERSAO = "1.30.20261228.1504";
+const VERSAO = "1.31.20261228.1507";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -508,8 +508,8 @@ function abrirNovidades() {
     ${agruparNovidadesPorData(NOVIDADES).map((dia, indice) => `
       <details class="novidade-dia" ${indice === 0 ? "open" : ""}>
         <summary>${esc(dia.data)}</summary>
-        ${dia.melhorias.length ? `<h4>Melhorias</h4><ul>${dia.melhorias.map((i) => `<li>${esc(i.texto)} <span class="suave">(versão ${esc(i.versao)})</span></li>`).join("")}</ul>` : ""}
-        ${dia.correcoes.length ? `<h4>Correções</h4><ul>${dia.correcoes.map((i) => `<li>${esc(i.texto)} <span class="suave">(versão ${esc(i.versao)})</span></li>`).join("")}</ul>` : ""}
+        ${dia.melhorias.length ? `<h4>Melhorias</h4>${dia.melhorias.map((g) => `<div class="novidade-versao"><h5>Versão ${esc(g.versao)}</h5><ul>${g.itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}` : ""}
+        ${dia.correcoes.length ? `<h4>Correções</h4>${dia.correcoes.map((g) => `<div class="novidade-versao"><h5>Versão ${esc(g.versao)}</h5><ul>${g.itens.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("")}` : ""}
       </details>`).join("")}
     <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>
     <button class="link-botao" id="folha-fechar" type="button">Fechar</button>`);

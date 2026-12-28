@@ -59,10 +59,13 @@ test("novidades agrupadas por data, recolhível, Melhorias e Correções separad
   assert.equal(new Set(datas).size, datas.length, "uma seção por data");
   assert.equal(datas[0], NOVIDADES[0].data);
   const total = (campo) => NOVIDADES.reduce((a, n) => a + n[campo].length, 0);
-  assert.equal(dias.reduce((a, d) => a + d.melhorias.length, 0), total("melhorias"));
-  assert.equal(dias.reduce((a, d) => a + d.correcoes.length, 0), total("correcoes"));
-  for (const d of dias) for (const i of [...d.melhorias, ...d.correcoes]) {
-    assert.ok(i.versao && i.texto.length > 10);
+  const itens = (campo) => dias.reduce((a, d) => a + d[campo].reduce((b, g) => b + g.itens.length, 0), 0);
+  assert.equal(itens("melhorias"), total("melhorias"));
+  assert.equal(itens("correcoes"), total("correcoes"));
+  // Versão mantida dentro de Melhorias e Correções, como grupo.
+  for (const d of dias) for (const g of [...d.melhorias, ...d.correcoes]) {
+    assert.ok(g.versao && g.itens.length);
+    for (const i of g.itens) assert.ok(i.length > 10);
   }
   // Tela: details por data, primeira aberta, summary com a data.
   assert.match(app, /agruparNovidadesPorData\(NOVIDADES\)\.map\(\(dia, indice\)/);
@@ -70,4 +73,5 @@ test("novidades agrupadas por data, recolhível, Melhorias e Correções separad
   assert.match(app, /<summary>\$\{esc\(dia\.data\)\}<\/summary>/);
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.match(css, /\.novidade-dia summary\{[^}]*min-height:44px/);
+  assert.match(app, /<div class="novidade-versao"><h5>Versão \$\{esc\(g\.versao\)\}<\/h5>/);
 });
