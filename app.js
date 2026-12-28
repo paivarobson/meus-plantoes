@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.18.20261228.1247";
+const VERSAO = "1.18.20261228.1250";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2773,21 +2773,29 @@ document.getElementById("atualizar-depois")?.addEventListener("click", () => {
   versaoDispensada = versaoNovaDetectada;
   document.getElementById("aviso-atualizacao").hidden = true;
 });
-document.getElementById("atualizar-agora")?.addEventListener("click", async () => {
+document.getElementById("atualizar-agora")?.addEventListener("click", async (e) => {
+  // Só pergunta se há formulário aberto na folha: campoMexido sozinho
+  // nunca zerava (digitar o login já marcava) e a confirmação
+  // aparecia sempre, parecendo botão morto quando ela não surgia.
   const folhaAberta = !document.getElementById("folha")?.hidden;
-  if ((campoMexido || folhaAberta) &&
+  if (folhaAberta && campoMexido &&
       !confirm("Há campo preenchido que pode não ter sido salvo. Atualizar mesmo assim e perder o que não foi salvo?")) return;
-  // Limpa o cache do código antes de recarregar: sem isso, o
-  // aparelho podia servir o código antigo de novo e o aviso de
-  // nova versão voltava em laço, por mais que clicasse.
-  try {
+  const botao = e.currentTarget;
+  botao.disabled = true;
+  botao.textContent = "Atualizando…";
+  // Limpa o cache do código antes de recarregar, mas com limite de
+  // espera: caches.delete e registro.update() podem nunca responder
+  // no Safari/PWA, e o clique ficava sem efeito nenhum. Passado o
+  // limite, recarrega mesmo assim.
+  const limpar = (async () => {
     if ("caches" in window) {
       const chaves = await caches.keys();
       await Promise.all(chaves.filter((c) => c.startsWith("meus-plantoes-")).map((c) => caches.delete(c)));
     }
     const registro = await navigator.serviceWorker?.getRegistration();
     await registro?.update();
-  } catch { /* recarrega mesmo assim */ }
+  })().catch(() => {});
+  await Promise.race([limpar, new Promise((r) => setTimeout(r, 900))]);
   location.reload();
 });
 if ("serviceWorker" in navigator) {

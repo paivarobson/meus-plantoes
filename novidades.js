@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.18.20261228.1250", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["O botão Atualizar agora responde ao clicar e recarrega o aplicativo. Antes ele podia ficar sem efeito."] },
   { versao: "1.18.20261228.1247", data: "28/12/2026",
     melhorias: ["Em Novidades, depois de rolar a lista, aparece um botão para voltar ao topo."],
     correcoes: [] },

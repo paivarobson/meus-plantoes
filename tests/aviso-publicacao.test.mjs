@@ -56,3 +56,15 @@ test("aviso some quando já está na versão publicada, sem laço", () => {
   assert.match(app, /caches\.delete\(c\)/);
   assert.match(app, /registro\?\.update\(\)/);
 });
+
+test("botão Atualizar recarrega mesmo se limpeza travar", () => {
+  const app = ler("app.js");
+  // Defeito relatado em 28/12: clicar Atualizar não fazia nada.
+  // caches.delete/registro.update() sem limite podiam nunca
+  // responder e o reload nunca chegava; confirmação disparava
+  // sempre porque campoMexido nunca zerava.
+  assert.match(app, /Promise\.race\(\[limpar, new Promise/);
+  assert.match(app, /setTimeout\(r, 900\)/);
+  assert.match(app, /botao\.textContent = "Atualizando…"/);
+  assert.match(app, /if \(folhaAberta && campoMexido &&/);
+});
