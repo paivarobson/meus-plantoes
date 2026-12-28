@@ -7,7 +7,7 @@ import {
   RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA, formatarInstanteFortaleza,
 } from "../extras.js";
 
-const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8") + readFileSync(new URL("../componentes.js", import.meta.url), "utf8");
 
 test("auditoria detalhada: quem quando antes depois origem versão ambiente", () => {
   for (const campo of ["quem:", "quando:", "antes:", "depois:", "origem:", "versao: VERSAO", "ambiente: ambienteAuditoria()"])

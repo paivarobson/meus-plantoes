@@ -20,7 +20,7 @@ test("histórico agrupado por dia, recente primeiro, troca pelo dia cedido", () 
 });
 
 test("seção recolhível nas duas agendas, sem valor no histórico", () => {
-  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8") + readFileSync(new URL("../componentes.js", import.meta.url), "utf8");
   assert.ok((app.match(/<details class="historico secao"[^>]*><summary>Histórico de movimentações/g) || []).length >= 2);
   const trecho = app.slice(app.indexOf("function historicoHtml"), app.indexOf("function auditoriaHtml"));
   assert.doesNotMatch(trecho, /R\$|formatarReais|valor/i);
@@ -72,9 +72,9 @@ test("Mostrar mais geral mantém histórico aberto e posição", () => {
 test("botões Mostrar mais do histórico claros e responsivos",()=>{
  const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
  const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
- assert.match(app,/hist-mais-dia/); assert.match(app,/hist-mais-geral/);
- assert.match(css,/\.hist-mais-dia\{align-self:center;width:fit-content;max-width:100%/);
- assert.match(css,/@media\(max-width:380px\)\{\.hist-mais-dia,\.hist-mais-geral\{width:100%\}\}/);
+ assert.match(app,/botaoMostrarMais/);
+ assert.match(css,/\.mostrar-mais\{display:block;align-self:center;width:fit-content;max-width:100%/);
+ assert.match(css,/@media\(max-width:380px\)\{\.mostrar-mais\{width:100%\}\}/);
 });
 
 test("filtro histórico backspace mantém foco rolagem seção",()=>{

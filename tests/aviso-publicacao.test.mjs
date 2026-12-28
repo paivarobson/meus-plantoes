@@ -110,7 +110,7 @@ test("histórico sem número, Mostrar mais mantido", () => {
   assert.doesNotMatch(app, /Mostrando \$\{visiveis\} de/);
   assert.doesNotMatch(app, /Mostrando \$\{visiveisHist\} de/);
   assert.doesNotMatch(app, /Mostrar mais deste dia \(\$\{/);
-  assert.match(app, /id="btn-mais-historico">Mostrar mais</);
-  assert.match(app, /id="btn-mais-historico-admin">Mostrar mais</);
-  assert.match(app, />Mostrar mais deste dia</);
+  assert.match(app, /botaoMostrarMais\(\{ id: "btn-mais-historico"/);
+  assert.match(app, /botaoMostrarMais\(\{ id: "btn-mais-historico-admin"/);
+  assert.match(app, /texto: "Mostrar mais deste dia"/);
 });

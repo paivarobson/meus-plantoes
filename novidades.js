@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.33.20261228.1520", data: "28/12/2026",
+    melhorias: ["Na tela inicial, tocar na foto ou nas iniciais abre a foto ampliada, sem trocar ali. Adicionar ou trocar foto fica só dentro da Conta.", "Padrões do aplicativo agora são únicos: Mostrar mais, busca, datas, horas e itens clicáveis são o mesmo componente em todas as telas. Corrigir ou melhorar um lugar vale para todos, sem tela ficar para trás."],
+    correcoes: [] },
   { versao: "1.32.20261228.1513", data: "28/12/2026",
     melhorias: ["Foto de perfil mais simples: toque no redondo com suas iniciais ou foto, no topo ou na Conta, para adicionar ou trocar a foto direto. A seta ao lado abre as opções da conta. Na Conta, Valores, Ajustes e Administração são itens clicáveis direto, sem botão Abrir ou Editar. Auditoria e listas sem número total que não ajuda."],
     correcoes: ["Hora da Auditoria agora no fuso de Fortaleza, em dia/mês/ano e hora de 24h. Antes aparecia três horas no futuro. Datas curtas e do Feedback no mesmo formato."] },

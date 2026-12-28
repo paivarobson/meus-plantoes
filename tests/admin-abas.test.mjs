@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const app = readFileSync(new URL("../app.js", import.meta.url), "utf8") + readFileSync(new URL("../componentes.js", import.meta.url), "utf8");
 test("admin em abas com busca e poucos por vez", () => {
   for (const aba of ["contas", "espera", "convites", "feedback"])
     assert.ok(app.includes(`"${aba}"`), aba);
   assert.ok(app.includes("data-aba-admin"));
   assert.ok(app.includes("data-mostrar-mais"));
-  assert.ok(app.includes("limiteAdmin: { contas: 10"));
+  assert.ok(app.includes("ADMIN_POR_PAGINA"));
   assert.ok(app.includes("casaBusca"));
 });
 test("calendário padrão selecionável sem apagar conta", () => {

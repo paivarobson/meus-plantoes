@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const ler=(a)=>readFileSync(new URL(`../${a}`,import.meta.url),"utf8");
 const inv=JSON.parse(ler("tools/inventario-telas.json"));
-const fonte=ler("app.js")+ler("index.html")+ler("extras.js");
+const fonte=ler("app.js") + ler("componentes.js")+ler("index.html")+ler("extras.js");
 for(const tela of inv.telas){
   test(`casos estáticos: ${tela.tela}`,()=>{
     for(const c of tela.controles){
-      assert.ok(fonte.includes(`id="${c.id}"`)||fonte.includes(`id='${c.id}'`),`${c.id} ausente da fonte`);
+      assert.ok(fonte.includes(`id="${c.id}"`)||fonte.includes(`id: "${c.id}"`)||fonte.includes(`id='${c.id}'`),`${c.id} ausente da fonte`);
       const refs=fonte.split(c.id).length-1;
       assert.ok(refs>=2,`${c.id} sem ligação (handler/leitura) na fonte`);
       assert.ok(c.caso.length>10&&c.evidencia,`${c.id} sem caso ou evidência`);

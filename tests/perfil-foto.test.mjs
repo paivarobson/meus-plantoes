@@ -4,20 +4,20 @@ import { readFileSync } from "node:fs";
 import { FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome } from "../extras.js";
 const ler = (a) => readFileSync(new URL(`../${a}`, import.meta.url), "utf8");
 
-test("redondo com foto ou iniciais troca foto direto e seta abre opções", () => {
-  const app = ler("app.js"), html = ler("index.html"), css = ler("styles.css");
+test("redondo no topo abre foto ampliada, trocar só na Conta, seta abre opções", () => {
+  const app = ler("app.js") + ler("componentes.js"), html = ler("index.html"), css = ler("styles.css");
   assert.match(html, /id="perfil-topo"/);
   assert.match(app, /id="btn-perfil-topo"/);
   assert.match(app, /id="menu-perfil" role="menu"/);
-  for (const opcao of ["foto", "conta", "valores", "ajustes", "novidades", "feedback", "sair"])
+  for (const opcao of ["conta", "valores", "ajustes", "novidades", "feedback", "sair"])
     assert.match(app, new RegExp(`data-perfil-opcao="${opcao}"`));
   assert.match(app, /avatarHtml\(nome, fotoTopo, "avatar-topo"\)/);
   assert.match(css, /\.perfil-topo-botao\{position:relative;width:48px;height:48px/);
   assert.match(css, /\.menu-perfil\{position:absolute;right:0/);
   assert.match(app, /id="btn-foto-perfil-topo"/);
-  assert.match(app, /id="campo-foto-perfil-topo"/);
-  assert.match(app, /btn-foto-perfil-topo.*addEventListener\("click", escolherFoto\)/s);
-  assert.match(app, /id="btn-foto-perfil-menu"/);
+  assert.doesNotMatch(app, /campo-foto-perfil-topo|btn-foto-perfil-menu|data-perfil-opcao="foto"/);
+  assert.match(app, /Ver foto de perfil ampliada/);
+  assert.match(app, /foto-ampliada/);
   assert.match(app, /id="btn-foto-perfil-avatar"/);
   assert.match(app, /Toque no redondo com suas iniciais ou foto para trocar/);
   assert.match(css, /\.perfil-menu-botao\{width:32px;height:48px/);
@@ -27,7 +27,7 @@ test("redondo com foto ou iniciais troca foto direto e seta abre opções", () =
 });
 
 test("foto opcional comprimida, removível, iniciais sem foto", () => {
-  const app = ler("app.js");
+  const app = ler("app.js") + ler("componentes.js");
   assert.equal(FOTO_PERFIL.ladoMax, 256);
   assert.equal(FOTO_PERFIL.comprimidaMaxBytes, 80 * 1024);
   assert.equal(fotoPerfilValida(""), true);
@@ -39,8 +39,8 @@ test("foto opcional comprimida, removível, iniciais sem foto", () => {
   assert.match(app, /comprimirFotoPerfil/);
   assert.match(app, /drawImage\(bitmap, x, y, ladoOrigem, ladoOrigem, 0, 0, lado, lado\)/);
   assert.doesNotMatch(app, /id="btn-foto-perfil"/);
-  assert.match(app, /class="item-conta item-clicavel" type="button" data-ir="valores"/);
-  assert.match(app, /class="item-conta item-clicavel" type="button" data-ir="ajustes"/);
+  assert.match(app, /itemClicavel\(\{ titulo: "Valores"/);
+  assert.match(app, /itemClicavel\(\{ titulo: "Ajustes"/);
   assert.doesNotMatch(app, /data-ir="(valores|ajustes|administracao)">(Abrir|Editar)</);
   assert.match(app, /<summary>Auditoria<\/summary>/);
   assert.doesNotMatch(app, /Auditoria \(\$\{eventos\.length\}\)/);

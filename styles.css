@@ -596,9 +596,10 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .msg-recuperar{margin:0;padding:12px;border-radius:12px;background:var(--aviso-fundo);color:var(--aviso-texto);font-weight:650;line-height:1.45}
 
 .historico-dia>.botao{max-width:100%}
-.hist-mais-dia{align-self:center;width:fit-content;max-width:100%;min-height:44px;padding:10px 16px;white-space:normal;line-height:1.25;text-align:center}
-.hist-mais-geral{align-self:center;width:fit-content;max-width:100%;min-width:min(220px,100%);min-height:48px;padding:11px 22px;white-space:normal;line-height:1.25;text-align:center}
-@media(max-width:380px){.hist-mais-dia,.hist-mais-geral{width:100%}}
+/* Mostrar mais único (D67): mesmo botão em histórico, auditoria e Administração. */
+.mostrar-mais{display:block;align-self:center;width:fit-content;max-width:100%;min-width:min(220px,100%);min-height:48px;margin:10px auto;padding:11px 22px;white-space:normal;line-height:1.25;text-align:center}
+.mostrar-mais.botao-pequeno{min-width:0;min-height:44px;padding:10px 16px}
+@media(max-width:380px){.mostrar-mais{width:100%}}
 
 /* Perfil no topo com foto ou iniciais e menu de opções. */
 .topo h1{flex:1}
@@ -620,3 +621,5 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .menu-perfil-cabecalho small{color:var(--texto-suave)}
 .menu-perfil>button{min-height:48px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--texto);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .menu-perfil>button:hover,.menu-perfil>button:focus-visible{background:var(--fundo)}
+
+.foto-ampliada{display:flex;justify-content:center;padding:12px 0}.avatar-ampliado{width:min(72vw,320px);height:min(72vw,320px);font-size:96px;border-radius:50%;object-fit:cover}

@@ -552,7 +552,7 @@
         },
         {
           "id": "menu-perfil",
-          "caso": "Abrir menu do perfil e conferir Adicionar ou Trocar foto, Conta, Valores, Ajustes, Novidades, Feedback e Sair.",
+          "caso": "Abrir menu do perfil e conferir Conta, Valores, Ajustes, Novidades, Feedback e Sair, sem adicionar foto ali.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"
@@ -580,21 +580,7 @@
         },
         {
           "id": "btn-foto-perfil-topo",
-          "caso": "Tocar no redondo com foto ou iniciais no topo e conferir que abre direto a escolha da foto.",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "clique real exige navegador com conta de teste",
-          "evidencia": "evidencias/<versao>/conta-e-geral.png"
-        },
-        {
-          "id": "campo-foto-perfil-topo",
-          "caso": "Escolher imagem pelo redondo do topo e conferir compressão quadrada antes de guardar.",
-          "cobertura": "automatica-estatica+clique-nao-coberto",
-          "motivo": "clique real exige navegador com conta de teste",
-          "evidencia": "evidencias/<versao>/conta-e-geral.png"
-        },
-        {
-          "id": "btn-foto-perfil-menu",
-          "caso": "Abrir menu do perfil, tocar no redondo do cabeçalho e conferir que abre direto a escolha da foto.",
+          "caso": "Tocar no redondo com foto ou iniciais no topo e conferir foto ampliada, sem trocar ali.",
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "clique real exige navegador com conta de teste",
           "evidencia": "evidencias/<versao>/conta-e-geral.png"

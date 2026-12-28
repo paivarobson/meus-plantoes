@@ -21,8 +21,9 @@ import {
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData } from "./novidades.js";
+import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararData, campoData, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel } from "./componentes.js";
 
-const VERSAO = "1.32.20261228.1513";
+const VERSAO = "1.33.20261228.1520";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -65,13 +66,13 @@ const estado = {
   baseAtualizadoEm: "", // atualizadoEm do servidor quando carregou
   fb: null, // módulos e referências do Firebase
   ultimoJson: "",
-  histMes: "", histTipo: "", buscaHistorico: "", limiteHistorico: 20, historicoAberto: false, buscaHistoricoAdmin: "", limiteHistoricoAdmin: 20, historicoAdminAberto: false,
+  histMes: "", histTipo: "", buscaHistorico: "", limiteHistorico: POR_PAGINA, historicoAberto: false, buscaHistoricoAdmin: "", limiteHistoricoAdmin: POR_PAGINA, historicoAdminAberto: false,
   lancandoEscala: false,
   escalaSelecionados: new Set(),
   escalaTurno: "diurno",
   demonstrativo: {},
-  resultadoAuditoria: "", buscaAuditoria: "", limiteAuditoria: 20,
-  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, menuPerfilAberto: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, mes, dadosAdmin } simulação fiel sem persistência, sem valores
+  resultadoAuditoria: "", buscaAuditoria: "", limiteAuditoria: POR_PAGINA,
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: ADMIN_POR_PAGINA, espera: ADMIN_POR_PAGINA, convites: ADMIN_POR_PAGINA, feedback: ADMIN_POR_PAGINA }, calendarioPadraoAberto: false, editandoNome: false, menuPerfilAberto: false, perfilNovo: false, nomeCompletarDigitado: "", agendaUsuario: null, modoVerComo: null, // { perfil, mes, dadosAdmin } simulação fiel sem persistência, sem valores
 };
 
 // ---------- utilidades ----------
@@ -82,64 +83,8 @@ function hoje() {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 function mesDe(data) { return data.slice(0, 7); }
-function esc(texto) {
-  return String(texto ?? "").replace(/[&<>"']/g, (c) =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
-  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-const DIAS_SEMANA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira",
-  "quinta-feira", "sexta-feira", "sábado"];
-function fmtData(data) {
-  const [a, m, d] = data.split("-").map(Number);
-  return `${d} de ${MESES[m - 1]} de ${a}`;
-}
-function fmtDataCurta(data) {
-  const [a, m, d] = data.split("-");
-  return `${d}/${m}/${a}`;
-}
-// Campos de data e hora em pt-BR controlado: o campo nativo muda com o
-// idioma do navegador (12/26/2026, 07:00 PM). Texto com máscara leve
-// mantém dd/mm/aaaa e 24h em qualquer aparelho; o dado gravado continua
-// ISO (aaaa-mm-dd) e HH:mm.
-function mascararData(texto) {
-  const n = String(texto || "").replace(/\D/g, "").slice(0, 8);
-  if (n.length <= 2) return n;
-  if (n.length <= 4) return `${n.slice(0, 2)}/${n.slice(2)}`;
-  return `${n.slice(0, 2)}/${n.slice(2, 4)}/${n.slice(4)}`;
-}
-function campoData(id) {
-  return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
-    data-mascara="data" aria-describedby="${id}-ajuda"
-    placeholder="dd/mm/aaaa" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10">
-    <small class="suave" id="${id}-ajuda">Digite só os números. Exemplo: 09012027</small>`;
-}
-document.addEventListener("input", (e) => {
-  if (e.target?.dataset?.mascara === "data") e.target.value = mascararData(e.target.value);
-});
-function campoHora(id, valor) {
-  return `<input type="text" id="${id}" inputmode="numeric" autocomplete="off"
-    placeholder="hh:mm" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" maxlength="5" value="${esc(valor)}">`;
-}
-function lerDataBr(texto) {
-  const m = String(texto || "").trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  if (!m) return "";
-  const [, d, mes, a] = m;
-  const data = `${a}-${mes}-${d}`;
-  const dt = new Date(data + "T12:00:00Z");
-  return dt.getUTCDate() === Number(d) && dt.getUTCMonth() === Number(mes) - 1 ? data : "";
-}
-function lerHoraBr(texto, padrao) {
-  const m = String(texto || "").trim().match(/^([01]\d|2[0-3]):([0-5]\d)$/);
-  return m ? `${m[1]}:${m[2]}` : padrao;
-}
-function diaSemana(data) {
-  return DIAS_SEMANA[new Date(data + "T12:00:00Z").getUTCDay()];
-}
-function tituloMes(mes) {
-  const [a, m] = mes.split("-").map(Number);
-  return `${MESES[m - 1][0].toUpperCase()}${MESES[m - 1].slice(1)} de ${a}`;
-}
+// esc, datas, horas, busca, Mostrar mais e item clicável: fonte
+// única em componentes.js (D67). Mudar lá muda todas as telas.
 function somarMes(mes, n) {
   const [a, m] = mes.split("-").map(Number);
   const d = new Date(Date.UTC(a, m - 1 + n, 1));
@@ -225,9 +170,9 @@ document.getElementById("folha").addEventListener("click", (e) => {
 });
 
 
-// Perfil no topo: tocar no redondo com foto ou iniciais (ex.: KP)
-// abre direto a escolha da foto. A seta ao lado abre as opções da
-// conta, para o menu continuar claro e sem clique escondido.
+// Perfil no topo: tocar no redondo abre a foto ampliada, sem trocar
+// ali. Adicionar ou trocar foto só dentro da Conta. A seta ao lado
+// abre as opções da conta.
 function avatarHtml(nome, foto, classe = "") {
   return fotoPerfilValida(foto) && foto
     ? `<img class="avatar avatar-foto ${classe}" src="${foto}" alt="">`
@@ -242,24 +187,20 @@ function atualizarPerfilTopo() {
   const nome = nomeDaConta() || "Pessoa usuária";
   const fotoTopo = estado.modoVerComo ? estado.modoVerComo.perfil?.foto : estado.perfil?.foto;
   const emailTopo = estado.modoVerComo ? estado.modoVerComo.perfil?.email : estado.usuario?.email;
-  const rotuloFoto = fotoTopo ? "Trocar foto de perfil" : "Adicionar foto de perfil";
   alvo.innerHTML = `
     <div class="perfil-topo-acoes">
       <button class="perfil-topo-botao" id="btn-foto-perfil-topo" type="button"
-        aria-label="${rotuloFoto}" title="${rotuloFoto}">
+        aria-label="Ver foto de perfil ampliada" title="Ver foto ampliada">
         ${avatarHtml(nome, fotoTopo, "avatar-topo")}
-        <span class="perfil-foto-selo" aria-hidden="true">📷</span>
       </button>
       <button class="perfil-menu-botao" id="btn-perfil-topo" type="button"
         aria-haspopup="menu" aria-expanded="${estado.menuPerfilAberto}" aria-label="Abrir opções da conta de ${esc(nome)}" title="Opções da conta">▾</button>
     </div>
-    <input type="file" id="campo-foto-perfil-topo" accept="image/jpeg,image/png,image/webp" hidden>
     <div class="menu-perfil" id="menu-perfil" role="menu" ${estado.menuPerfilAberto ? "" : "hidden"}>
       <div class="menu-perfil-cabecalho">
-        <button class="perfil-cabecalho-foto" id="btn-foto-perfil-menu" type="button" aria-label="${rotuloFoto}" title="${rotuloFoto}">${avatarHtml(nome, fotoTopo)}<span class="perfil-foto-selo" aria-hidden="true">📷</span></button>
+        <span class="perfil-cabecalho-foto">${avatarHtml(nome, fotoTopo)}</span>
         <div><b>${esc(nome)}</b><small>${esc(emailTopo || "")}</small></div>
       </div>
-      <button type="button" role="menuitem" data-perfil-opcao="foto">${fotoTopo ? "Trocar foto" : "Adicionar foto"}</button>
       <button type="button" role="menuitem" data-perfil-opcao="conta">Conta</button>
       <button type="button" role="menuitem" data-perfil-opcao="valores">Valores</button>
       <button type="button" role="menuitem" data-perfil-opcao="ajustes">Ajustes</button>
@@ -267,11 +208,12 @@ function atualizarPerfilTopo() {
       <button type="button" role="menuitem" data-perfil-opcao="feedback">Feedback</button>
       <button type="button" role="menuitem" data-perfil-opcao="sair">Sair</button>
     </div>`;
-  const campoFotoTopo = document.getElementById("campo-foto-perfil-topo");
-  const escolherFoto = (e) => { e?.stopPropagation(); estado.menuPerfilAberto = false; campoFotoTopo.click(); };
-  document.getElementById("btn-foto-perfil-topo").addEventListener("click", escolherFoto);
-  document.getElementById("btn-foto-perfil-menu").addEventListener("click", escolherFoto);
-  campoFotoTopo.addEventListener("change", () => processarFotoPerfil(campoFotoTopo));
+  document.getElementById("btn-foto-perfil-topo").addEventListener("click", (e) => {
+    e.stopPropagation(); estado.menuPerfilAberto = false; atualizarPerfilTopo();
+    abrirFolha(`<h2 id="folha-titulo">${esc(nome)}</h2>
+      <div class="foto-ampliada">${avatarHtml(nome, fotoTopo, "avatar-ampliado")}</div>
+      <p class="suave">${fotoTopo ? "Para trocar a foto, abra Conta." : "Sem foto ainda. Para adicionar, abra Conta."}</p>`);
+  });
   document.getElementById("btn-perfil-topo").addEventListener("click", (e) => {
     e.stopPropagation();
     estado.menuPerfilAberto = !estado.menuPerfilAberto;
@@ -280,7 +222,6 @@ function atualizarPerfilTopo() {
   alvo.querySelectorAll("[data-perfil-opcao]").forEach((b) => b.addEventListener("click", () => {
     const opcao = b.dataset.perfilOpcao;
     estado.menuPerfilAberto = false;
-    if (opcao === "foto") { atualizarPerfilTopo(); document.getElementById("campo-foto-perfil-topo")?.click(); return; }
     if (opcao === "novidades") { atualizarPerfilTopo(); abrirNovidades(); return; }
     if (opcao === "feedback") { atualizarPerfilTopo(); abrirFeedback(); return; }
     if (opcao === "sair") { atualizarPerfilTopo(); sair(); return; }
@@ -1703,8 +1644,9 @@ function gruposHistoricoLimitados(movs, limite){
 }
 function botaoMaisHistoricoDia(g, admin=false){
   if(!g.restantesNoDia) return "";
-  if(admin) return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia-admin" data-mais-historico-dia-admin="${esc(g.data)}">Mostrar mais deste dia</button>`;
-  return `<button class="botao botao-pequeno hist-mais-dia" type="button" id="btn-mais-historico-dia" data-mais-historico-dia="${esc(g.data)}">Mostrar mais deste dia</button>`;
+  return admin
+    ? botaoMostrarMais({ id: "btn-mais-historico-dia-admin", texto: "Mostrar mais deste dia", pequeno: true, atributos: `data-mais-historico-dia-admin="${esc(g.data)}"` })
+    : botaoMostrarMais({ id: "btn-mais-historico-dia", texto: "Mostrar mais deste dia", pequeno: true, atributos: `data-mais-historico-dia="${esc(g.data)}"` });
 }
 function refocarSemRolar(id,pos,y){
   // Recriar o campo no render e focar sem preventScroll fazia a
@@ -1734,8 +1676,7 @@ function historicoHtml() {
   const grupos = gruposHistoricoLimitados(filtradas, limite);
   const visiveis = grupos.reduce((n,g)=>n+g.movimentacoes.length,0);
   return `<details class="historico secao" id="secao-historico" ${estado.historicoAberto||estado.buscaHistorico?"open":""}><summary>Histórico de movimentações</summary>
-    <label class="campo">Buscar no histórico
-      <input type="search" id="busca-historico" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistorico)}"></label>
+    ${campoBusca({ id: "busca-historico", rotulo: "Buscar no histórico", placeholder: "colega, data, extra, troca, cedido…", texto: estado.buscaHistorico })}
     <div class="grade-campos">
       <label class="campo">Mês
         <select id="hist-mes"><option value="">Todos</option>
@@ -1755,7 +1696,7 @@ function historicoHtml() {
       ${botaoMaisHistoricoDia(g)}
       </div>`).join("")
       : `<p class="suave">Nada nesta busca ou filtro.</p>`}
-    ${filtradas.length > visiveis ? `<button class="botao hist-mais-geral" type="button" id="btn-mais-historico">Mostrar mais</button>` : ""}
+    ${botaoMostrarMais({ id: "btn-mais-historico", mostrar: filtradas.length > visiveis })}
   </details>`;
 }
 
@@ -1774,9 +1715,7 @@ function auditoriaHtml() {
     <p class="suave">${eventos.length ? "Eventos encadeados por hash, com quem, quando, antes, depois, origem, versão e ambiente." : "Nenhum evento ainda."}
     Retenção: últimos ${RETENCAO_AUDITORIA.maxEventos} eventos e ${RETENCAO_AUDITORIA.maxDias} dias; o que sai vira marco na cadeia.</p>
     ${estado.resultadoAuditoria ? `<p>${esc(estado.resultadoAuditoria)}</p>` : ""}
-    <label class="campo">Buscar na auditoria
-      <input type="search" id="busca-auditoria" placeholder="ação, pessoa, data, origem…" value="${esc(estado.buscaAuditoria)}">
-    </label>
+    ${campoBusca({ id: "busca-auditoria", rotulo: "Buscar na auditoria", placeholder: "ação, pessoa, data, origem…", texto: estado.buscaAuditoria })}
     <button class="botao" type="button" id="btn-verificar-auditoria">Verificar integridade</button>
     <p class="suave">Mais recente primeiro.</p>
     ${visiveis.map((e) => `
@@ -1789,7 +1728,7 @@ function auditoriaHtml() {
       <p><b>Antes</b></p><pre class="auditoria-json">${esc(textoAuditoria(e.antes))}</pre>
       <p><b>Depois</b></p><pre class="auditoria-json">${esc(textoAuditoria(e.depois))}</pre>
       </details>`).join("")}
-    ${encontrados.length > visiveis.length ? `<button class="botao" type="button" id="btn-mais-auditoria">Mostrar mais</button>` : ""}
+    ${botaoMostrarMais({ id: "btn-mais-auditoria", mostrar: encontrados.length > visiveis.length })}
   </details>`;
 }
 
@@ -1833,9 +1772,9 @@ function renderConta(alvo) {
         <button class="botao" type="button" id="btn-cancelar-nome">Cancelar</button>
       </div>` : ""}
       <div class="item-conta"><div class="grow"><b>${estado.modoVerComo ? "Simulação" : estado.sincronizando ? "Salvando…" : navigator.onLine ? "Sincronizado" : "Sem conexão"}</b><small>${estado.modoVerComo ? "Nada é salvo na conta" : estado.sincronizando ? "Gravação pendente" : navigator.onLine ? "Salvo na conta" : "Sincroniza ao voltar a conexão"}</small></div></div>
-      <button class="item-conta item-clicavel" type="button" data-ir="valores"><span class="grow"><b>Valores</b><small>Previsão do mês</small></span><span class="item-seta" aria-hidden="true">›</span></button>
-      <button class="item-conta item-clicavel" type="button" data-ir="ajustes"><span class="grow"><b>Ajustes</b><small>Cidade, horários, feriados e backup</small></span><span class="item-seta" aria-hidden="true">›</span></button>
-      ${estado.ehAdmin && !estado.modoVerComo ? `<button class="item-conta item-clicavel" type="button" data-ir="administracao"><span class="grow"><b>Administração</b><small>Convites, lista de espera e agendas</small></span><span class="item-seta" aria-hidden="true">›</span></button>` : ""}
+      ${itemClicavel({ titulo: "Valores", detalhe: "Previsão do mês", atributos: 'data-ir="valores"' })}
+      ${itemClicavel({ titulo: "Ajustes", detalhe: "Cidade, horários, feriados e backup", atributos: 'data-ir="ajustes"' })}
+      ${estado.ehAdmin && !estado.modoVerComo ? `${itemClicavel({ titulo: "Administração", detalhe: "Convites, lista de espera e agendas", atributos: 'data-ir="administracao"' })}` : ""}
       <div class="item-conta"><div class="grow"><b>Backup</b><small>Exportar ou importar arquivo</small></div>
         <button class="botao" type="button" id="btn-exportar-conta">Exportar</button>
         <button class="botao" type="button" id="btn-importar-conta">Importar</button>
@@ -2896,8 +2835,7 @@ async function renderAdministracao(alvo) {
   const perfisFiltrados = perfis.filter((x) => casaBusca(`${x.nome || ""} ${x.email}`))
     .sort((x, y) => String(x.nome || x.email).localeCompare(String(y.nome || y.email)));
   const padraoUid = calendarioPadraoAdmin();
-  const mais = (chave, total) => total > estado.limiteAdmin[chave]
-    ? `<button class="botao" type="button" data-mostrar-mais="${chave}">Mostrar mais</button>` : "";
+  const mais = (chave, total) => botaoMostrarMais({ atributos: `data-mostrar-mais="${chave}"`, mostrar: total > estado.limiteAdmin[chave] });
   const abaAdmin = estado.abaAdmin;
   const rotuloStatus = { pending: "aguardando aprovação", approved: "aprovada", disabled: "desativada" };
 
@@ -2907,7 +2845,7 @@ async function renderAdministracao(alvo) {
         ${[["contas", "Contas"], ["espera", `Espera${aguardando.length ? " (" + aguardando.length + ")" : ""}`], ["convites", "Convites"], ["feedback", "Feedback"]].map(([id, rotulo]) =>
           `<button type="button" role="tab" data-aba-admin="${id}" aria-selected="${abaAdmin === id}" class="${abaAdmin === id ? "ativa" : ""}">${rotulo}</button>`).join("")}
       </div>
-      <label class="campo">Buscar<input type="search" id="admin-busca" value="${esc(estado.buscaAdmin)}" placeholder="Nome, e-mail ou texto"></label>
+      ${campoBusca({ id: "admin-busca", rotulo: "Buscar", placeholder: "Nome, e-mail ou texto", texto: estado.buscaAdmin })}
       <p class="suave">Mostrando poucos por vez. Use a busca ou Mostrar mais.</p>
     </section>
     <section class="cartao" ${abaAdmin === "espera" ? "" : "hidden"}>
@@ -3149,15 +3087,14 @@ function historicoAdminHtml(dados) {
   const historico = gruposHistoricoLimitados(filtradasHist, estado.limiteHistoricoAdmin || HISTORICO_POR_PAGINA);
   const visiveisHist = historico.reduce((n, g) => n + g.movimentacoes.length, 0);
   return `<section class="cartao"><details class="historico secao" id="secao-historico-admin" ${estado.historicoAdminAberto || estado.buscaHistoricoAdmin ? "open" : ""}><summary>Histórico de movimentações</summary>
-    <label class="campo">Buscar no histórico
-      <input type="search" id="busca-historico-admin" placeholder="colega, data, extra, troca, cedido…" value="${esc(estado.buscaHistoricoAdmin)}"></label>
+    ${campoBusca({ id: "busca-historico-admin", rotulo: "Buscar no histórico", placeholder: "colega, data, extra, troca, cedido…", texto: estado.buscaHistoricoAdmin })}
     <p class="suave">Mais recente primeiro. Sem valores.</p>
     ${historico.length ? historico.map((g) => `
     <div class="historico-dia"><b>${dataClara(g.data)}</b>
     ${g.movimentacoes.map((m) => cartaoMovHistorico(m)).join("")}
     ${botaoMaisHistoricoDia(g,true)}
     </div>`).join("") : `<p class="suave">Nada nesta busca.</p>`}
-    ${filtradasHist.length > visiveisHist ? `<button class="botao hist-mais-geral" type="button" id="btn-mais-historico-admin">Mostrar mais</button>` : ""}
+    ${botaoMostrarMais({ id: "btn-mais-historico-admin", mostrar: filtradasHist.length > visiveisHist })}
   </details></section>`;
 }
 function ligarHistoricoAdmin() {
