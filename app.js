@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararData, campoData, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome } from "./componentes.js";
 
-const VERSAO = "1.35.20261228.1600.50";
+const VERSAO = "1.35.20261228.1601.51";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -197,10 +197,11 @@ function atualizarPerfilTopo() {
         aria-haspopup="menu" aria-expanded="${estado.menuPerfilAberto}" aria-label="Abrir opções da conta de ${esc(nome)}" title="Opções da conta">▾</button>
     </div>
     <div class="menu-perfil" id="menu-perfil" role="menu" ${estado.menuPerfilAberto ? "" : "hidden"}>
-      <div class="menu-perfil-cabecalho">
+      <button class="menu-perfil-cabecalho" type="button" role="menuitem" data-perfil-opcao="conta" aria-label="Abrir Conta de ${esc(nome)}" title="Abrir Conta">
         <span class="perfil-cabecalho-foto">${avatarHtml(nome, fotoTopo)}</span>
-        <div><b>${esc(nome)}</b><small>${esc(emailTopo || "")}</small></div>
-      </div>
+        <span class="menu-perfil-identidade"><b>${esc(nome)}</b><small title="${esc(emailTopo || "")}">${esc(emailTopo || "")}</small></span>
+        <span class="item-seta" aria-hidden="true">›</span>
+      </button>
       <button type="button" role="menuitem" data-perfil-opcao="conta">Conta</button>
       <button type="button" role="menuitem" data-perfil-opcao="valores">Valores</button>
       <button type="button" role="menuitem" data-perfil-opcao="ajustes">Ajustes</button>

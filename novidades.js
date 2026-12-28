@@ -6,6 +6,9 @@
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.35.20261228.1601.51", data: "28/12/2026",
+    melhorias: ["No menu do perfil, tocar no nome ou na foto abre a Conta. E-mail longo não quebra mais a linha, termina com reticências."],
+    correcoes: [] },
   { versao: "1.35.20261228.1600.50", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Botão Fechar dos popups não cobre mais o conteúdo: todo popup reserva espaço embaixo para rolar até o fim. A foto ampliada sem foto também não fica cortada."] },

@@ -618,12 +618,13 @@ html:has(.aviso-atualizacao:not([hidden])){scroll-padding-top:calc(128px + env(s
 .avatar-foto{object-fit:cover;overflow:hidden}
 .menu-perfil{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:min(280px,calc(100vw - 24px));background:var(--cartao);color:var(--texto);border:1px solid var(--borda);border-radius:16px;box-shadow:0 14px 36px rgba(0,0,0,.24);padding:8px;display:flex;flex-direction:column}
 .menu-perfil[hidden]{display:none}
-.menu-perfil-cabecalho{display:flex;gap:10px;align-items:center;padding:8px;border-bottom:1px solid var(--borda);margin-bottom:4px;min-width:0}
-.menu-perfil-cabecalho div{min-width:0;display:flex;flex-direction:column}
-.menu-perfil-cabecalho b,.menu-perfil-cabecalho small{overflow-wrap:anywhere}
+.menu-perfil-cabecalho{display:flex;gap:10px;align-items:center;padding:8px;border:0;border-bottom:1px solid var(--borda);margin-bottom:4px;min-width:0;width:100%;background:transparent;color:var(--texto);font:inherit;text-align:left;cursor:pointer;border-radius:10px 10px 0 0}
+.menu-perfil-identidade{min-width:0;flex:1;display:flex;flex-direction:column}
+.menu-perfil-cabecalho b,.menu-perfil-cabecalho small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .menu-perfil-cabecalho small{color:var(--texto-suave)}
 .menu-perfil>button{min-height:48px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:var(--texto);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .menu-perfil>button:hover,.menu-perfil>button:focus-visible{background:var(--fundo)}
+.menu-perfil-cabecalho:hover,.menu-perfil-cabecalho:focus-visible{background:var(--fundo)}
 
 .foto-ampliada{display:flex;justify-content:center;padding:12px 0;max-width:100%}.avatar-ampliado{width:min(60vw,260px);height:min(60vw,260px);max-width:100%;font-size:80px;border-radius:50%;object-fit:cover;flex:none}
 #folha-conteudo .foto-ampliada + p{text-align:center;overflow-wrap:anywhere}

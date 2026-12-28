@@ -10,7 +10,7 @@ test("versão interna completa, exibida sem hora com identificador", () => {
   assert.match(versao, /^\d+\.\d+\.\d{8}\.\d{4}\.\d+$/);
   assert.equal(versaoExibida("1.35.20261228.1549.48"), "1.35.20261228.48");
   assert.equal(versaoExibidaRegistrada(versao), versaoExibida(versao));
-  assert.doesNotMatch(versaoExibidaRegistrada(versao), /\.1600\./);
+  assert.doesNotMatch(versaoExibidaRegistrada(versao), /\.1601\./);
 });
 
 test("todas as Novidades exibem sem hora, sequência cronológica do dia", () => {
@@ -24,7 +24,7 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
     }
   }
   const hoje = dias[0].versoes;
-  assert.equal(hoje[0].exibida, "1.35.20261228.50");
+  assert.equal(hoje[0].exibida, "1.35.20261228.51");
   assert.equal(hoje.at(-1).exibida, "1.11.20261228.1");
   assert.equal(versaoExibidaRegistrada("1.34.20261228.1524"), "1.34.20261228.47");
   assert.equal(versaoExibidaRegistrada("1.0.20261218.2210"), "1.0.20261218.1");
@@ -35,7 +35,7 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
   for (const n of NOVIDADES) assert.match(n.versao, /^\d+\.\d+\.\d{8}\.\d{4}(\.\d+)?$/, n.versao);
   const porData = {};
   for (const n of NOVIDADES) porData[n.data] = (porData[n.data] || 0) + 1;
-  assert.deepEqual(porData, { "28/12/2026": 50, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
+  assert.deepEqual(porData, { "28/12/2026": 51, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
 });
 
 test("tela usa exibida; registro interno continua completo", () => {
