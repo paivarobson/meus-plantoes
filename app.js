@@ -20,10 +20,10 @@ import {
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
-import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
+import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, paginarNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.2020.79";
+const VERSAO = "1.43.20261228.2030.80";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -565,23 +565,46 @@ async function novidadesDoPerfil() {
 }
 async function abrirNovidades() {
   const novidades = await novidadesDoPerfil();
-  abrirFolha(`
+  // Paginação (D103): 20 versões por vez no total, Mostrar mais
+  // revela a próxima leva mantendo dia aberto e posição da folha.
+  let limiteNovidades = POR_PAGINA;
+  const diasAbertos = new Set();
+  const htmlNovidades = () => {
+    const pagina = paginarNovidadesPorData(novidades, limiteNovidades);
+    return `
     <h2 id="folha-titulo">Novidades</h2>
-    ${agruparNovidadesPorData(novidades).map((dia, indice) => `
-      <details class="novidade-dia" ${indice === 0 ? "open" : ""}>
+    ${pagina.dias.map((dia, indice) => `
+      <details class="novidade-dia" data-novidade-dia="${esc(dia.data)}" ${(diasAbertos.size ? diasAbertos.has(dia.data) : indice === 0) ? "open" : ""}>
         <summary>${esc(dia.data)}</summary>
         ${dia.versoes.map((v) => `<div class="novidade-versao"><h4>Versão ${esc(v.exibida)}</h4>
           ${v.melhorias.length ? `<h5>Melhorias</h5><ul>${v.melhorias.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
           ${v.correcoes.length ? `<h5>Correções</h5><ul>${v.correcoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
         </div>`).join("")}
       </details>`).join("")}
-    <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>`);
-  const folhaNovidades = document.querySelector(".folha");
-  folhaNovidades.scrollTop = 0;
-  document.getElementById("btn-voltar-topo-novidades").addEventListener("click", () => {
-    const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    folhaNovidades.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
-  });
+    ${botaoMostrarMais({ id: "btn-mais-novidades", mostrar: pagina.temMais })}
+    <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>`;
+  };
+  const ligarNovidades = () => {
+    const folhaNovidades = document.querySelector(".folha");
+    document.getElementById("btn-voltar-topo-novidades").addEventListener("click", () => {
+      const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      folhaNovidades.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
+    });
+    document.getElementById("btn-mais-novidades")?.addEventListener("click", () => {
+      document.querySelectorAll(".novidade-dia").forEach((d) => {
+        if (d.open) diasAbertos.add(d.dataset.novidadeDia); else diasAbertos.delete(d.dataset.novidadeDia);
+      });
+      const rolagem = folhaNovidades.scrollTop;
+      limiteNovidades += POR_PAGINA;
+      document.getElementById("folha-conteudo").innerHTML = htmlNovidades();
+      ligarNovidades();
+      folhaNovidades.scrollTop = rolagem;
+      document.getElementById("btn-mais-novidades")?.focus({ preventScroll: true });
+    });
+  };
+  abrirFolha(htmlNovidades());
+  ligarNovidades();
+  document.querySelector(".folha").scrollTop = 0;
   localStorage.setItem("novidades-vista", VERSAO);
   atualizarMarcaNovidades();
 }
@@ -2581,24 +2604,70 @@ function renderValores(alvo) {
   document.getElementById("janela-seguinte").addEventListener("click", () => {
     estado.refValores = somarDias(prev.janela.fim, 1); render();
   });
-  const salvarDescontos = () => {
-    const atuais = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
-    const descontosFolha = atuais.map((d, i) => {
-      const tipo = document.getElementById(`desc-tipo-${i}`)?.value === "fixo" ? "fixo" : "percentual";
-      const bruto = String(document.getElementById(`desc-valor-${i}`)?.value ?? "").trim().replace(/\./g, "").replace(",", ".");
-      const numero = bruto === "" ? null : Number(bruto);
-      return { id: d.id || `desconto-${i + 1}`,
-        nome: String(document.getElementById(`desc-nome-${i}`)?.value || "Desconto").trim() || "Desconto",
-        tipo, baseCalculo: document.getElementById(`desc-base-${i}`)?.value === "apos_primeiro" ? "apos_primeiro" : "bruto",
-        percentual: tipo === "percentual" && Number.isFinite(numero) ? numero : null,
-        valorCentavos: tipo === "fixo" && Number.isFinite(numero) ? Math.round(numero * 100) : null,
-        ativo: !!document.getElementById(`desc-ativo-${i}`)?.checked };
-    });
-    estado.dados.ajustes = { ...estado.dados.ajustes, descontosFolha };
-    salvar(); render();
+  // Desconto editado não salva sozinho (D104): cartão marca
+  // Alterado, não salvo; Atualizar ou Salvar grava só aquele
+  // desconto; Cancelar volta aos valores salvos sem gravar.
+  const lerDesconto = (d, i) => {
+    const tipo = document.getElementById(`desc-tipo-${i}`)?.value === "fixo" ? "fixo" : "percentual";
+    const bruto = String(document.getElementById(`desc-valor-${i}`)?.value ?? "").trim().replace(/\./g, "").replace(",", ".");
+    const numero = bruto === "" ? null : Number(bruto);
+    return { id: d.id || `desconto-${i + 1}`,
+      nome: String(document.getElementById(`desc-nome-${i}`)?.value || "Desconto").trim() || "Desconto",
+      tipo, baseCalculo: document.getElementById(`desc-base-${i}`)?.value === "apos_primeiro" ? "apos_primeiro" : "bruto",
+      percentual: tipo === "percentual" && Number.isFinite(numero) ? numero : null,
+      valorCentavos: tipo === "fixo" && Number.isFinite(numero) ? Math.round(numero * 100) : null,
+      ativo: !!document.getElementById(`desc-ativo-${i}`)?.checked };
+  };
+  const marcarDescontoAlterado = (i) => {
+    const cartao = alvo.querySelector(`[data-desconto-cartao="${i}"]`);
+    if (!cartao) return;
+    cartao.classList.add("alterado");
+    const estadoEl = cartao.querySelector(`[data-desconto-estado="${i}"]`);
+    if (estadoEl) estadoEl.textContent = "Alterado, não salvo";
+    document.getElementById(`desc-salvar-${i}`)?.removeAttribute("disabled");
+    document.getElementById(`desc-cancelar-${i}`)?.removeAttribute("disabled");
+    const tipo = document.getElementById(`desc-tipo-${i}`)?.value;
+    const base = cartao.querySelector(`[data-desconto-base="${i}"]`);
+    if (base) base.hidden = tipo === "fixo";
   };
   alvo.querySelectorAll("[data-desconto-cartao] input, [data-desconto-cartao] select")
-    .forEach((el) => el.addEventListener("change", salvarDescontos));
+    .forEach((el) => {
+      const i = el.closest("[data-desconto-cartao]")?.dataset.descontoCartao;
+      el.addEventListener("input", () => marcarDescontoAlterado(i));
+      el.addEventListener("change", () => marcarDescontoAlterado(i));
+    });
+  alvo.querySelectorAll("[data-salvar-desconto]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const indice = Number(b.dataset.salvarDesconto);
+      const atuais = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
+      const descontosFolha = atuais.map((d, i) => i === indice ? lerDesconto(d, i) : d);
+      estado.dados.ajustes = { ...estado.dados.ajustes, descontosFolha };
+      salvar(); render();
+    }));
+  alvo.querySelectorAll("[data-cancelar-desconto]").forEach((b) =>
+    b.addEventListener("click", () => {
+      // Cancelar volta só este cartão ao salvo, sem gravar e sem
+      // desfazer alteração ainda aberta em outro desconto.
+      const indice = Number(b.dataset.cancelarDesconto);
+      const d = (Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [])[indice] || {};
+      const cartao = alvo.querySelector(`[data-desconto-cartao="${indice}"]`);
+      if (!cartao) return;
+      document.getElementById(`desc-nome-${indice}`).value = d.nome || "";
+      document.getElementById(`desc-tipo-${indice}`).value = d.tipo === "fixo" ? "fixo" : "percentual";
+      document.getElementById(`desc-valor-${indice}`).value = d.tipo === "fixo"
+        ? (Number.isFinite(d.valorCentavos) ? (d.valorCentavos / 100).toFixed(2).replace(".", ",") : "")
+        : (Number.isFinite(d.percentual) ? String(d.percentual).replace(".", ",") : "");
+      const baseSel = document.getElementById(`desc-base-${indice}`);
+      if (baseSel) baseSel.value = d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo" ? "apos_primeiro" : "bruto";
+      const base = cartao.querySelector(`[data-desconto-base="${indice}"]`);
+      if (base) base.hidden = d.tipo === "fixo";
+      document.getElementById(`desc-ativo-${indice}`).checked = d.ativo !== false;
+      cartao.classList.remove("alterado");
+      const estadoEl = cartao.querySelector(`[data-desconto-estado="${indice}"]`);
+      if (estadoEl) estadoEl.textContent = "Salvo";
+      document.getElementById(`desc-salvar-${indice}`)?.setAttribute("disabled", "");
+      document.getElementById(`desc-cancelar-${indice}`)?.setAttribute("disabled", "");
+    }));
   document.getElementById("desc-adicionar")?.addEventListener("click", () => {
     const atual = Array.isArray(ajustes().descontosFolha) ? ajustes().descontosFolha : [];
     estado.dados.ajustes = { ...estado.dados.ajustes, descontosFolha: [...atual,

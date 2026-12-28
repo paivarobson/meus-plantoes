@@ -24,7 +24,7 @@ test("X superior componentizado, acessível e sem Fechar flutuante (D82)",()=>{
 });
 
 test("todos os popups herdam a folha única e nenhum monta Fechar próprio",()=>{
-  assert.ok((app.match(/abrirFolha\(`/g)||[]).length>=8);
+  assert.ok((app.match(/abrirFolha\(/g)||[]).length>=9); // Novidades monta html paginado e abre pela mesma folha
   assert.doesNotMatch(app,/id="folha-fechar"|>Fechar<\/button>/);
   assert.equal((componentes.match(/id="btn-fechar-popup"/g)||[]).length,1);
 });

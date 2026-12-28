@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.2030.80", data: "28/12/2026",
+    melhorias: ["Novidades agora abre mostrando só as versões mais recentes, poucas por vez. Toque em Mostrar mais para ver as anteriores, sem perder o dia e a versão de cada mudança.", "Desconto em Valores agora mostra quando foi alterado e ainda não salvou. Toque em Atualizar para gravar ou em Cancelar para voltar ao que estava salvo. Remover continua pedindo confirmação."],
+    correcoes: [] },
   { versao: "1.43.20261228.2020.79", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Extra cedido aparece inteiro no calendário, sem corte, e também na legenda e na lista.", "Remover desconto em Valores agora pede confirmação, para não apagar sem querer."] },
@@ -357,6 +360,26 @@ export function agruparNovidadesPorData(novidades) {
       melhorias: [...n.melhorias], correcoes: [...n.correcoes] });
   }
   return dias;
+}
+
+// Paginação das Novidades (D103): limite é do total de versões
+// exibidas, 20 por vez, não de cada dia. O dia cortado pelo limite
+// continua no lugar com as versões que couberam; Mostrar mais
+// completa aquele dia antes de seguir para os dias anteriores.
+// Dia e versão dentro dele nunca se separam.
+export function paginarNovidadesPorData(novidades, limite = 20) {
+  const dias = agruparNovidadesPorData(novidades);
+  const totalVersoes = dias.reduce((n, d) => n + d.versoes.length, 0);
+  let restantes = Math.max(limite || 0, 0);
+  const visiveis = [];
+  for (const dia of dias) {
+    if (restantes <= 0) break;
+    const versoes = dia.versoes.slice(0, restantes);
+    restantes -= versoes.length;
+    if (versoes.length) visiveis.push({ data: dia.data, versoes });
+  }
+  const versoesVisiveis = visiveis.reduce((n, d) => n + d.versoes.length, 0);
+  return { dias: visiveis, totalVersoes, versoesVisiveis, temMais: versoesVisiveis < totalVersoes };
 }
 
 // Para rodapé, Conta e Auditoria: acha a sequência registrada da

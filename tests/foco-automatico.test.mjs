@@ -17,5 +17,5 @@ test("nenhuma tela foca campo ao abrir, foco só ao tocar", () => {
   // Focos restantes são legítimos: Tab na folha, botão Hoje tocado
   // buscas enquanto digita, histórico e Escape do menu do perfil.
   const focos = app.match(/\.focus\(/g) || [];
-  assert.equal(focos.length, 7); // inclui refocarSemRolar do filtro do histórico
+  assert.equal(focos.length, 8); // inclui refocarSemRolar e foco de volta ao Mostrar mais das Novidades após toque
 });

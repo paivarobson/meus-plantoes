@@ -1104,6 +1104,13 @@
           "evidencia": "evidencias/<versao>/novidades.png"
         },
         {
+          "id": "btn-mais-novidades",
+          "caso": "Abrir Novidades, conferir 20 versões por vez e acionar Mostrar mais para revelar a próxima leva mantendo dia e versão dentro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Caso estático automatizado cobre paginação e ligação; clique real exige navegador, evidência fiel registrada à parte.",
+          "evidencia": "evidencias/<versao>/novidades.png"
+        },
+        {
           "id": "btn-fechar-popup",
           "caso": "Abrir popup Novidades, rolar e fechar no X do topo; conferir também tocar fora, arrastar para baixo e voltar do aparelho.",
           "cobertura": "automatica-estatica+clique-nao-coberto",

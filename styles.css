@@ -777,6 +777,12 @@ input,select,textarea{min-width:0}
 .desconto-remover{flex:none;width:44px;height:44px;min-height:44px;border:1px solid var(--borda);border-radius:50%;background:var(--cartao);color:var(--erro);font:inherit;font-size:22px;line-height:1;cursor:pointer}
 .desconto-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .desconto-ativo{border-top:1px solid var(--borda);padding-top:8px}
+.desconto-cartao.alterado{border-color:var(--destaque);box-shadow:0 0 0 2px color-mix(in srgb,var(--destaque) 35%,transparent)}
+.desconto-acoes{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--borda);padding-top:10px}
+.desconto-estado{flex:1;min-width:110px;font-size:13px;font-weight:700;color:var(--texto-suave)}
+.desconto-cartao.alterado .desconto-estado{color:var(--destaque)}
+.desconto-acoes .botao{width:auto;flex:none}
+.desconto-acoes .botao[disabled]{opacity:.45;cursor:not-allowed}
 .descontos-vazio{margin:0;padding:14px;border:1px dashed var(--borda);border-radius:12px;text-align:center;color:var(--texto-suave)}
 @media(max-width:480px){.desconto-grade{grid-template-columns:minmax(0,1fr)}.desconto-adicionar{width:100%}.desconto-cartao{padding:11px}}
 

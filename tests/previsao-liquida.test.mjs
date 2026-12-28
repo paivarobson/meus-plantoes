@@ -77,3 +77,27 @@ test("remover desconto pede confirmação e cancelar não apaga", () => {
   assert.match(app, /if \(!confirm\(`Remover o desconto \$\{nome\}\?`\)\) return;/);
   assert.ok(app.indexOf("Remover o desconto ${nome}") < app.indexOf("descontosFolha: atual.filter((_, i) => i !== indice)"));
 });
+
+test("desconto: estado alterado, salvar atualizar, cancelar e tracinho (D104)", async () => {
+  const { secaoDescontosFolha } = await import("../componentes.js");
+  const html = secaoDescontosFolha([
+    { nome: "Exemplo A", tipo: "percentual", percentual: 10, baseCalculo: "bruto", ativo: true },
+    { nome: "Exemplo B", tipo: "percentual", percentual: null, ativo: true },
+  ]);
+  assert.match(html, /data-desconto-estado="0"[^>]*>Salvo</);
+  assert.match(html, /id="desc-salvar-0"[^>]*disabled>Atualizar</);
+  assert.match(html, /id="desc-salvar-1"[^>]*disabled>Salvar</);
+  assert.match(html, /id="desc-cancelar-0"[^>]*disabled>Cancelar</);
+  assert.match(html, /data-remover-desconto="0"[^>]*>−</);
+  assert.doesNotMatch(html, /data-remover-desconto="0"[^>]*>×</);
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  // Editar marca alterado sem salvar sozinho.
+  assert.match(app, /estadoEl\.textContent = "Alterado, não salvo";/);
+  assert.doesNotMatch(app, /addEventListener\("change", salvarDescontos\)/);
+  assert.match(app, /data-salvar-desconto/);
+  assert.match(app, /data-cancelar-desconto/);
+  assert.match(app, /Cancelar volta só este cartão ao salvo, sem gravar/);
+  assert.match(css, /\.desconto-cartao\.alterado\{/);
+  assert.match(css, /\.desconto-acoes\{/);
+});
