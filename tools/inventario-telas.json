@@ -289,6 +289,13 @@
           "cobertura": "automatica-estatica+clique-nao-coberto",
           "motivo": "Caso estático automatizado cobre existência e ligação; clique real exige navegador, evidência fiel registrada à parte.",
           "evidencia": "evidencias/<versao>/ajustes.png"
+        },
+        {
+          "id": "aj-visao-calendario",
+          "caso": "Abrir Ajustes, selecionar calendário padrão Mês/Lista e conferir que abre na visão escolhida sem erro.",
+          "cobertura": "automatica-estatica+clique-nao-coberto",
+          "motivo": "Clique real exige navegador com conta de teste.",
+          "evidencia": "evidencias/<versao>/ajustes.png"
         }
       ],
       "evidencia": "evidencias/<versao>/ajustes.png"

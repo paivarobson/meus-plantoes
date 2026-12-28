@@ -5,6 +5,12 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.19.20261228.1306", data: "28/12/2026",
+    melhorias: [
+      "Administração em abas: Contas, Espera, Convites e Feedback, com busca e poucos itens por vez, botão Mostrar mais.",
+      "Calendário padrão selecionável: quem administra escolhe a agenda que abre direto ao entrar, e em Ajustes escolhe abrir o calendário em Mês ou Lista.",
+    ],
+    correcoes: [] },
   { versao: "1.18.20261228.1254", data: "28/12/2026",
     melhorias: [],
     correcoes: ["O aviso de nova versão agora fica no topo da tela, sem cobrir a linha com a versão no fim da página."] },

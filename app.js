@@ -18,7 +18,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista } from "./novidades.js";
 
-const VERSAO = "1.18.20261228.1254";
+const VERSAO = "1.19.20261228.1306";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -66,7 +66,7 @@ const estado = {
   escalaTurno: "diurno",
   demonstrativo: {},
   resultadoAuditoria: "",
-  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", editandoNome: false, agendaUsuario: null, // { perfil, dados, mes } só leitura do administrador
+  emailDigitado: "", nomeDigitado: "", anoFeriados: null, buscaAdmin: "", abaAdmin: "contas", limiteAdmin: { contas: 10, espera: 10, convites: 10, feedback: 10 }, calendarioPadraoAberto: false, editandoNome: false, agendaUsuario: null, // { perfil, dados, mes } só leitura do administrador
 };
 
 // ---------- utilidades ----------
@@ -604,6 +604,7 @@ async function entrarNaConta() {
     estado.tela = "primeiro-uso";
   }
   render();
+  abrirCalendarioPadraoSeHouver();
   // Acompanha mudanças de outro aparelho e o estado de sincronização.
   if (estado.fb.pararEscuta) estado.fb.pararEscuta();
   estado.fb.pararEscuta = fsMod.onSnapshot(ref, { includeMetadataChanges: true }, (s) => {
@@ -1960,6 +1961,12 @@ function renderAjustes(alvo) {
           <input type="number" id="aj-folga-apos" min="0" max="14" value="${a.folgaAposMaximo}"></label>
       </div>
       <p class="suave">Descanso só alerta.</p>
+      <label class="campo">Calendário padrão ao abrir
+        <select id="aj-visao-calendario">
+          <option value="mes" ${a.visaoCalendario !== "linha_do_tempo" ? "selected" : ""}>Mês em grade</option>
+          <option value="linha_do_tempo" ${a.visaoCalendario === "linha_do_tempo" ? "selected" : ""}>Lista</option>
+        </select>
+      </label>
       <label class="interruptor">Projetar mês futuro sem escala (trabalha 1, folga 2)
         <input type="checkbox" id="aj-projecao" ${a.projecaoLigada !== false ? "checked" : ""}></label>
     </details>
@@ -2091,6 +2098,7 @@ function renderAjustes(alvo) {
         janelaInicioDia: ji,
         janelaFimDia: jf,
         projecaoLigada: campo("aj-projecao").checked,
+        visaoCalendario: campo("aj-visao-calendario").value === "linha_do_tempo" ? "linha_do_tempo" : "mes",
       };
       salvar();
     }, 500);
@@ -2192,6 +2200,48 @@ function renderAjustes(alvo) {
 // regras do servidor permitem essa leitura e negam qualquer escrita
 // dele no documento de outra pessoa.
 
+
+// Abre a agenda de uma pessoa em somente leitura, sem valores.
+async function abrirAgendaUsuario(perfil) {
+  const { fsMod, db } = estado.fb;
+  const snap = await fsMod.getDoc(fsMod.doc(db, "users", perfil.id));
+  const bruto = snap.exists() ? snap.data() : null;
+  const ajustesLimpos = { ...(bruto?.ajustes || {}) };
+  for (const chave of Object.keys(ajustesLimpos)) {
+    if (chave.startsWith("taxa") || chave.startsWith("janela")) delete ajustesLimpos[chave];
+  }
+  estado.agendaUsuario = {
+    perfil, mes: mesDe(hoje()),
+    dados: bruto ? {
+      originais: bruto.originais || [],
+      movimentacoes: bruto.movimentacoes || [],
+      ajustes: ajustesLimpos,
+      atualizadoEm: bruto.atualizadoEm || "",
+    } : null,
+  };
+  estado.aba = "agenda-usuario";
+  render();
+  window.scrollTo(0, 0);
+}
+function calendarioPadraoAdmin() {
+  try { return localStorage.getItem("calendario-padrao-admin") || ""; } catch { return ""; }
+}
+// Calendário padrão selecionável: o administrador escolhe de quem é a
+// agenda que abre direto ao entrar, neste aparelho. Sem apagar conta
+// nem agenda de ninguém; voltar leva à Administração.
+async function abrirCalendarioPadraoSeHouver() {
+  if (!estado.ehAdmin || estado.calendarioPadraoAberto) return;
+  const uid = calendarioPadraoAdmin();
+  if (!uid || uid === estado.usuario?.uid) return;
+  estado.calendarioPadraoAberto = true;
+  try {
+    const { fsMod, db } = estado.fb;
+    const snap = await fsMod.getDoc(fsMod.doc(db, "profiles", uid));
+    if (!snap.exists()) return;
+    await abrirAgendaUsuario({ id: uid, ...snap.data() });
+  } catch { /* sem acesso agora: fica na tela normal */ }
+}
+
 async function renderAdministracao(alvo) {
   alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
     <p class="suave">Carregando cadastros…</p></section>`;
@@ -2218,23 +2268,42 @@ async function renderAdministracao(alvo) {
       <p class="erro">${esc(mensagemErro(e))}</p></section>`;
     return;
   }
-  const aguardando = espera.filter((w) => w.status === "aguardando");
+  const busca = estado.buscaAdmin.trim().toLowerCase();
+  const casaBusca = (texto) => !busca || String(texto || "").toLowerCase().includes(busca);
+  const aguardando = espera.filter((w) => w.status === "aguardando" && casaBusca(`${w.nome || ""} ${w.email}`));
+  const codigosFiltrados = codigos.filter((c) => casaBusca(`${c.email} ${c.id}`));
+  const convitesFiltrados = convites.filter((c) => casaBusca(c.email));
+  const feedbacksFiltrados = feedbacks.filter((f) => casaBusca(`${f.nome || ""} ${f.email || ""} ${f.texto || ""}`));
+  const perfisFiltrados = perfis.filter((x) => casaBusca(`${x.nome || ""} ${x.email}`))
+    .sort((x, y) => String(x.nome || x.email).localeCompare(String(y.nome || y.email)));
+  const padraoUid = calendarioPadraoAdmin();
+  const mais = (chave, total) => total > estado.limiteAdmin[chave]
+    ? `<button class="botao" type="button" data-mostrar-mais="${chave}">Mostrar mais (${total - estado.limiteAdmin[chave]} restantes)</button>` : "";
+  const abaAdmin = estado.abaAdmin;
   const rotuloStatus = { pending: "aguardando aprovação", approved: "aprovada", disabled: "desativada" };
 
   alvo.innerHTML = `
-    <section class="cartao">
+    <section class="cartao"><h2>Administração</h2>
+      <div class="abas" role="tablist" aria-label="Administração">
+        ${[["contas", "Contas"], ["espera", `Espera${aguardando.length ? " (" + aguardando.length + ")" : ""}`], ["convites", "Convites"], ["feedback", "Feedback"]].map(([id, rotulo]) =>
+          `<button type="button" role="tab" data-aba-admin="${id}" aria-selected="${abaAdmin === id}" class="${abaAdmin === id ? "ativa" : ""}">${rotulo}</button>`).join("")}
+      </div>
+      <label class="campo">Buscar<input type="search" id="admin-busca" value="${esc(estado.buscaAdmin)}" placeholder="Nome, e-mail ou texto"></label>
+      <p class="suave">Mostrando poucos por vez. Use a busca ou Mostrar mais.</p>
+    </section>
+    <section class="cartao" ${abaAdmin === "espera" ? "" : "hidden"}>
       <h2>Lista de espera</h2>
-      ${aguardando.length ? aguardando.map((w) => `
+      ${aguardando.length ? aguardando.slice(0, estado.limiteAdmin.espera).map((w) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(w.nome || "Sem nome")}</strong><br>
             <span class="suave">${esc(w.email)}</span></span>
           <button class="botao botao-pequeno" type="button" data-aprovar-espera="${esc(w.email)}">Aprovar</button>
           <button class="botao botao-pequeno perigo" type="button" data-recusar-espera="${esc(w.email)}">Recusar</button>
         </div>`).join("")
-        : `<p class="suave">Ninguém aguardando.</p>`}
+        : `<p class="suave">Ninguém aguardando.</p>`}${mais("espera", aguardando.length)}
     </section>
 
-    <section class="cartao">
+    <section class="cartao" ${abaAdmin === "convites" ? "" : "hidden"}>
       <h2>Convidar com código</h2>
       <label class="campo">E-mail da pessoa
         <input type="email" id="admin-convite-email" autocomplete="off">
@@ -2243,42 +2312,44 @@ async function renderAdministracao(alvo) {
       ${estado.ultimoCodigoGerado ? `<p>Código para <strong>${esc(estado.ultimoCodigoGerado.email)}</strong>:</p>
         <p class="codigo-convite">${esc(formatarCodigo(estado.ultimoCodigoGerado.codigo))}</p>
         <p class="suave">Passe esse código para a pessoa. Ela digita em “Tenho convite” ao criar a conta, com esse mesmo e-mail.</p>` : ""}
-      ${codigos.length ? `<h3>Códigos de convite</h3>` + codigos.map((c) => `
+      ${codigosFiltrados.length ? `<h3>Códigos de convite</h3>` + codigosFiltrados.slice(0, estado.limiteAdmin.convites).map((c) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(formatarCodigo(c.id))}</strong><br>
             <span class="suave">${esc(c.email)} · ${c.status === "usado" ? "usado" : "ativo"}</span></span>
           <button class="botao botao-pequeno perigo" type="button" data-remover-codigo="${esc(c.id)}">Remover</button>
         </div>`).join("") : ""}
-      ${convites.length ? `<h3>Convite por e-mail, sem código</h3>` + convites.map((c) => `
+      ${convitesFiltrados.length ? `<h3>Convite por e-mail, sem código</h3>` + convitesFiltrados.slice(0, estado.limiteAdmin.convites).map((c) => `
         <div class="feriado-linha">
           <span class="info">${esc(c.email)}</span>
           <button class="botao botao-pequeno perigo" type="button" data-remover-convite="${esc(c.email)}">Remover</button>
-        </div>`).join("") : ""}
+        </div>`).join("") : ""}${mais("convites", codigosFiltrados.length + convitesFiltrados.length)}
     </section>
 
-    <section class="cartao">
+    <section class="cartao" ${abaAdmin === "feedback" ? "" : "hidden"}>
       <h2>Feedback</h2>
       ${erroFeedback ? `<p class="erro">Não foi possível ler o feedback: ${esc(erroFeedback)}</p>` : ""}
-      ${feedbacks.length ? feedbacks.map((f) => `
+      ${feedbacksFiltrados.length ? feedbacksFiltrados.slice(0, estado.limiteAdmin.feedback).map((f) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(f.nome || "Sem nome")}</strong><br>
             <span class="suave">${esc(f.email || "")} · ${esc(String(f.criadoEm || "").slice(0, 10))}</span><br>
             ${esc(f.texto || "")}</span>
           ${f.status === "lido" ? `<span class="etiqueta">lido</span>` : `<button class="botao botao-pequeno" type="button" data-ler-feedback="${esc(f.id)}">Marcar lido</button>`}
           <button class="botao botao-pequeno perigo" type="button" data-remover-feedback="${esc(f.id)}">Remover</button>
-        </div>`).join("") : `<p class="suave">Nenhum feedback ainda.</p>`}
+        </div>`).join("") : `<p class="suave">Nenhum feedback ainda.</p>`}${mais("feedback", feedbacksFiltrados.length)}
     </section>
 
-    <section class="cartao">
+    <section class="cartao" ${abaAdmin === "contas" ? "" : "hidden"}>
       <h2>Contas</h2>
-      <label class="campo">Buscar conta<input type="search" id="admin-busca" value="${esc(estado.buscaAdmin)}" placeholder="Nome ou e-mail"></label>
+      <p class="suave">Calendário padrão é a agenda que abre direto ao entrar, neste aparelho. Não apaga conta nem agenda.</p>
       
-      ${perfis.length ? perfis.filter((x) => !estado.buscaAdmin || `${x.nome || ""} ${x.email}`.toLowerCase().includes(estado.buscaAdmin.toLowerCase())).sort((x,y)=>String(x.nome||x.email).localeCompare(String(y.nome||y.email))).map((perfil) => `
+      ${perfisFiltrados.length ? perfisFiltrados.slice(0, estado.limiteAdmin.contas).map((perfil) => `
         <div class="feriado-linha">
           <span class="info"><strong>${esc(perfil.nome || "Sem nome")}</strong>
             ${perfil.role === "admin" ? `<span class="etiqueta">administrador</span>` : ""}<br>
             <span class="suave">${esc(perfil.email)} · ${rotuloStatus[perfil.status] || esc(perfil.status)}</span></span>
           <button class="botao botao-pequeno" type="button" data-ver-agenda="${esc(perfil.id)}">Ver agenda</button>
+          ${perfil.id === padraoUid ? `<span class="etiqueta">calendário padrão</span>` : ""}
+          <button class="botao botao-pequeno" type="button" data-calendario-padrao="${esc(perfil.id)}">${perfil.id === padraoUid ? "Tirar padrão" : "Definir padrão"}</button>
           ${perfil.id === estado.usuario.uid ? `<span class="etiqueta">você</span>`
             : perfil.status === "approved"
               ? `<button class="botao botao-pequeno perigo" type="button" data-desativar="${esc(perfil.id)}">Desativar</button>`
@@ -2287,7 +2358,7 @@ async function renderAdministracao(alvo) {
                 : `<button class="botao botao-pequeno" type="button" data-aprovar-perfil="${esc(perfil.id)}">Aprovar</button>
                    <button class="botao botao-pequeno perigo" type="button" data-recusar-perfil="${esc(perfil.id)}">Recusar</button>`}
         </div>`).join("")
-        : `<p class="suave">Nenhuma conta ainda.</p>`}
+        : `<p class="suave">Nenhuma conta encontrada.</p>`}${mais("contas", perfisFiltrados.length)}
     </section>`;
 
   const agora = () => new Date().toISOString();
@@ -2338,7 +2409,7 @@ async function renderAdministracao(alvo) {
         recarregar();
       } catch (e) { aviso(mensagemErro(e)); }
     }));
-  document.getElementById("admin-convidar").addEventListener("click", async () => {
+  document.getElementById("admin-convidar")?.addEventListener("click", async () => {
     const email = document.getElementById("admin-convite-email").value.trim().toLowerCase();
     if (!email || !email.includes("@")) { aviso("Escreva um e-mail válido."); return; }
     try {
@@ -2391,7 +2462,27 @@ async function renderAdministracao(alvo) {
         recarregar();
       } catch (e) { aviso(mensagemErro(e)); }
     }));
-  document.getElementById("admin-busca")?.addEventListener("input", (e) => { estado.buscaAdmin = e.target.value; render(); document.getElementById("admin-busca")?.focus(); });
+  document.getElementById("admin-busca")?.addEventListener("input", (e) => {
+    estado.buscaAdmin = e.target.value;
+    estado.limiteAdmin = { contas: 10, espera: 10, convites: 10, feedback: 10 };
+    render();
+    const campoBusca = document.getElementById("admin-busca");
+    campoBusca?.focus();
+    campoBusca?.setSelectionRange(campoBusca.value.length, campoBusca.value.length);
+  });
+  alvo.querySelectorAll("[data-aba-admin]").forEach((b) =>
+    b.addEventListener("click", () => { estado.abaAdmin = b.dataset.abaAdmin; render(); }));
+  alvo.querySelectorAll("[data-mostrar-mais]").forEach((b) =>
+    b.addEventListener("click", () => { estado.limiteAdmin[b.dataset.mostrarMais] += 10; render(); }));
+  alvo.querySelectorAll("[data-calendario-padrao]").forEach((b) =>
+    b.addEventListener("click", () => {
+      try {
+        if (calendarioPadraoAdmin() === b.dataset.calendarioPadrao) localStorage.removeItem("calendario-padrao-admin");
+        else localStorage.setItem("calendario-padrao-admin", b.dataset.calendarioPadrao);
+      } catch { aviso("Não foi possível guardar neste aparelho."); return; }
+      aviso(calendarioPadraoAdmin() ? "Calendário padrão definido neste aparelho." : "Calendário padrão removido.");
+      render();
+    }));
   alvo.querySelectorAll("[data-ler-feedback]").forEach((b) => b.addEventListener("click", async () => {
     try { await fsMod.updateDoc(fsMod.doc(db, "feedback", b.dataset.lerFeedback), { status: "lido" }); recarregar(); }
     catch (e) { aviso(mensagemErro(e)); }
@@ -2401,34 +2492,8 @@ async function renderAdministracao(alvo) {
       const perfil = perfis.find((x) => x.id === b.dataset.verAgenda);
       if (!perfil) return;
       b.disabled = true;
-      try {
-        const snap = await fsMod.getDoc(fsMod.doc(db, "users", perfil.id));
-        const bruto = snap.exists() ? snap.data() : null;
-        // Sem valores na tela do administrador: taxas e janela da
-        // folha saem da cópia antes de qualquer exibição.
-        const ajustesLimpos = { ...(bruto?.ajustes || {}) };
-        for (const chave of Object.keys(ajustesLimpos)) {
-          if (chave.startsWith("taxa") || chave.startsWith("janela")) delete ajustesLimpos[chave];
-        }
-        estado.agendaUsuario = {
-          perfil,
-          mes: mesDe(hoje()),
-          dados: bruto ? {
-            originais: bruto.originais || [],
-            movimentacoes: bruto.movimentacoes || [],
-            ajustes: ajustesLimpos,
-            atualizadoEm: bruto.atualizadoEm || "",
-          } : null,
-        };
-        estado.aba = "agenda-usuario";
-        render();
-        // Abrir já no calendário, no topo: sem isto a página mantém
-        // a rolagem da Administração e cai na lista abaixo do calendário.
-        window.scrollTo(0, 0);
-      } catch (e) {
-        b.disabled = false;
-        aviso(mensagemErro(e));
-      }
+      try { await abrirAgendaUsuario(perfil); }
+      catch (e) { b.disabled = false; aviso(mensagemErro(e)); }
     }));
   mudarStatus("[data-desativar]", "disabled", "Conta desativada.",
     (email) => `Desativar a conta de ${email}? Ela perde o acesso na hora.`);
