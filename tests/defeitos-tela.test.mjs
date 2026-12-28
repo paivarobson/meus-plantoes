@@ -14,7 +14,15 @@ test("data e hora pt-BR controlado, sem campo nativo", () => {
 });
 
 test("valores mostra total mesmo zerado", () => {
-  assert.match(app, /valor bruto \$\{prev\.totalCentavos === null \? "incompleto" : formatarReais\(prev\.totalCentavos\)\}/);
+  assert.match(app, /class="previsao-total">\$\{prev\.totalCentavos === null \? "incompleto" : formatarReais\(prev\.totalCentavos\)\}/);
+});
+
+test("previsão da folha: bruto em destaque, período claro, detalhe recolhível", () => {
+  assert.match(app, /Valor bruto previsto/);
+  assert.match(app, /Folha de \$\{fmtDataCurta\(prev\.janela\.inicio\)\} a \$\{fmtData\(prev\.janela\.fim\)\}/);
+  assert.match(app, /<details class="previsao-detalhe"><summary>Detalhe por categoria<\/summary>/);
+  assert.match(css, /\.previsao-total\{font-size:34px/);
+  assert.match(css, /\.previsao-detalhe summary\{[^}]*min-height:44px/);
 });
 
 test("Conta e Ajustes têm título", () => {

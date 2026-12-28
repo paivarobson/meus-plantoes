@@ -22,7 +22,7 @@ import {
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData } from "./novidades.js";
 
-const VERSAO = "1.29.20261228.1500";
+const VERSAO = "1.30.20261228.1504";
 // E-mail de destino do feedback: paivawork@hotmail.com, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2429,8 +2429,13 @@ function renderValores(alvo) {
         <div class="mes" style="cursor:default">${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)}</div>
         <button class="seta" id="janela-seguinte" type="button" aria-label="Próxima janela">›</button>
       </div>
-      <p class="suave">${prev.plantoes} plantões · valor bruto ${prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</p>
+      <div class="previsao-destaque">
+        <span class="previsao-rotulo">Valor bruto previsto</span>
+        <strong class="previsao-total">${prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</strong>
+        <span class="previsao-folha">Folha de ${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)} · ${prev.plantoes} ${prev.plantoes === 1 ? "plantão" : "plantões"}</span>
+      </div>
       ${linhas.length ? `
+      <details class="previsao-detalhe"><summary>Detalhe por categoria</summary>
       <table class="valores">
         <tr><th>Categoria</th><th>Horas</th><th>Valor</th></tr>
         ${linhas.map(([nome, c]) => `
@@ -2438,7 +2443,7 @@ function renderValores(alvo) {
           <td>${c.valorCentavos === null ? "sem taxa" : formatarReais(c.valorCentavos)}</td></tr>`).join("")}
         <tr class="total"><td>Total previsto</td><td></td>
           <td>${(prev.temTaxaFaltando || prev.totalCentavos === null) ? "incompleto" : formatarReais(prev.totalCentavos)}</td></tr>
-      </table>` : `<p>Nenhum plantão nesta janela ainda.</p>`}
+      </table></details>` : `<p>Nenhum plantão nesta janela ainda.</p>`}
       ${prev.temTaxaFaltando ? `<p class="suave">Falta taxa nos Ajustes.</p>` : ""}
       ${(prev.erros || []).map((e) => `<div class="alerta amarelo">${esc(e)}</div>`).join("")}
       ${prev.janela.fimAjustado ? `<p class="suave">Fim da janela ajustado para cobrir todos os dias sem sobrepor.</p>` : ""}

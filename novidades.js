@@ -5,6 +5,9 @@
 // aqui, no topo, na mesma entrega que sobe a versão, sempre com os
 // dois campos melhorias e correcoes (lista vazia quando não houver).
 export const NOVIDADES = [
+  { versao: "1.30.20261228.1504", data: "28/12/2026",
+    melhorias: ["Previsão de valores mais clara: valor bruto da folha em destaque, período da folha e quantidade de plantões logo abaixo, detalhe por categoria recolhível."],
+    correcoes: [] },
   { versao: "1.29.20261228.1500", data: "28/12/2026",
     melhorias: ["Novidades agora agrupadas por data: toque na data para abrir ou fechar o dia, com Melhorias e Correções separadas dentro dele."],
     correcoes: [] },

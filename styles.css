@@ -210,6 +210,11 @@ input:focus, select:focus, textarea:focus {
 }
 .resumo .valor { font-size: 20px; font-weight: 700; display: block; }
 .resumo .nome { font-size: 12px; color: var(--texto-suave); }
+.previsao-destaque{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;background:var(--fundo);border:1px solid var(--borda);border-radius:14px;padding:16px 12px;margin:10px 0}
+.previsao-rotulo{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--texto-suave)}
+.previsao-total{font-size:34px;line-height:1.15;font-weight:800;color:var(--destaque);overflow-wrap:anywhere}
+.previsao-folha{font-size:14px;color:var(--texto-suave)}
+.previsao-detalhe summary{font-weight:700;cursor:pointer;min-height:44px;padding:10px 4px}
 table.valores { width: 100%; border-collapse: collapse; font-size: 15px; }
 table.valores td, table.valores th { padding: 8px 4px; border-bottom: 1px solid var(--borda); text-align: right; }
 table.valores td:first-child, table.valores th:first-child { text-align: left; }
