@@ -93,27 +93,27 @@ e Ajustes.
 6. Em **Authentication → Settings → Authorized domains**, adicione o
    domínio do GitHub Pages (ex.: `seu-usuario.github.io`).
 
-### 2. Tornar o Robson administrador
+### 2. Tornar a primeira conta administradora
 
 Administrador é quem tem um documento em `admins/{uid}`. Esse documento
 só nasce pelo console — nem o administrador cria outro pelo aplicativo.
 
-1. Publique o site (passo 4) e entre uma vez com a conta do Robson
+1. Publique o site (passo 4) e entre uma vez com a conta que será administradora
    (Google ou e-mail e senha, confirmando o e-mail). A conta nasce
    pendente, na tela de convite; isso é esperado.
 2. No console do Firebase, em **Authentication → Users**, copie o
-   **UID** da conta dele.
+   **UID** dessa conta.
 3. Em **Firestore Database**, crie a coleção `admins` com um documento
    cujo **ID é esse UID** (pode ter um campo qualquer, ex.:
    `criadoEm` com a data).
-4. Saia e entre de novo no aplicativo: o cadastro dele vira
+4. Saia e entre de novo no aplicativo: o cadastro dessa conta vira
    administrador aprovado automaticamente e a aba **Administração**
    aparece, com lista de espera (aprovar/recusar), gerar código de
    convite, contas (aprovar, desativar, reativar) e convites ativos.
 
-Para convidar a primeira usuária: na aba Administração, gere um
+Para convidar a primeira pessoa: na aba Administração, gere um
 **código de convite** ligado ao e-mail dela e passe o código para ela.
-Ela cria a conta com aquele e-mail (Google ou conta nova com senha,
+A pessoa cria a conta com aquele e-mail (Google ou conta nova com senha,
 confirmando o e-mail), digita o código em “Tenho convite” e a entrada
 libera; no primeiro uso, ela pode importar o backup completo do
 aplicativo atual, conferindo a prévia antes de gravar. As demais
