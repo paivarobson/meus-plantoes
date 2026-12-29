@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, listarNovidades, paginarNovidades, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.44.20261229.0815.1";
+const VERSAO = "1.44.20261229.0921.2";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2072,10 +2072,10 @@ function faixaHoje(agenda) {
     const data = somarDias(h, i);
     const q = agenda.get(data);
     const trabalha = q && q.tipo !== "cedido";
-    if (trabalhaHoje && !trabalha) { proximo = i === 1 ? "Folga amanhã" : `Próxima folga: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
-    if (!trabalhaHoje && trabalha) { proximo = i === 1 ? "Plantão amanhã" : `Próximo plantão: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
+    if (trabalhaHoje && !trabalha) { proximo = i === 1 ? "Amanhã é folga" : `Próxima folga: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
+    if (!trabalhaHoje && trabalha) { proximo = i === 1 ? "Amanhã tem plantão" : `Próximo plantão: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
   }
-  return `<div class="faixa-hoje"><b>${trabalhaHoje ? "Plantão de hoje" : "Folga de hoje"}</b>${proximo ? `<span>${proximo}</span>` : ""}</div>`;
+  return `<div class="faixa-hoje"><b>${trabalhaHoje ? "Hoje tem plantão" : "Hoje é folga"}</b>${proximo ? `<span>${proximo}</span>` : ""}</div>`;
 }
 
 function renderCalendario(alvo) {

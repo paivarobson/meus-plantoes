@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.44.20261229.0921.2", data: "29/12/2026",
+    melhorias: [],
+    correcoes: ["A faixa do dia agora fala do jeito natural: Hoje é folga ou Hoje tem plantão. Amanhã segue o mesmo padrão."] },
   { versao: "1.44.20261229.0815.1", data: "29/12/2026",
     melhorias: ["Novidades agora é uma lista direta de versões, sem agrupar por data. Continuam aparecendo 20 versões por vez, com Mostrar mais para ver as anteriores."],
     correcoes: [] },
