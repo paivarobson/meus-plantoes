@@ -74,21 +74,33 @@ test("cadastro de plantão: opções nas cores do calendário, componentizado (D
 
 test("detalhe da troca enxuto, outro dia clicável sem duplicar (D94)", async () => {
   const { descricaoCurtaTroca, botaoOutroDiaTroca } = await import("../componentes.js");
-  assert.equal(descricaoCurtaTroca({ folga: true, colega: "Colega fictícia" }),
-    "Plantão trocado com Colega fictícia.");
-  assert.equal(descricaoCurtaTroca({ colega: "Colega fictícia", turno: "diurno" }),
-    "Plantão de troca, diurno com Colega fictícia.");
-  assert.equal(descricaoCurtaTroca({ folga: true }), "Plantão trocado.");
+  assert.equal(descricaoCurtaTroca({ folga: true, colega: "Colega fictícia", tempo: "passado" }),
+    "Ficou de folga, plantão trocado com Colega fictícia.");
+  assert.equal(descricaoCurtaTroca({ folga: true, colega: "Colega fictícia", tempo: "hoje" }),
+    "Está de folga, plantão trocado com Colega fictícia.");
+  assert.equal(descricaoCurtaTroca({ folga: true, tempo: "futuro" }),
+    "Ficará de folga, plantão trocado.");
+  assert.equal(descricaoCurtaTroca({ colega: "Colega fictícia", turno: "diurno", tempo: "passado" }),
+    "Trabalhou em plantão de troca, diurno com Colega fictícia.");
+  assert.equal(descricaoCurtaTroca({ colega: "Colega fictícia", turno: "diurno", tempo: "hoje" }),
+    "Trabalha em plantão de troca, diurno com Colega fictícia.");
+  assert.equal(descricaoCurtaTroca({ colega: "Colega fictícia", turno: "diurno", tempo: "futuro" }),
+    "Trabalhará em plantão de troca, diurno com Colega fictícia.");
   const botao = botaoOutroDiaTroca({ folga: true, data: "28/12/2026" });
   assert.match(botao, /class="botao botao-outro-troca" id="dia-outro-troca"/);
-  assert.match(botao, /Trabalha em 28\/12\/2026/);
+  assert.match(botao, /Trabalha hoje, 28\/12\/2026/);
+  assert.match(botaoOutroDiaTroca({ folga: true, data: "28/12/2026", tempo: "passado" }), /Trabalhou em 28\/12\/2026/);
+  assert.match(botaoOutroDiaTroca({ folga: true, data: "28/12/2026", tempo: "futuro" }), /Trabalhará em 28\/12\/2026/);
+  assert.match(botaoOutroDiaTroca({ data: "28/12/2026", tempo: "passado" }), /Ficou de folga em 28\/12\/2026/);
+  assert.match(botaoOutroDiaTroca({ data: "28/12/2026", tempo: "hoje" }), /Está de folga hoje, 28\/12\/2026/);
+  assert.match(botaoOutroDiaTroca({ data: "28/12/2026", tempo: "futuro" }), /Ficará de folga em 28\/12\/2026/);
   assert.equal((botao.match(/28\/12\/2026/g) || []).length, 1);
   assert.equal(botaoOutroDiaTroca({}), "");
   // Frase antiga longa e data duplicada fora do detalhe.
   assert.doesNotMatch(app, /Folga neste dia\. Dia da sua escala trocado/);
   assert.doesNotMatch(app, /Em troca, trabalha em/);
   assert.doesNotMatch(app, /Plantão recebido em troca/);
-  assert.match(app, /descricaoCurtaTroca\(\{ folga: true, colega: mov\.colega \}\)/);
+  assert.match(app, /descricaoCurtaTroca\(\{ folga: true, colega: mov\.colega, tempo:/);
   assert.match(app, /botaoOutroDiaTroca\(\{ folga: tipo === "cedido"/);
   assert.match(app, /mov\.tipo !== "troca"\) descricao \+= ` Com/);
   // Botão na cor da troca e selo da folga por troca no padrão do tipo.

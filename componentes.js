@@ -153,14 +153,23 @@ export const TIPOS_CADASTRO_PLANTAO = {
 // Detalhe da troca enxuto (D94): frase curta com a pessoa, sem
 // repetir a outra data. A data aparece uma vez só, no botão
 // clicável do outro dia, na cor da troca do calendário.
-export function descricaoCurtaTroca({ folga = false, colega = "", turno = "" } = {}) {
+// Tempo verbal pela data (D113): passado, hoje ou futuro, no
+// detalhe e no botão do outro dia, trabalho e folga equivalentes.
+export function descricaoCurtaTroca({ folga = false, colega = "", turno = "", tempo = "hoje" } = {}) {
   const com = String(colega || "").trim() ? ` com ${String(colega).trim()}` : "";
-  if (folga) return `Plantão trocado${com}.`;
-  return `Plantão de troca${turno ? `, ${turno}` : ""}${com}.`;
+  if (folga) {
+    const verbo = tempo === "passado" ? "Ficou de folga" : tempo === "futuro" ? "Ficará de folga" : "Está de folga";
+    return `${verbo}, plantão trocado${com}.`;
+  }
+  const verbo = tempo === "passado" ? "Trabalhou" : tempo === "futuro" ? "Trabalhará" : "Trabalha";
+  return `${verbo} em plantão de troca${turno ? `, ${turno}` : ""}${com}.`;
 }
-export function botaoOutroDiaTroca({ folga = false, data = "" } = {}) {
+export function botaoOutroDiaTroca({ folga = false, data = "", tempo = "hoje" } = {}) {
   if (!data) return "";
-  return `<button class="botao botao-outro-troca" id="dia-outro-troca" type="button"><span aria-hidden="true">⇄</span> ${folga ? "Trabalha em" : "Folga em"} ${esc(data)}</button>`;
+  const rotulo = folga
+    ? (tempo === "passado" ? `Trabalhou em ${data}` : tempo === "futuro" ? `Trabalhará em ${data}` : `Trabalha hoje, ${data}`)
+    : (tempo === "passado" ? `Ficou de folga em ${data}` : tempo === "futuro" ? `Ficará de folga em ${data}` : `Está de folga hoje, ${data}`);
+  return `<button class="botao botao-outro-troca" id="dia-outro-troca" type="button"><span aria-hidden="true">⇄</span> ${esc(rotulo)}</button>`;
 }
 export function secaoCadastroPlantao({ tipo, titulo = "", conteudo = "" }) {
   const t = TIPOS_CADASTRO_PLANTAO[tipo] ? tipo : "original";

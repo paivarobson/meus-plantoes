@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, listarNovidades, paginarNovidades, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.44.20261229.0921.2";
+const VERSAO = "1.44.20261229.0930.3";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2072,10 +2072,10 @@ function faixaHoje(agenda) {
     const data = somarDias(h, i);
     const q = agenda.get(data);
     const trabalha = q && q.tipo !== "cedido";
-    if (trabalhaHoje && !trabalha) { proximo = i === 1 ? "Amanhã é folga" : `Próxima folga: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
-    if (!trabalhaHoje && trabalha) { proximo = i === 1 ? "Amanhã tem plantão" : `Próximo plantão: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
+    if (trabalhaHoje && !trabalha) { proximo = i === 1 ? "Amanhã é folga 🎉" : `Próxima folga: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
+    if (!trabalhaHoje && trabalha) { proximo = i === 1 ? "Amanhã tem plantão 💼" : `Próximo plantão: ${diaSemana(data)}, ${fmtDataCurta(data)}`; break; }
   }
-  return `<div class="faixa-hoje"><b>${trabalhaHoje ? "Hoje tem plantão" : "Hoje é folga"}</b>${proximo ? `<span>${proximo}</span>` : ""}</div>`;
+  return `<div class="faixa-hoje"><b>${trabalhaHoje ? "Hoje tem plantão 💼" : "Hoje é folga 🎉"}</b>${proximo ? `<span>${proximo}</span>` : ""}</div>`;
 }
 
 function renderCalendario(alvo) {
@@ -2329,13 +2329,13 @@ function abrirDia(data) {
     ? (a.inicioDiurno === "07:00" ? "" : `Sai às ${a.inicioDiurno}.`) : "";
   else if (tipo === "original") descricao = `${rotuloTurno(p.turno)}.`;
   else if (tipo === "cedido" && mov?.tipo === "troca") {
-    descricao = descricaoCurtaTroca({ folga: true, colega: mov.colega });
+    descricao = descricaoCurtaTroca({ folga: true, colega: mov.colega, tempo: data < hoje() ? "passado" : data > hoje() ? "futuro" : "hoje" });
   }
   else if (tipo === "cedido") descricao = "Plantão cedido.";
   else if (tipo === "extra") {
     descricao = `${ROTULO_ORIGEM[mov?.origem] || "origem a confirmar"}, ${rotuloTurno(p.turno).toLowerCase()}.`;
   } else if (tipo === "troca") {
-    descricao = descricaoCurtaTroca({ colega: mov?.colega, turno: rotuloTurno(p.turno) });
+    descricao = descricaoCurtaTroca({ colega: mov?.colega, turno: rotuloTurno(p.turno), tempo: data < hoje() ? "passado" : data > hoje() ? "futuro" : "hoje" });
   }
   if (mov?.colega && mov.tipo !== "troca") descricao += ` Com ${mov.colega}.`;
   if (mov?.nota) descricao += ` ${mov.nota}`;
@@ -2409,7 +2409,7 @@ function abrirDia(data) {
       ${feriado ? `<p class="dia-feriado">Feriado ${feriado.camada}: <strong>${esc(feriado.nome)}</strong></p>` : ""}
       ${descricao ? `<p class="dia-descricao">${esc(descricao)}</p>` : ""}
     </div>
-    ${botaoOutroDiaTroca({ folga: tipo === "cedido", data: outroTroca ? fmtData(outroTroca) : "" })}
+    ${botaoOutroDiaTroca({ folga: tipo === "cedido", data: outroTroca ? fmtData(outroTroca) : "", tempo: !outroTroca || outroTroca === hoje() ? "hoje" : outroTroca < hoje() ? "passado" : "futuro" })}
     ${(p?.conflitos || []).map((c) => `<div class="alerta amarelo">${esc(c.texto)}</div>`).join("")}
     <div id="acao-alertas"></div>
     ${acoes}`);

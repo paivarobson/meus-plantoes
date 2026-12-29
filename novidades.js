@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.44.20261229.0930.3", data: "29/12/2026",
+    melhorias: ["O detalhe da troca agora usa o tempo certo: trabalhou, trabalha ou trabalhará, e o equivalente para folga.", "A faixa do dia ganhou emoji: Hoje é folga 🎉 e Hoje tem plantão 💼. Amanhã segue o mesmo padrão."],
+    correcoes: [] },
   { versao: "1.44.20261229.0921.2", data: "29/12/2026",
     melhorias: [],
     correcoes: ["A faixa do dia agora fala do jeito natural: Hoje é folga ou Hoje tem plantão. Amanhã segue o mesmo padrão."] },
