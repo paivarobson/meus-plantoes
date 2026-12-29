@@ -92,7 +92,12 @@ test("30: PWA com cores atuais, color-scheme, área segura, dvh e ícones PNG em
   assert.match(css, /\.folha\{[^}]*env\(safe-area-inset-bottom\)/s);
   assert.match(css, /\.rodape\{[^}]*env\(safe-area-inset-bottom\)/s);
 
+  assert.match(html, /<title>Meus Plantões<\/title>/);
+  assert.match(html, /name="application-name" content="Meus Plantões"/);
+  assert.match(html, /name="apple-mobile-web-app-title" content="Meus Plantões"/);
   const manifesto = JSON.parse(ler("manifest.webmanifest"));
+  assert.equal(manifesto.name, "Meus Plantões");
+  assert.equal(manifesto.short_name, "Meus Plantões");
   assert.equal(manifesto.background_color, "#eef3f2");
   assert.equal(manifesto.theme_color, "#0c6b63");
   for (const icone of manifesto.icons) {
