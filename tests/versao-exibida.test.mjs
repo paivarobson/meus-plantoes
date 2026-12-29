@@ -28,7 +28,7 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
     }
   }
   const hoje = dias[0].versoes;
-  assert.equal(hoje[0].exibida, "1.43.20261228.80");
+  assert.equal(hoje[0].exibida, "1.44.20261228.81");
   // Salto antigo no identificador gravado não vaza para a tela:
   // a sequência registrada do dia renumera retroativo (D105).
   assert.equal(versaoExibida("1.43.20261228.2030.80", 77), "1.43.20261228.77");
@@ -50,7 +50,7 @@ test("todas as Novidades exibem sem hora, sequência cronológica do dia", () =>
   for (const n of NOVIDADES) assert.match(n.versao, /^\d+\.\d+\.\d{8}\.\d{4}(\.\d+)?$/, n.versao);
   const porData = {};
   for (const n of NOVIDADES) porData[n.data] = (porData[n.data] || 0) + 1;
-  assert.deepEqual(porData, { "28/12/2026": 80, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
+  assert.deepEqual(porData, { "28/12/2026": 81, "26/12/2026": 4, "19/12/2026": 2, "18/12/2026": 14 });
 });
 
 test("tela usa exibida; registro interno continua completo", () => {

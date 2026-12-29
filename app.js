@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, paginarNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.43.20261228.2105.80";
+const VERSAO = "1.44.20261228.2118.81";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2541,7 +2541,9 @@ function renderValores(alvo) {
   const a = ajustes();
   const prev = previsaoDaJanela(
     estado.dados.originais, estado.dados.movimentacoes, a, estado.refValores);
-  const liq = previsaoLiquida(prev.totalCentavos, a);
+  // IRRF pela tabela do mês do pagamento, mês seguinte ao fim da
+  // janela da folha, como no demonstrativo conferido (D108).
+  const liq = previsaoLiquida(prev.totalCentavos, a, somarDias(prev.janela.fim, 15).slice(0, 7));
   const linhas = [
     ["Diurna, dia de semana", prev.categorias.diurnaSemana],
     ["Diurna, fim de semana e feriado", prev.categorias.diurnaFds],
@@ -2555,6 +2557,7 @@ function renderValores(alvo) {
         <div class="mes" style="cursor:default">${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)}</div>
         <button class="seta" id="janela-seguinte" type="button" aria-label="Próxima janela">›</button>
       </div>
+      <div class="previsao-grade">
       <div class="previsao-destaque">
         <span class="previsao-rotulo">Valor bruto previsto</span>
         <strong class="previsao-total">${prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</strong>
@@ -2568,6 +2571,7 @@ function renderValores(alvo) {
         <tr class="total"><td>Total de descontos</td><td></td><td>${liq.totalDescontosCentavos === null ? "incompleto" : "-" + formatarReais(liq.totalDescontosCentavos)}</td></tr></table>`
         : `<span class="previsao-folha">Adicione um desconto abaixo para ver o líquido. Nenhum percentual é aplicado sozinho.</span>`}
         ${liq.erros.map((e) => `<div class="alerta amarelo">${esc(e)}</div>`).join("")}
+      </div>
       </div>
       ${linhas.length ? `
       <details class="previsao-detalhe"><summary>Detalhe por categoria</summary>
@@ -2607,7 +2611,8 @@ function renderValores(alvo) {
   // Alterado, não salvo; Atualizar ou Salvar grava só aquele
   // desconto; Cancelar volta aos valores salvos sem gravar.
   const lerDesconto = (d, i) => {
-    const tipo = document.getElementById(`desc-tipo-${i}`)?.value === "fixo" ? "fixo" : "percentual";
+    const tipoLido = document.getElementById(`desc-tipo-${i}`)?.value;
+    const tipo = tipoLido === "fixo" || tipoLido === "irrf" ? tipoLido : "percentual";
     const bruto = String(document.getElementById(`desc-valor-${i}`)?.value ?? "").trim().replace(/\./g, "").replace(",", ".");
     const numero = bruto === "" ? null : Number(bruto);
     return { id: d.id || `desconto-${i + 1}`,
@@ -2615,6 +2620,8 @@ function renderValores(alvo) {
       tipo, baseCalculo: document.getElementById(`desc-base-${i}`)?.value === "apos_primeiro" ? "apos_primeiro" : "bruto",
       percentual: tipo === "percentual" && Number.isFinite(numero) ? numero : null,
       valorCentavos: tipo === "fixo" && Number.isFinite(numero) ? Math.round(numero * 100) : null,
+      dependentes: tipo === "irrf" && Number.isFinite(numero) ? Math.max(0, Math.floor(numero)) : 0,
+      descontoSimplificado: tipo === "irrf" && !!document.getElementById(`desc-simplificado-${i}`)?.checked,
       ativo: !!document.getElementById(`desc-ativo-${i}`)?.checked };
   };
   const marcarDescontoAlterado = (i) => {
@@ -2627,7 +2634,9 @@ function renderValores(alvo) {
     document.getElementById(`desc-cancelar-${i}`)?.removeAttribute("disabled");
     const tipo = document.getElementById(`desc-tipo-${i}`)?.value;
     const base = cartao.querySelector(`[data-desconto-base="${i}"]`);
-    if (base) base.hidden = tipo === "fixo";
+    if (base) base.hidden = tipo === "fixo" || tipo === "irrf";
+    const simplificado = cartao.querySelector(`[data-desconto-simplificado="${i}"]`);
+    if (simplificado) simplificado.hidden = tipo !== "irrf";
   };
   alvo.querySelectorAll("[data-desconto-cartao] input, [data-desconto-cartao] select")
     .forEach((el) => {
@@ -2652,14 +2661,20 @@ function renderValores(alvo) {
       const cartao = alvo.querySelector(`[data-desconto-cartao="${indice}"]`);
       if (!cartao) return;
       document.getElementById(`desc-nome-${indice}`).value = d.nome || "";
-      document.getElementById(`desc-tipo-${indice}`).value = d.tipo === "fixo" ? "fixo" : "percentual";
-      document.getElementById(`desc-valor-${indice}`).value = d.tipo === "fixo"
+      document.getElementById(`desc-tipo-${indice}`).value = d.tipo === "fixo" || d.tipo === "irrf" ? d.tipo : "percentual";
+      document.getElementById(`desc-valor-${indice}`).value = d.tipo === "irrf"
+        ? String(Math.max(0, Math.floor(Number(d.dependentes) || 0)))
+        : d.tipo === "fixo"
         ? (Number.isFinite(d.valorCentavos) ? (d.valorCentavos / 100).toFixed(2).replace(".", ",") : "")
         : (Number.isFinite(d.percentual) ? String(d.percentual).replace(".", ",") : "");
+      const simplificadoEl = document.getElementById(`desc-simplificado-${indice}`);
+      if (simplificadoEl) simplificadoEl.checked = !!d.descontoSimplificado;
+      const simplificado = cartao.querySelector(`[data-desconto-simplificado="${indice}"]`);
+      if (simplificado) simplificado.hidden = d.tipo !== "irrf";
       const baseSel = document.getElementById(`desc-base-${indice}`);
       if (baseSel) baseSel.value = d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo" ? "apos_primeiro" : "bruto";
       const base = cartao.querySelector(`[data-desconto-base="${indice}"]`);
-      if (base) base.hidden = d.tipo === "fixo";
+      if (base) base.hidden = d.tipo === "fixo" || d.tipo === "irrf";
       document.getElementById(`desc-ativo-${indice}`).checked = d.ativo !== false;
       cartao.classList.remove("alterado");
       const estadoEl = cartao.querySelector(`[data-desconto-estado="${indice}"]`);

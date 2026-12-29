@@ -198,6 +198,7 @@ export function cabecalhoFecharPopup() {
 export function resumoDesconto(d = {}) {
   const nome = String(d.nome || "Desconto").trim() || "Desconto";
   if (d.tipo === "fixo") return Number.isFinite(d.valorCentavos) ? "Valor fixo" : "Valor fixo a preencher";
+  if (d.tipo === "irrf") return "Tabela oficial sobre bruto menos INSS";
   const pct = Number.isFinite(d.percentual) ? String(d.percentual).replace(".", ",") + "%" : "Percentual a preencher";
   const base = d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo" ? "saldo após o primeiro" : "bruto";
   return `${pct} sobre o ${base}`;
@@ -205,7 +206,8 @@ export function resumoDesconto(d = {}) {
 export function cartaoDescontoFolha(d = {}, i = 0) {
   const nome = String(d.nome || "Desconto").trim() || "Desconto";
   const ativo = d.ativo !== false;
-  const valor = d.tipo === "fixo"
+  const valor = d.tipo === "irrf" ? String(Math.max(0, Math.floor(Number(d.dependentes) || 0)))
+    : d.tipo === "fixo"
     ? (Number.isFinite(d.valorCentavos) ? (d.valorCentavos / 100).toFixed(2).replace(".", ",") : "")
     : (Number.isFinite(d.percentual) ? String(d.percentual).replace(".", ",") : "");
   return `<article class="desconto-cartao${ativo ? "" : " inativo"}" data-desconto-cartao="${i}">
@@ -218,17 +220,19 @@ export function cartaoDescontoFolha(d = {}, i = 0) {
     <div class="desconto-grade">
       <label class="campo">Tipo<select class="campo-editavel" id="desc-tipo-${i}">
         <option value="percentual" ${d.tipo !== "fixo" ? "selected" : ""}>Percentual</option>
-        <option value="fixo" ${d.tipo === "fixo" ? "selected" : ""}>Valor fixo</option></select></label>
-      <label class="campo">${d.tipo === "fixo" ? "Valor (R$)" : "Percentual (%)"}<input class="campo-editavel" type="text" inputmode="decimal" id="desc-valor-${i}" value="${valor}" placeholder="0"></label>
+        <option value="fixo" ${d.tipo === "fixo" ? "selected" : ""}>Valor fixo</option>
+        <option value="irrf" ${d.tipo === "irrf" ? "selected" : ""}>IRRF, tabela oficial</option></select></label>
+      <label class="campo" data-desconto-valor-rotulo="${i}">${d.tipo === "irrf" ? "Dependentes" : d.tipo === "fixo" ? "Valor (R$)" : "Percentual (%)"}<input class="campo-editavel" type="text" inputmode="decimal" id="desc-valor-${i}" value="${valor}" placeholder="0"></label>
     </div>
-    <label class="campo" data-desconto-base="${i}" ${d.tipo === "fixo" ? "hidden" : ""}>Base do cálculo<select class="campo-editavel" id="desc-base-${i}">
+    <label class="campo" data-desconto-base="${i}" ${d.tipo === "fixo" || d.tipo === "irrf" ? "hidden" : ""}>Base do cálculo<select class="campo-editavel" id="desc-base-${i}">
       <option value="bruto" ${d.baseCalculo !== "apos_primeiro" && d.baseCalculo !== "saldo" ? "selected" : ""}>Bruto previsto</option>
       <option value="apos_primeiro" ${d.baseCalculo === "apos_primeiro" || d.baseCalculo === "saldo" ? "selected" : ""}>Saldo após o primeiro desconto</option></select></label>
+    <label class="interruptor desconto-simplificado" data-desconto-simplificado="${i}" ${d.tipo === "irrf" ? "" : "hidden"}><span class="interruptor-texto">Desconto simplificado se for melhor</span><input type="checkbox" id="desc-simplificado-${i}" ${d.descontoSimplificado ? "checked" : ""}></label>
     <label class="interruptor desconto-ativo"><span class="interruptor-texto">Usar no líquido</span><input type="checkbox" id="desc-ativo-${i}" ${ativo ? "checked" : ""}></label>
     <div class="desconto-acoes">
       <span class="desconto-estado" data-desconto-estado="${i}" role="status">Salvo</span>
       <button class="botao botao-pequeno desconto-cancelar" type="button" id="desc-cancelar-${i}" data-cancelar-desconto="${i}" disabled>Cancelar</button>
-      <button class="botao botao-pequeno principal desconto-salvar" type="button" id="desc-salvar-${i}" data-salvar-desconto="${i}" disabled>${Number.isFinite(d.percentual) || Number.isFinite(d.valorCentavos) ? "Atualizar" : "Salvar"}</button>
+      <button class="botao botao-pequeno principal desconto-salvar" type="button" id="desc-salvar-${i}" data-salvar-desconto="${i}" disabled>${d.tipo === "irrf" || Number.isFinite(d.percentual) || Number.isFinite(d.valorCentavos) ? "Atualizar" : "Salvar"}</button>
     </div>
   </article>`;
 }

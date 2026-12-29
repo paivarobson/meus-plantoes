@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.44.20261228.2118.81", data: "28/12/2026",
+    melhorias: ["Valores agora prevê o IRRF pela tabela oficial, sobre o bruto menos o INSS, com a redução que vale a partir de 2026. Em Descontos da folha, adicione um desconto do tipo IRRF depois do INSS.", "A previsão de valores ficou mais fácil de ler no celular e no computador, com bruto e líquido bem separados."],
+    correcoes: [] },
   { versao: "1.43.20261228.2105.80", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Legenda sem repetir o azul do Extra. O dia continua mostrando Extra cedido quando o extra veio de colega."] },

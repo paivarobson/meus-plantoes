@@ -101,3 +101,24 @@ test("desconto: estado alterado, salvar atualizar, cancelar e tracinho (D104)", 
   assert.match(css, /\.desconto-cartao\.alterado\{/);
   assert.match(css, /\.desconto-acoes\{/);
 });
+
+
+test("IRRF tabela oficial fictício, base bruto menos INSS e redução 2026 (D108)", async () => {
+  const { calcularIRRF, previsaoLiquida: pl } = await import("../regras.js");
+  assert.equal(calcularIRRF(400000, 80000, { competencia: "2025-06" }).valorCentavos, 8584);
+  assert.equal(calcularIRRF(500000, 100000, { competencia: "2026-01" }).valorCentavos, 0);
+  const simp = calcularIRRF(300000, 10000, { competencia: "2025-06", descontoSimplificado: true });
+  assert.equal(simp.valorCentavos, 0); assert.equal(simp.simplificado, true);
+  const r = pl(400000, { descontosFolha: [
+    { nome: "Previdência", tipo: "percentual", percentual: 20, baseCalculo: "bruto", ativo: true },
+    { nome: "IRRF", tipo: "irrf", dependentes: 0, ativo: true }] }, "2025-06");
+  assert.equal(r.itens[1].valorCentavos, 8584);
+  assert.match(r.itens[1].base, /tabela oficial/);
+  const semInss = pl(400000, { descontosFolha: [{ nome: "IRRF", tipo: "irrf", ativo: true }] }, "2025-06");
+  assert.equal(semInss.liquidoCentavos, null); assert.ok(semInss.erros.length);
+  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(app, /previsao-grade/);
+  assert.match(css, /\.previsao-grade\{display:grid/);
+  assert.match(css, /@media \(max-width:640px\)\{\.previsao-grade/);
+});

@@ -52,7 +52,7 @@ export const AJUSTES_PADRAO = {
   janelaFimDia: 20,
   visaoCalendario: "mes", // "mes" | "linha_do_tempo"
   projecaoLigada: true, // mês futuro sem escala: trabalha 1, folga 2
-  descontosFolha: [], // [{id,nome,tipo:"percentual"|"fixo",percentual,valorCentavos,ativo}]
+  descontosFolha: [], // [{id,nome,tipo:"percentual"|"fixo"|"irrf",percentual,valorCentavos,dependentes,descontoSimplificado,ativo}]
   backupAutomaticoDrive: false,
   ultimoBackupDrive: "",
 };
@@ -680,13 +680,57 @@ export function previsaoDaJanela(originais, movimentacoes, ajustes, dataRef) {
   };
 }
 
+
+// IRRF pela tabela progressiva mensal oficial (D108). Fontes:
+// IN RFB 1.500/2014 atualizada (tabela de maio/2025) e Lei
+// 9.250/1995 art. 3º-A, incluído pela Lei 15.270/2025 (redução
+// a partir de janeiro/2026). Base do demonstrativo: bruto menos
+// INSS e dependentes; desconto simplificado só se configurado e
+// mais benéfico. Tabela pública oficial, nenhum dado pessoal.
+const TABELAS_IRRF = [
+  { desde: "2024-02", descontoSimplificadoCentavos: 56480, faixas: [
+    [225920, 0, 0], [282665, 7.5, 16944], [375105, 15, 38144],
+    [466468, 22.5, 66277], [Infinity, 27.5, 89600]] },
+  { desde: "2025-05", descontoSimplificadoCentavos: 60720, faixas: [
+    [242880, 0, 0], [282665, 7.5, 18216], [375105, 15, 39416],
+    [466468, 22.5, 67549], [Infinity, 27.5, 90873]] },
+];
+export function calcularIRRF(brutoCentavos, inssCentavos, opcoes = {}) {
+  if (!Number.isFinite(brutoCentavos) || !Number.isFinite(inssCentavos)) return null;
+  const competencia = String(opcoes.competencia || "2026-01").slice(0, 7);
+  const tabela = [...TABELAS_IRRF].reverse().find((t) => competencia >= t.desde) || TABELAS_IRRF[0];
+  const dependentes = Math.max(0, Math.floor(Number(opcoes.dependentes) || 0));
+  const imposto = (base) => {
+    const faixa = tabela.faixas.find(([limite]) => base <= limite);
+    return Math.max(0, Math.round(base * faixa[1] / 100) - faixa[2]);
+  };
+  const baseLegal = Math.max(0, brutoCentavos - inssCentavos - dependentes * 18959);
+  let baseCentavos = baseLegal, valorCentavos = imposto(baseLegal), simplificado = false;
+  if (opcoes.descontoSimplificado) {
+    const baseSimplificada = Math.max(0, brutoCentavos - tabela.descontoSimplificadoCentavos);
+    const valorSimplificado = imposto(baseSimplificada);
+    if (valorSimplificado < valorCentavos) {
+      baseCentavos = baseSimplificada; valorCentavos = valorSimplificado; simplificado = true;
+    }
+  }
+  let reducaoCentavos = 0;
+  if (competencia >= "2026-01" && valorCentavos > 0) {
+    if (brutoCentavos <= 500000) reducaoCentavos = Math.min(valorCentavos, 31289);
+    else if (brutoCentavos <= 735000)
+      reducaoCentavos = Math.min(valorCentavos, Math.max(0, Math.round(97862 - 0.133145 * brutoCentavos)));
+    valorCentavos -= reducaoCentavos;
+  }
+  const faixa = tabela.faixas.find(([limite]) => baseCentavos <= limite);
+  return { valorCentavos, baseCentavos, aliquota: faixa[1], simplificado, reducaoCentavos, competencia };
+}
+
 // Líquido previsto só com desconto configurado pela pessoa (D80).
 // Percentual incide sobre o bruto ou sobre o saldo após o primeiro
 // desconto ativo; fixo é valor da janela. "saldo" é nome antigo da
 // mesma base e continua aceito, para configuração já gravada não
 // mudar de base em silêncio.
 // Sem desconto ativo, líquido vem null: nunca inventar percentual.
-export function previsaoLiquida(brutoCentavos, ajustes) {
+export function previsaoLiquida(brutoCentavos, ajustes, competencia) {
   const a = ajustesComPadrao(ajustes);
   const lista = Array.isArray(a.descontosFolha) ? a.descontosFolha : [];
   const itens = [], erros = [];
@@ -695,7 +739,19 @@ export function previsaoLiquida(brutoCentavos, ajustes) {
   for (const d of lista) {
     if (!d || d.ativo === false) continue;
     const nome = String(d.nome || "Desconto").trim() || "Desconto";
-    if (d.tipo === "fixo") {
+    if (d.tipo === "irrf") {
+      if (saldoAposPrimeiroCentavos === null && brutoCentavos !== null)
+        erros.push(`Desconto "${nome}" é IRRF e precisa do INSS como primeiro desconto ativo.`);
+      const inssCentavos = brutoCentavos === null || saldoAposPrimeiroCentavos === null
+        ? null : brutoCentavos - saldoAposPrimeiroCentavos;
+      const r = inssCentavos === null ? null : calcularIRRF(brutoCentavos, inssCentavos,
+        { competencia, dependentes: d.dependentes, descontoSimplificado: d.descontoSimplificado });
+      const valor = r ? r.valorCentavos : null;
+      itens.push({ nome, tipo: "irrf", valorCentavos: valor,
+        base: r ? `tabela oficial, base ${formatarReais(r.baseCentavos)} (bruto menos INSS${r.simplificado ? ", desconto simplificado" : ""})${r.reducaoCentavos ? ", com redução de 2026" : ""}` : "tabela oficial sobre bruto menos INSS" });
+      if (saldoCentavos !== null && valor !== null) saldoCentavos -= valor;
+      if (saldoAposPrimeiroCentavos === null) saldoAposPrimeiroCentavos = saldoCentavos;
+    } else if (d.tipo === "fixo") {
       if (!Number.isFinite(d.valorCentavos) || d.valorCentavos < 0) { erros.push(`Desconto "${nome}" inválido nos Ajustes.`); continue; }
       const valor = Math.round(d.valorCentavos);
       itens.push({ nome, tipo: "fixo", valorCentavos: valor, base: "valor fixo da folha" });
