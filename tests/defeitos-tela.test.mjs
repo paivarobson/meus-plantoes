@@ -20,7 +20,8 @@ test("valores mostra total mesmo zerado", () => {
 
 test("previsão da folha: bruto em destaque, período claro, detalhe recolhível", () => {
   assert.match(app, /Valor bruto previsto/);
-  assert.match(app, /Folha de \$\{fmtDataCurta\(prev\.janela\.inicio\)\} a \$\{fmtData\(prev\.janela\.fim\)\}/);
+  assert.match(app, /previsao-periodo-texto">\$\{fmtDataCurta\(prev\.janela\.inicio\)\} a \$\{fmtDataCurta\(prev\.janela\.fim\)\}/);
+  assert.doesNotMatch(app, /Folha de \$\{fmtDataCurta/);
   assert.match(app, /<details class="previsao-detalhe"><summary>Detalhe por categoria<\/summary>/);
   assert.match(css, /\.previsao-total\{font-size:34px/);
   assert.match(css, /\.previsao-detalhe summary\{[^}]*min-height:44px/);

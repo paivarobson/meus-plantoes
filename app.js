@@ -23,7 +23,7 @@ import {
 import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, paginarNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.44.20261228.2118.81";
+const VERSAO = "1.44.20261228.2126.82";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -2552,23 +2552,22 @@ function renderValores(alvo) {
   ].filter(([, c]) => c.horas > 0);
   alvo.innerHTML = `
     <details class="cartao secao" open><summary>Previsão de valores</summary>
-      <div class="cal-cabecalho">
+      <div class="previsao-periodo">
         <button class="seta" id="janela-anterior" type="button" aria-label="Janela anterior">‹</button>
-        <div class="mes" style="cursor:default">${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)}</div>
+        <div class="previsao-periodo-texto">${fmtDataCurta(prev.janela.inicio)} a ${fmtDataCurta(prev.janela.fim)}</div>
         <button class="seta" id="janela-seguinte" type="button" aria-label="Próxima janela">›</button>
       </div>
       <div class="previsao-grade">
       <div class="previsao-destaque">
         <span class="previsao-rotulo">Valor bruto previsto</span>
         <strong class="previsao-total">${prev.totalCentavos === null ? "incompleto" : formatarReais(prev.totalCentavos)}</strong>
-        <span class="previsao-folha">Folha de ${fmtDataCurta(prev.janela.inicio)} a ${fmtData(prev.janela.fim)} · ${prev.plantoes} ${prev.plantoes === 1 ? "plantão" : "plantões"}</span>
+        <span class="previsao-folha">${prev.plantoes} ${prev.plantoes === 1 ? "plantão" : "plantões"} na folha</span>
       </div>
       <div class="previsao-destaque">
         <span class="previsao-rotulo">Valor líquido previsto</span>
         <strong class="previsao-total">${liq.liquidoCentavos === null ? (liq.configurado ? "incompleto" : "não configurado") : formatarReais(liq.liquidoCentavos)}</strong>
-        ${liq.configurado ? `<span class="previsao-folha">Base: bruto previsto menos ${liq.itens.map((i) => esc(i.nome) + " (" + esc(i.base) + ")").join(", ")}.</span>
-        <table class="valores">${liq.itens.map((i) => `<tr><td>${esc(i.nome)}</td><td>${esc(i.base)}</td><td>-${i.valorCentavos === null ? "incompleto" : formatarReais(i.valorCentavos)}</td></tr>`).join("")}
-        <tr class="total"><td>Total de descontos</td><td></td><td>${liq.totalDescontosCentavos === null ? "incompleto" : "-" + formatarReais(liq.totalDescontosCentavos)}</td></tr></table>`
+        ${liq.configurado ? `<div class="previsao-descontos">${liq.itens.map((i) => `<div class="previsao-desconto"><span class="previsao-desconto-info"><strong>${esc(i.nome)}</strong><small>${esc(i.base)}</small></span><span class="previsao-desconto-valor">-${i.valorCentavos === null ? "incompleto" : formatarReais(i.valorCentavos)}</span></div>`).join("")}
+        <div class="previsao-desconto total"><span class="previsao-desconto-info"><strong>Total de descontos</strong></span><span class="previsao-desconto-valor">${liq.totalDescontosCentavos === null ? "incompleto" : "-" + formatarReais(liq.totalDescontosCentavos)}</span></div></div>`
         : `<span class="previsao-folha">Adicione um desconto abaixo para ver o líquido. Nenhum percentual é aplicado sozinho.</span>`}
         ${liq.erros.map((e) => `<div class="alerta amarelo">${esc(e)}</div>`).join("")}
       </div>

@@ -837,3 +837,15 @@ table.valores th:nth-child(3),table.valores td:nth-child(3){width:30%}
 .previsao-grade .previsao-destaque{margin:10px 0 0;min-width:0}
 .previsao-grade table.valores td{overflow-wrap:anywhere}
 @media (max-width:640px){.previsao-grade{grid-template-columns:minmax(0,1fr)}}
+
+/* Previsão enxuta (D109): período curto inteiro entre as setas,
+   sem repetir período nem base em parágrafo; desconto em linha
+   com nome e base à esquerda e valor sem quebrar à direita. */
+.previsao-periodo{display:flex;align-items:center;gap:8px}
+.previsao-periodo-texto{flex:1;min-width:0;text-align:center;font-size:clamp(17px,5vw,21px);font-weight:700;white-space:nowrap}
+.previsao-descontos{width:100%;margin-top:10px;text-align:left}
+.previsao-desconto{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 2px;border-bottom:1px solid var(--borda)}
+.previsao-desconto-info{display:flex;flex-direction:column;gap:1px;min-width:0}
+.previsao-desconto-info small{font-size:13px;color:var(--texto-suave);text-wrap:pretty}
+.previsao-desconto-valor{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.previsao-desconto.total{border-bottom:none;font-weight:700}

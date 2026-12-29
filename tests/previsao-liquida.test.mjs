@@ -27,7 +27,8 @@ test("líquido: fixo, inativo e inválido", () => {
 test("tela mostra líquido, base e configuração", () => {
   const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
   assert.match(app, /Valor líquido previsto/);
-  assert.match(app, /Base: bruto previsto menos/);
+  assert.doesNotMatch(app, /Base: bruto previsto menos/);
+  assert.match(app, /previsao-descontos/);
   assert.match(app, /Nenhum percentual é aplicado sozinho/);
 });
 
