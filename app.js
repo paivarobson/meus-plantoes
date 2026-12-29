@@ -20,10 +20,10 @@ import {
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
 } from "./extras.js";
-import { NOVIDADES, temNovidadeNaoVista, agruparNovidadesPorData, paginarNovidadesPorData, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
+import { NOVIDADES, temNovidadeNaoVista, listarNovidades, paginarNovidades, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.44.20261228.2126.82";
+const VERSAO = "1.44.20261229.0815.1";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -565,22 +565,18 @@ async function novidadesDoPerfil() {
 }
 async function abrirNovidades() {
   const novidades = await novidadesDoPerfil();
-  // Paginação (D103): 20 versões por vez no total, Mostrar mais
-  // revela a próxima leva mantendo dia aberto e posição da folha.
+  // Paginação (D103/D110): lista direta de versões, sem agrupar
+  // por data, 20 por vez; Mostrar mais revela a próxima leva
+  // mantendo a posição da folha.
   let limiteNovidades = POR_PAGINA;
-  const diasAbertos = new Set();
   const htmlNovidades = () => {
-    const pagina = paginarNovidadesPorData(novidades, limiteNovidades);
+    const pagina = paginarNovidades(novidades, limiteNovidades);
     return `
     <h2 id="folha-titulo">Novidades</h2>
-    ${pagina.dias.map((dia, indice) => `
-      <details class="novidade-dia" data-novidade-dia="${esc(dia.data)}" ${(diasAbertos.size ? diasAbertos.has(dia.data) : indice === 0) ? "open" : ""}>
-        <summary>${esc(dia.data)}</summary>
-        ${dia.versoes.map((v) => `<div class="novidade-versao"><h4>Versão ${esc(v.exibida)}</h4>
-          ${v.melhorias.length ? `<h5>Melhorias</h5><ul>${v.melhorias.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
-          ${v.correcoes.length ? `<h5>Correções</h5><ul>${v.correcoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
-        </div>`).join("")}
-      </details>`).join("")}
+    ${pagina.versoes.map((v) => `<div class="novidade-versao"><h4>Versão ${esc(v.exibida)} <span class="novidade-data">${esc(v.data)}</span></h4>
+      ${v.melhorias.length ? `<h5>Melhorias</h5><ul>${v.melhorias.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
+      ${v.correcoes.length ? `<h5>Correções</h5><ul>${v.correcoes.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>` : ""}
+    </div>`).join("")}
     ${botaoMostrarMais({ id: "btn-mais-novidades", mostrar: pagina.temMais })}
     <button class="voltar-topo-novidades" id="btn-voltar-topo-novidades" type="button" aria-label="Voltar ao topo das Novidades" title="Voltar ao topo" hidden>↑</button>`;
   };
@@ -591,9 +587,6 @@ async function abrirNovidades() {
       folhaNovidades.scrollTo({ top: 0, behavior: reduzirMovimento ? "auto" : "smooth" });
     });
     document.getElementById("btn-mais-novidades")?.addEventListener("click", () => {
-      document.querySelectorAll(".novidade-dia").forEach((d) => {
-        if (d.open) diasAbertos.add(d.dataset.novidadeDia); else diasAbertos.delete(d.dataset.novidadeDia);
-      });
       const rolagem = folhaNovidades.scrollTop;
       limiteNovidades += POR_PAGINA;
       document.getElementById("folha-conteudo").innerHTML = htmlNovidades();

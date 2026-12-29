@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.44.20261229.0815.1", data: "29/12/2026",
+    melhorias: ["Novidades agora é uma lista direta de versões, sem agrupar por data. Continuam aparecendo 20 versões por vez, com Mostrar mais para ver as anteriores."],
+    correcoes: [] },
   { versao: "1.44.20261228.2126.82", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Previsão de valores mais limpa no celular: período inteiro sem corte, sem repetir período e base, e cada desconto numa linha fácil de ler."] },
@@ -352,14 +355,14 @@ export function temNovidadeNaoVista(versaoAtual, ultimaVista) {
   return ultimaVista !== versaoAtual;
 }
 
-// Agrupa por data (dia master, mais nova primeiro). Dentro do dia,
-// cada versão mantida e, dentro de cada versão, Melhorias e
-// Correções separados (correção pedida pelo dono em 28/12/2026).
-export function agruparNovidadesPorData(novidades) {
-  const dias = [];
+// Lista direta de versões (D110, sem agrupamento por data),
+// mais nova primeiro. Dentro de cada versão, Melhorias e
+// Correções separados. A data fica no cabeçalho da versão.
+export function listarNovidades(novidades) {
   const totalPorData = new Map();
   for (const n of novidades) totalPorData.set(n.data, (totalPorData.get(n.data) || 0) + 1);
   const posicaoPorData = new Map();
+  const versoes = [];
   for (const n of novidades) {
     const posicao = posicaoPorData.get(n.data) || 0;
     posicaoPorData.set(n.data, posicao + 1);
@@ -369,32 +372,19 @@ export function agruparNovidadesPorData(novidades) {
     // servidor) conta na sequência do dia, mas não aparece.
     if (n.interna || (n.somenteAdmin && !n.melhorias.length && !n.correcoes.length)) continue;
     if (!n.melhorias.length && !n.correcoes.length) continue;
-    let dia = dias.find((d) => d.data === n.data);
-    if (!dia) { dia = { data: n.data, versoes: [] }; dias.push(dia); }
-    dia.versoes.push({ versao: n.versao, exibida: versaoExibida(n.versao, sequencia),
+    versoes.push({ versao: n.versao, data: n.data, exibida: versaoExibida(n.versao, sequencia),
       melhorias: [...n.melhorias], correcoes: [...n.correcoes] });
   }
-  return dias;
+  return versoes;
 }
 
-// Paginação das Novidades (D103): limite é do total de versões
-// exibidas, 20 por vez, não de cada dia. O dia cortado pelo limite
-// continua no lugar com as versões que couberam; Mostrar mais
-// completa aquele dia antes de seguir para os dias anteriores.
-// Dia e versão dentro dele nunca se separam.
-export function paginarNovidadesPorData(novidades, limite = 20) {
-  const dias = agruparNovidadesPorData(novidades);
-  const totalVersoes = dias.reduce((n, d) => n + d.versoes.length, 0);
-  let restantes = Math.max(limite || 0, 0);
-  const visiveis = [];
-  for (const dia of dias) {
-    if (restantes <= 0) break;
-    const versoes = dia.versoes.slice(0, restantes);
-    restantes -= versoes.length;
-    if (versoes.length) visiveis.push({ data: dia.data, versoes });
-  }
-  const versoesVisiveis = visiveis.reduce((n, d) => n + d.versoes.length, 0);
-  return { dias: visiveis, totalVersoes, versoesVisiveis, temMais: versoesVisiveis < totalVersoes };
+// Paginação das Novidades (D103, mantida na D110): 20 versões
+// por vez no total; Mostrar mais revela a próxima leva.
+export function paginarNovidades(novidades, limite = 20) {
+  const todas = listarNovidades(novidades);
+  const versoes = todas.slice(0, Math.max(limite || 0, 0));
+  return { versoes, totalVersoes: todas.length,
+    versoesVisiveis: versoes.length, temMais: versoes.length < todas.length };
 }
 
 // Para rodapé, Conta e Auditoria: acha a sequência registrada da

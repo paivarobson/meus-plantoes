@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { NOVIDADES, agruparNovidadesPorData, mesclarNovidades } from "../novidades.js";
+import { NOVIDADES, listarNovidades, mesclarNovidades } from "../novidades.js";
 const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 const regras = readFileSync(new URL("../firestore.rules", import.meta.url), "utf8");
 const publicar = readFileSync(new URL("../tools/publicar-versao.mjs", import.meta.url), "utf8");
@@ -15,8 +15,7 @@ test("arquivo público de Novidades não vaza função de administrador (D78)", 
   assert.ok(soAdmin.length >= 5);
   for (const n of soAdmin) assert.equal(n.melhorias.length + n.correcoes.length, 0, n.versao);
   // Perfil comum não vê essas versões na tela.
-  const visiveis = agruparNovidadesPorData(NOVIDADES)
-    .flatMap((d) => d.versoes.map((v) => v.versao));
+  const visiveis = listarNovidades(NOVIDADES).map((v) => v.versao);
   for (const n of soAdmin) assert.ok(!visiveis.includes(n.versao), n.versao);
 });
 
@@ -41,9 +40,9 @@ test("mesclar junta item do servidor só na versão certa", () => {
   const mescladas = mesclarNovidades(comuns, [
     { versao: "1.0.20261228.1200.2", data: "28/12/2026", melhorias: ["Item só de quem administra."], correcoes: [] },
   ]);
-  const dias = agruparNovidadesPorData(mescladas);
-  assert.deepEqual(dias[0].versoes.map((v) => v.exibida), ["1.0.20261228.2", "1.0.20261228.1"]);
-  assert.match(dias[0].versoes[0].melhorias[0], /só de quem administra/);
+  const versoes = listarNovidades(mescladas);
+  assert.deepEqual(versoes.map((v) => v.exibida), ["1.0.20261228.2", "1.0.20261228.1"]);
+  assert.match(versoes[0].melhorias[0], /só de quem administra/);
   // Sem servidor, comum continua sem o item.
-  assert.equal(agruparNovidadesPorData(comuns)[0].versoes.length, 1);
+  assert.equal(listarNovidades(comuns).length, 1);
 });
