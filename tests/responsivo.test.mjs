@@ -65,12 +65,13 @@ test("larguras 320, 393, 768 e 1280 sem quebra nos blocos principais", () => {
   assert.ok(css.includes("@media (min-width:1200px)"));
 });
 
-test("Extra cedido inteiro no calendário, legenda e lista", () => {
+test("Extra cedido inteiro no calendário e lista, legenda só Extra", () => {
   const app = ler("app.js");
   const css = ler("styles.css");
   assert.match(app, /rotulo === "Extra · cedido"/);
   assert.match(app, /rotulo-duplo"><span>Extra<\/span><span class="rotulo-sub">cedido<\/span>/);
-  assert.match(app, /amostra extra"><\/i>Extra cedido/);
+  assert.doesNotMatch(app, /amostra extra"><\/i>Extra cedido/);
+  assert.equal((app.match(/amostra extra/g)||[]).length,1);
   assert.match(css, /\.dia \.rotulo-duplo\{display:flex;flex-direction:column/);
   assert.match(css, /\.tempo-dia \.detalhe\{display:flex;flex-direction:column/);
 });

@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.43.20261228.2105.80", data: "28/12/2026",
+    melhorias: [],
+    correcoes: ["Legenda sem repetir o azul do Extra. O dia continua mostrando Extra cedido quando o extra veio de colega."] },
   { versao: "1.43.20261228.2049.79", data: "28/12/2026",
     melhorias: [],
     correcoes: ["Ao lançar a escala do mês, a marca de hoje agora tem cor diferente do dia selecionado."] },
