@@ -14,7 +14,7 @@ test("confirmação de e-mail renova o token antes de entrar", () => {
   assert.ok(botao.includes("await entrarNaConta()"), "botão aguarda a entrada");
   assert.ok(botao.includes("aviso(mensagemErro(e))"), "erro aparece para a pessoa");
   const entrar = app.slice(app.indexOf("async function entrarNaConta()"));
-  assert.ok(entrar.includes("await usuario.getIdToken(true)"),
+  assert.ok(entrar.includes("await comLimite(usuario.getIdToken(true), 5000)"),
     "entrarNaConta renova o token antes do Firestore");
 });
 

@@ -65,9 +65,15 @@ self.addEventListener("install", (event) => {
     // Arquivo a arquivo, tolerante: um arquivo faltando ou uma falha
     // de rede num item nunca derruba a instalação offline inteira.
     // O que faltar entra no cache no primeiro uso com internet.
-    await Promise.allSettled(
-      [...ARQUIVOS, ...SDK_FIREBASE].map((url) => cache.add(new Request(new URL(url, self.location.href), { cache: "reload" }))),
-    );
+    const guardar = (url) => cache.add(new Request(new URL(url, self.location.href), { cache: "reload" }));
+    await Promise.allSettled([...ARQUIVOS, ...SDK_FIREBASE].map(guardar));
+    // SDK é o que permite abrir a sessão offline: tenta de novo o
+    // que faltou, sem derrubar a instalação se a rede falhar.
+    for (const url of SDK_FIREBASE) {
+      if (!(await cache.match(url))) {
+        try { await guardar(url); } catch { /* entra no primeiro uso com internet */ }
+      }
+    }
     await self.skipWaiting();
   })());
 });
@@ -132,7 +138,14 @@ self.addEventListener("fetch", (event) => {
       const alvo = forcada
         ? url.pathname + "?atualizar=" + Date.now()
         : event.request;
-      const resposta = await fetch(alvo, { cache: "no-store" });
+      // Rede lenta ou sem internet de verdade não trava a abertura:
+      // espera curta e cai para a cópia guardada (D117). Atualização
+      // forçada continua esperando a rede, para não voltar código velho.
+      const buscar = fetch(alvo, { cache: "no-store" });
+      const resposta = forcada ? await buscar : await Promise.race([
+        buscar,
+        new Promise((_, rejeitar) => setTimeout(() => rejeitar(new Error("timeout")), 2500)),
+      ]);
       // Só guarda resposta boa: erro do servidor não vira "offline".
       if (resposta.ok) await cache.put(event.request, resposta.clone());
       limparCachesAntigos(nome).catch(() => {});

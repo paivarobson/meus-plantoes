@@ -553,3 +553,29 @@ export function iniciaisDoNome(nome) {
   const partes = String(nome || "").trim().split(/\s+/).filter(Boolean);
   return partes.slice(0, 2).map((x) => x[0].toUpperCase()).join("") || "PU";
 }
+
+// ---------- sessão local offline (D117) ----------
+// Depois de entrar uma vez com internet, o aparelho guarda a sessão
+// aprovada e os dados locais. Sem rede, o aplicativo abre nessa
+// sessão em vez de pedir login de novo. Sair apaga a cópia local.
+export function sessaoLocalValida(sessao, uidEsperado = "") {
+  if (!sessao || typeof sessao !== "object") return false;
+  const uid = String(sessao.usuario?.uid || "");
+  if (!uid || (uidEsperado && uid !== uidEsperado)) return false;
+  if (sessao.usuario?.emailVerified === false) return false;
+  const aprovada = sessao.perfil?.status === "approved" || sessao.ehAdmin === true;
+  if (!aprovada) return false;
+  const dados = sessao.dados;
+  return !!dados && typeof dados === "object"
+    && Array.isArray(dados.originais) && Array.isArray(dados.movimentacoes)
+    && !!dados.ajustes && typeof dados.ajustes === "object";
+}
+export function erroDeRede(codigoOuMensagem) {
+  const texto = String(codigoOuMensagem?.code || codigoOuMensagem?.message || codigoOuMensagem || "").toLowerCase();
+  return /network|unavailable|failed to fetch|load failed|offline|timeout|timed out|deadline|aborted|internal/.test(texto);
+}
+export function decidirAberturaSemServidor({ sessao, uidEsperado = "", online = true, erro = null } = {}) {
+  if (!sessaoLocalValida(sessao, uidEsperado)) return "entrar";
+  if (!online || erroDeRede(erro)) return "local";
+  return "entrar";
+}

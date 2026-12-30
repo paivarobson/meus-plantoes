@@ -19,11 +19,12 @@ import {
   aplicarRetencaoAuditoria, RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA,
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
   FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza, presencaUsuario,
+  sessaoLocalValida, decidirAberturaSemServidor, erroDeRede,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, listarNovidades, paginarNovidades, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.45.20261229.2219.5";
+const VERSAO = "1.45.20261230.1755.1";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -66,7 +67,7 @@ async function carregarUltimoBackup(uid) {
 // online agora até 2 minutos, ativo recentemente até 15 minutos,
 // depois último acesso com data e hora de Fortaleza.
 async function registrarPresenca() {
-  if (!estado.usuario || document.visibilityState === "hidden") return;
+  if (!estado.usuario || !estado.fb || !navigator.onLine || document.visibilityState === "hidden") return;
   try {
     const { fsMod, db } = estado.fb;
     const agora = new Date().toISOString();
@@ -92,6 +93,83 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("online", registrarPresenca);
 
+// Sessão local offline (D117): depois de entrar aprovado com
+// internet, o aparelho guarda perfil e dados locais. Sem rede, abre
+// nessa sessão em vez de pedir login. Sair apaga a cópia. Mudança
+// feita offline fica marcada pendente e sobe ao reconectar, sem ser
+// sobrescrita pela leitura do servidor.
+const CHAVE_SESSAO_LOCAL = "mp-sessao-local-v1";
+function lerSessaoLocal(uidEsperado = "") {
+  try {
+    const sessao = JSON.parse(localStorage.getItem(CHAVE_SESSAO_LOCAL) || "null");
+    return sessaoLocalValida(sessao, uidEsperado) ? sessao : null;
+  } catch { return null; }
+}
+function guardarSessaoLocal(pendente = estado.pendenteSincronizarLocal) {
+  if (estado.modoVerComo || !estado.usuario?.uid || !estado.dados) return false;
+  if (!(estado.perfil?.status === "approved" || estado.ehAdmin)) return false;
+  try {
+    localStorage.setItem(CHAVE_SESSAO_LOCAL, JSON.stringify({
+      usuario: { uid: estado.usuario.uid, email: estado.usuario.email || "",
+        emailVerified: estado.usuario.emailVerified !== false },
+      perfil: estado.perfil || null, ehAdmin: !!estado.ehAdmin,
+      dados: estado.dados, ultimoBackup: estado.ultimoBackup || null,
+      versaoDadosServidor: estado.versaoDadosServidor || "",
+      baseAtualizadoEm: estado.baseAtualizadoEm || "",
+      pendente: !!pendente, salvoEm: new Date().toISOString(),
+    }));
+    estado.pendenteSincronizarLocal = !!pendente;
+    return true;
+  } catch { return false; }
+}
+function limparSessaoLocal() {
+  try { localStorage.removeItem(CHAVE_SESSAO_LOCAL); } catch { /* sem armazenamento */ }
+  estado.sessaoLocalOffline = false;
+  estado.pendenteSincronizarLocal = false;
+}
+function abrirSessaoLocal(sessao = lerSessaoLocal()) {
+  if (!sessaoLocalValida(sessao)) return false;
+  estado.usuario = { ...sessao.usuario };
+  estado.perfil = sessao.perfil || null;
+  estado.ehAdmin = !!sessao.ehAdmin;
+  estado.dados = JSON.parse(JSON.stringify(sessao.dados));
+  estado.ultimoBackup = sessao.ultimoBackup || null;
+  estado.versaoDadosServidor = sessao.versaoDadosServidor || "";
+  estado.baseAtualizadoEm = sessao.baseAtualizadoEm || "";
+  estado.pendenteSincronizarLocal = !!sessao.pendente;
+  estado.ultimoJson = JSON.stringify(estado.dados);
+  estado.sessaoLocalOffline = true;
+  estado.erroEntrar = "";
+  if (estado.dados.primeiroUsoFeito) estado.tela = "principal";
+  else if (estado.ehAdmin) { estado.aba = estado.fb ? "administracao" : "calendario"; estado.tela = "principal"; }
+  else estado.tela = "primeiro-uso";
+  render();
+  aviso("Sem conexão. Abrindo com a sessão e os dados guardados neste aparelho.");
+  return true;
+}
+function comLimite(promessa, ms) {
+  return Promise.race([promessa,
+    new Promise((_, rejeitar) => setTimeout(
+      () => rejeitar(Object.assign(new Error("timeout"), { code: "unavailable" })), ms))]);
+}
+// Leitura da partida: cache do aparelho primeiro sem rede; com rede,
+// espera curta pelo servidor e cai para o cache, sem travar nem
+// jogar pessoa autenticada para a tela de entrar.
+async function lerDocComCache(ref) {
+  const { fsMod } = estado.fb;
+  if (!navigator.onLine && fsMod.getDocFromCache) {
+    try { return await fsMod.getDocFromCache(ref); } catch { /* segue para a tentativa normal */ }
+  }
+  try {
+    return await comLimite(fsMod.getDoc(ref), 5000);
+  } catch (e) {
+    if (fsMod.getDocFromCache) {
+      try { return await fsMod.getDocFromCache(ref); } catch { /* sem cache: erro original */ }
+    }
+    throw e;
+  }
+}
+
 const estado = {
   tela: "carregando", // config | entrar | verificar-email | sem-convite | desativada | primeiro-uso | principal
   usuario: null,
@@ -109,6 +187,7 @@ const estado = {
   erroConvite: "",
   ultimoCodigoGerado: null, // { email, codigo } para o administrador copiar
   sincronizando: false, ultimoBackup: null, ultimoBackupVerComo: null, presencaTimer: null,
+  sessaoLocalOffline: false, pendenteSincronizarLocal: false,
   atualizadoAgoraEm: 0, // quando mudança de outro aparelho chegou
   versaoDadosServidor: "", // versão que gravou os dados no servidor
   versaoNovaDetectada: null,
@@ -654,6 +733,12 @@ async function iniciarFirebase() {
   ]);
   const app = appMod.initializeApp(FIREBASE_CONFIG);
   const auth = authMod.getAuth(app);
+  // Sessão guardada no aparelho, explícito: fechar e reabrir, mesmo
+  // offline, mantém a pessoa dentro (D117).
+  try {
+    if (authMod.setPersistence && authMod.browserLocalPersistence)
+      await authMod.setPersistence(auth, authMod.browserLocalPersistence);
+  } catch { /* persistência padrão do navegador continua valendo */ }
   let db;
   try {
     // Cache offline persistente: abre e registra sem internet,
@@ -669,13 +754,33 @@ async function iniciarFirebase() {
   estado.fb = { authMod, fsMod, auth, db };
   escutarVersaoPublicada();
   authMod.onAuthStateChanged(auth, (usuario) => {
-    estado.usuario = usuario;
     if (!usuario) {
+      // Sem usuário restaurado e sem rede: sessão local aprovada abre
+      // os dados do aparelho em vez de pedir login (D117). Com rede,
+      // ausência de usuário é saída de verdade e limpa a cópia.
+      const sessao = lerSessaoLocal();
+      if (decidirAberturaSemServidor({ sessao, online: navigator.onLine }) === "local") {
+        abrirSessaoLocal(sessao);
+        return;
+      }
+      limparSessaoLocal();
+      estado.usuario = null;
       estado.dados = null;
       estado.tela = "entrar";
       render();
     } else {
+      estado.usuario = usuario;
       entrarNaConta().catch((e) => {
+        // Falha de rede na partida nunca desloga quem já entrou:
+        // abre a sessão local do mesmo usuário, se houver.
+        const sessao = lerSessaoLocal(usuario.uid);
+        if (decidirAberturaSemServidor(
+          { sessao, uidEsperado: usuario.uid, online: navigator.onLine, erro: e }) === "local") {
+          estado.usuario = usuario;
+          abrirSessaoLocal(sessao);
+          estado.usuario = usuario;
+          return;
+        }
         estado.erroEntrar = mensagemErro(e);
         estado.tela = "entrar";
         render();
@@ -865,13 +970,18 @@ async function entrarNaConta() {
   // Depois de confirmar o e-mail, o token antigo ainda diz
   // email_verified=false e o Firestore recusa tudo em silêncio.
   // Renovar o token antes de qualquer leitura/gravação.
-  try { await usuario.getIdToken(true); } catch { if (navigator.onLine) throw new Error("Não foi possível renovar a sessão."); }
+  // Renovar token exige rede. Falha aqui não desloga: segue com a
+  // sessão guardada e o cache do aparelho; leitura do servidor
+  // confere de verdade quando houver conexão (D117).
+  if (navigator.onLine) {
+    try { await comLimite(usuario.getIdToken(true), 5000); } catch { /* segue com cache/sessão local */ }
+  }
   const email = (usuario.email || "").toLowerCase();
   const agora = new Date().toISOString();
 
   // Administrador é quem tem documento em admins/{uid} (criado no console).
   try {
-    const adminSnap = await fsMod.getDoc(fsMod.doc(db, "admins", usuario.uid));
+    const adminSnap = await lerDocComCache(fsMod.doc(db, "admins", usuario.uid));
     estado.ehAdmin = adminSnap.exists();
   } catch {
     estado.ehAdmin = false;
@@ -880,14 +990,26 @@ async function entrarNaConta() {
   // Cadastro: nasce usuaria/pending; aprovação é do administrador ou
   // pelo resgate de convite por e-mail.
   const perfilRef = fsMod.doc(db, "profiles", usuario.uid);
-  let perfilSnap = await fsMod.getDoc(perfilRef);
+  let perfilSnap;
+  try {
+    perfilSnap = await lerDocComCache(perfilRef);
+  } catch (e) {
+    const sessao = lerSessaoLocal(usuario.uid);
+    if (!sessao || !erroDeRede(e)) throw e;
+    estado.ehAdmin = !!sessao.ehAdmin;
+    perfilSnap = { exists: () => true, data: () => sessao.perfil };
+  }
   estado.perfilNovo = !perfilSnap.exists();
+  if (estado.perfilNovo && !navigator.onLine) {
+    throw Object.assign(new Error("Sem conexão para concluir o cadastro."),
+      { code: "auth/network-request-failed" });
+  }
   if (estado.perfilNovo) {
     await fsMod.setDoc(perfilRef, {
       email, nome: nomeCadastroGuardado(email), role: "usuaria",
       status: "pending", criadoEm: agora, atualizadoEm: agora,
     });
-    perfilSnap = await fsMod.getDoc(perfilRef);
+    perfilSnap = await lerDocComCache(perfilRef);
   }
   estado.perfil = perfilSnap.data();
   // Nome digitado ao criar a conta, confirmado por ela, completa o
@@ -983,7 +1105,16 @@ async function entrarNaConta() {
 
   const ref = fsMod.doc(db, "users", usuario.uid);
   estado.fb.docRef = ref;
-  const snap = await fsMod.getDoc(ref);
+  let snap;
+  try {
+    snap = await lerDocComCache(ref);
+  } catch (e) {
+    const sessao = lerSessaoLocal(usuario.uid);
+    if (!sessao || !erroDeRede(e)) throw e;
+    snap = { exists: () => true, data: () => ({
+      ...sessao.dados, atualizadoEm: sessao.baseAtualizadoEm || "",
+    }) };
+  }
   if (snap.exists()) {
     const d = snap.data();
     estado.versaoDadosServidor = d.ajustes?.versaoGravacao || d.versaoGravacao || "";
@@ -999,7 +1130,19 @@ async function entrarNaConta() {
     state_dados_vazio();
   }
   estado.ultimoJson = JSON.stringify(estado.dados);
-  await aplicarConfiguracaoPendente(usuario.uid);
+  // Mudança feita offline neste aparelho não é sobrescrita pela
+  // leitura ao reconectar: ela volta para a tela e sobe pelo salvar,
+  // que confere se o servidor mudou desde a base guardada.
+  const sessaoPendente = lerSessaoLocal(usuario.uid);
+  if (sessaoPendente?.pendente
+      && JSON.stringify(sessaoPendente.dados) !== estado.ultimoJson) {
+    estado.dados = JSON.parse(JSON.stringify(sessaoPendente.dados));
+    estado.baseAtualizadoEm = sessaoPendente.baseAtualizadoEm || estado.baseAtualizadoEm;
+    estado.ultimoJson = JSON.stringify(estado.dados);
+    estado.pendenteSincronizarLocal = true;
+    salvar().then((ok) => { if (ok) guardarSessaoLocal(false); });
+  }
+  if (navigator.onLine) await aplicarConfiguracaoPendente(usuario.uid);
   if (estado.dados.primeiroUsoFeito) {
     estado.tela = "principal";
   } else if (estado.ehAdmin) {
@@ -1010,6 +1153,8 @@ async function entrarNaConta() {
     estado.tela = "primeiro-uso";
   }
   await abrirCalendarioPadraoSeHouver();
+  estado.sessaoLocalOffline = false;
+  guardarSessaoLocal(estado.pendenteSincronizarLocal);
   render();
   // Acompanha mudanças de outro aparelho e o estado de sincronização.
   if (estado.fb.pararEscuta) estado.fb.pararEscuta();
@@ -1040,6 +1185,7 @@ async function entrarNaConta() {
     if (json !== estado.ultimoJson) {
       estado.dados = novo;
       estado.ultimoJson = json;
+      guardarSessaoLocal(false);
       estado.atualizadoAgoraEm = Date.now();
       if (estado.tela === "principal") render();
       atualizarEstadoSync();
@@ -1178,6 +1324,14 @@ async function tentarBackupAutomatico() {
 // no aparelho e envia quando a conexão voltar.
 let filaSalvar = Promise.resolve();
 function salvar() {
+  // Sem servidor carregado (partida offline): guarda no aparelho
+  // como pendente e sobe ao reconectar, sem perder a mudança.
+  if (!estado.fb) {
+    estado.ultimoJson = JSON.stringify(estado.dados);
+    guardarSessaoLocal(true);
+    aviso("Sem conexão. Mudança guardada neste aparelho e sincroniza ao voltar.");
+    return Promise.resolve(true);
+  }
   // Simulação fiel: a função roda na cópia e responde como se
   // salvasse, mas nada sai do aparelho nem grava no servidor.
   if (estado.modoVerComo) return Promise.resolve(true);
@@ -1267,7 +1421,8 @@ async function salvarAgora(pretendido) {
     estado.dados = dados;
     estado.ultimoJson = jsonFinal;
     estado.baseAtualizadoEm = agoraIso;
-    gravar.catch((e) => aviso(mensagemErro(e)));
+    guardarSessaoLocal(true);
+    gravar.then(() => guardarSessaoLocal(false)).catch((e) => aviso(mensagemErro(e)));
     tentarBackupAutomatico();
     return true;
   }
@@ -1284,6 +1439,7 @@ async function salvarAgora(pretendido) {
   estado.dados = dados;
   estado.ultimoJson = jsonFinal;
   estado.baseAtualizadoEm = agoraIso;
+  guardarSessaoLocal(false);
   tentarBackupAutomatico();
   return true;
 }
@@ -1291,9 +1447,19 @@ async function salvarAgora(pretendido) {
 async function sair() {
   if (estado.modoVerComo) { sairModoVerComo(); return; }
   localStorage.removeItem("mp-convite-codigo");
+  limparSessaoLocal();
   fecharFolha();
   if (estado.fb?.pararEscuta) estado.fb.pararEscuta();
-  await estado.fb.authMod.signOut(estado.fb.auth);
+  if (estado.fb?.authMod && estado.fb?.auth) {
+    await estado.fb.authMod.signOut(estado.fb.auth);
+  } else {
+    estado.usuario = null;
+    estado.dados = null;
+    estado.perfil = null;
+    estado.ehAdmin = false;
+    estado.tela = "entrar";
+    render();
+  }
 }
 
 // ---------- telas de entrada ----------
@@ -3114,6 +3280,11 @@ async function abrirCalendarioPadraoSeHouver(forcar = false) {
 }
 
 async function renderAdministracao(alvo) {
+  if (!estado.fb) {
+    alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
+      <p class="suave">Sem conexão agora. A agenda guardada neste aparelho continua aberta no calendário; a Administração volta quando a internet voltar.</p></section>`;
+    return;
+  }
   alvo.innerHTML = `<section class="cartao"><h2>Administração</h2>
     <p class="suave">Carregando cadastros…</p></section>`;
   const { fsMod, db } = estado.fb;
@@ -3632,13 +3803,33 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => aviso("Offline não pôde ser preparado neste aparelho."));
 }
 
+let promessaFirebase = null;
+async function tentarIniciarFirebase() {
+  if (promessaFirebase || estado.fb) return;
+  promessaFirebase = iniciarFirebase();
+  promessaFirebase.catch(() => { promessaFirebase = null; });
+  try {
+    await comLimite(promessaFirebase, 8000);
+  } catch (e) {
+    const sessao = lerSessaoLocal();
+    if (decidirAberturaSemServidor(
+      { sessao, online: navigator.onLine, erro: e }) === "local") {
+      if (estado.tela !== "principal") abrirSessaoLocal(sessao);
+    } else if (estado.tela !== "principal") {
+      estado.erroEntrar = "Não foi possível carregar o servidor de contas. Confira a conexão e recarregue.";
+      estado.tela = "entrar";
+      render();
+    }
+  }
+}
+window.addEventListener("online", () => { tentarIniciarFirebase(); });
 if (!firebaseConfigurado()) {
   estado.tela = "config";
   render();
 } else {
-  iniciarFirebase().catch(() => {
-    estado.erroEntrar = "Não foi possível carregar o servidor de contas. Confira a conexão e recarregue.";
-    estado.tela = "entrar";
-    render();
-  });
+  // Sem rede na partida: sessão e dados locais abrem já, sem esperar
+  // SDK nem servidor. O Firebase tenta em segundo plano e assume
+  // quando a conexão voltar (D117).
+  if (!navigator.onLine) abrirSessaoLocal();
+  tentarIniciarFirebase();
 }

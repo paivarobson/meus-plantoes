@@ -17,6 +17,9 @@
 // administra; quem administra vê o item vindo do servidor.
 import { versaoExibida } from "./componentes.js";
 export const NOVIDADES = [
+  { versao: "1.45.20261230.1755.1", data: "30/12/2026",
+    melhorias: [],
+    correcoes: ["Sem internet, o aplicativo agora abre direto na sua agenda com a sessão e os dados guardados neste aparelho, sem pedir login de novo. Mudança feita sem conexão fica guardada e sincroniza quando a internet voltar."] },
   { versao: "1.45.20261229.2219.5", data: "29/12/2026", somenteAdmin: true,
     melhorias: [], correcoes: [] },
   { versao: "1.44.20261229.1020.4", data: "29/12/2026",
