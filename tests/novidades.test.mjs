@@ -8,7 +8,7 @@ test("versão atual nasce junto: item de usuário ou só interna", () => {
   assert.equal(NOVIDADES[0].versao, versao);
   // Só interna: sem item de usuário, registro completo no changelog
   // interno; de usuário: pelo menos um item em linguagem simples.
-  if (NOVIDADES[0].interna) assert.equal(NOVIDADES[0].melhorias.length + NOVIDADES[0].correcoes.length, 0);
+  if (NOVIDADES[0].interna || NOVIDADES[0].somenteAdmin) assert.equal(NOVIDADES[0].melhorias.length + NOVIDADES[0].correcoes.length, 0);
   else assert.ok(NOVIDADES[0].melhorias.length + NOVIDADES[0].correcoes.length);
 });
 test("formato separado em Melhorias e Correções, retroativo desde 18/12", () => {

@@ -12,5 +12,5 @@ test("Conta permite editar o nome e salva no perfil", () => {
 });
 test("regras permitem a própria pessoa mudar só nome e foto", () => {
   const regras = ler("firestore.rules");
-  assert.match(regras, /dono\(uid\)[\s\S]*?hasOnly\(\['nome', 'foto', 'atualizadoEm'\]\)/);
+  assert.match(regras, /dono\(uid\)[\s\S]*?hasOnly\(\['nome', 'foto', 'atualizadoEm', 'ultimoAcessoEm'\]\)/);
 });

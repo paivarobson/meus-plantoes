@@ -52,7 +52,7 @@ test("foto opcional comprimida, removível, iniciais sem foto", () => {
 test("regras: só a pessoa muda a própria foto, admin não", () => {
   const regras = ler("firestore.rules");
   assert.match(regras, /function fotoPerfilValida/);
-  assert.match(regras, /hasOnly\(\['nome', 'foto', 'atualizadoEm'\]\)/);
+  assert.match(regras, /hasOnly\(\['nome', 'foto', 'atualizadoEm', 'ultimoAcessoEm'\]\)/);
   assert.doesNotMatch(regras, /hasOnly\(\['nome', 'role', 'status', 'atualizadoEm', 'conviteCodigo', 'foto'\]\)/);
 });
 

@@ -322,6 +322,23 @@ export function formatarInstanteFortaleza(iso) {
   return `${partes.day}/${partes.month}/${partes.year} ${partes.hour}:${partes.minute}:${partes.second}`;
 }
 
+// Presença a partir do último batimento gravado no perfil (D116).
+export function presencaUsuario(perfil, agoraMs = Date.now()) {
+  // Reserva: atualizadoEm só vale como presença a partir desta
+  // versão, e ação do administrador não atualiza esse campo.
+  const reserva = perfil && typeof perfil === "object"
+    && String(perfil.atualizadoEm || "") >= "2026-12-30T01:19:00.000Z"
+    ? perfil.atualizadoEm : "";
+  const ultimoAcessoEm = typeof perfil === "string" ? perfil
+    : (perfil?.ultimoAcessoEm || reserva);
+  const t = Date.parse(ultimoAcessoEm || "");
+  if (!Number.isFinite(t)) return { estado: "sem-registro", texto: "Último acesso: ainda sem registro." };
+  const minutos = Math.max(0, Math.floor((agoraMs - t) / 60000));
+  if (minutos <= 2) return { estado: "online", texto: "🟢 Online agora" };
+  if (minutos <= 15) return { estado: "recente", texto: `🟡 Ativo recentemente, há ${minutos} min · Último acesso: ${formatarInstanteFortaleza(ultimoAcessoEm)} (Fortaleza)` };
+  return { estado: "offline", texto: `⚪ Último acesso: ${formatarInstanteFortaleza(ultimoAcessoEm)} (Fortaleza)` };
+}
+
 export const RETENCAO_AUDITORIA = { maxEventos: 2000, maxDias: 1825 };
 export const AUDITORIA_POR_PAGINA = 20;
 

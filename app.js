@@ -18,12 +18,12 @@ import {
   sanitizarAuditoria, diferencaAuditoria, buscarAuditoria,
   aplicarRetencaoAuditoria, RETENCAO_AUDITORIA, AUDITORIA_POR_PAGINA,
   FEEDBACK_IMAGEM, dimensoesFeedbackImagem, imagemFeedbackValida,
-  FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza,
+  FOTO_PERFIL, fotoPerfilValida, iniciaisDoNome, formatarInstanteFortaleza, presencaUsuario,
 } from "./extras.js";
 import { NOVIDADES, temNovidadeNaoVista, listarNovidades, paginarNovidades, versaoExibidaRegistrada, mesclarNovidades } from "./novidades.js";
 import { POR_PAGINA, ADMIN_POR_PAGINA, esc, MESES, DIAS_SEMANA, fmtData, fmtDataCurta, diaSemana, tituloMes, mascararDiaMes, campoData, campoDiaMes, campoHora, lerDataBr, lerHoraBr, campoBusca, botaoMostrarMais, itemClicavel, separarNome, juntarNome, nomeCompletoValido, camposNomeSobrenome, secaoCadastroPlantao, descricaoCurtaTroca, botaoOutroDiaTroca, secaoDescontosFolha, cabecalhoFecharPopup, deveFecharPopupArrasto } from "./componentes.js";
 
-const VERSAO = "1.44.20261229.1020.4";
+const VERSAO = "1.45.20261229.2219.5";
 // E-mail de destino do feedback: o e-mail do administrador, ligado à
 // access key do Web3Forms em firebase-config.js.
 const appEl = document.getElementById("app");
@@ -60,6 +60,38 @@ async function carregarUltimoBackup(uid) {
   } catch { return null; }
 }
 
+// Presença e último acesso (D116): a própria conta grava
+// ultimoAcessoEm no perfil ao abrir e a cada minuto com o
+// aplicativo aberto e visível. Administração lê e classifica:
+// online agora até 2 minutos, ativo recentemente até 15 minutos,
+// depois último acesso com data e hora de Fortaleza.
+async function registrarPresenca() {
+  if (!estado.usuario || document.visibilityState === "hidden") return;
+  try {
+    const { fsMod, db } = estado.fb;
+    const agora = new Date().toISOString();
+    try {
+      await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid),
+        { ultimoAcessoEm: agora, atualizadoEm: agora });
+    } catch {
+      // Regras ainda não republicadas recusam o campo novo: o
+      // atualizadoEm já permitido carrega a presença até lá.
+      await fsMod.updateDoc(fsMod.doc(db, "profiles", estado.usuario.uid),
+        { atualizadoEm: agora });
+    }
+    if (estado.perfil) estado.perfil = { ...estado.perfil, ultimoAcessoEm: agora };
+  } catch { /* presença não trava o uso; regras antigas recusam */ }
+}
+function iniciarPresenca() {
+  if (estado.presencaTimer) clearInterval(estado.presencaTimer);
+  registrarPresenca();
+  estado.presencaTimer = setInterval(registrarPresenca, 60000);
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") registrarPresenca();
+});
+window.addEventListener("online", registrarPresenca);
+
 const estado = {
   tela: "carregando", // config | entrar | verificar-email | sem-convite | desativada | primeiro-uso | principal
   usuario: null,
@@ -76,7 +108,7 @@ const estado = {
   esperaStatus: "", // "" | aguardando | aprovado | recusado
   erroConvite: "",
   ultimoCodigoGerado: null, // { email, codigo } para o administrador copiar
-  sincronizando: false, ultimoBackup: null, ultimoBackupVerComo: null,
+  sincronizando: false, ultimoBackup: null, ultimoBackupVerComo: null, presencaTimer: null,
   atualizadoAgoraEm: 0, // quando mudança de outro aparelho chegou
   versaoDadosServidor: "", // versão que gravou os dados no servidor
   versaoNovaDetectada: null,
@@ -773,7 +805,7 @@ async function resgatarCodigoConvite(codigoBruto) {
   if (!perfilSnap || !perfilSnap.exists()) {
     await fsMod.setDoc(perfilRef, {
       email, nome: nomeCadastroGuardado(email), role: "usuaria",
-      status: "pending", criadoEm: agora, atualizadoEm: agora,
+      status: "pending", criadoEm: agora, atualizadoEm: agora, ultimoAcessoEm: agora,
     });
     estado.perfilNovo = true;
   } else if (perfilSnap.data().status === "approved") {
@@ -883,6 +915,7 @@ async function entrarNaConta() {
     estado.perfil = { ...estado.perfil, role: "admin", status: "approved" };
   }
 
+  iniciarPresenca();
   estado.ultimoBackup = await carregarUltimoBackup(usuario.uid);
   if (estado.perfil.status === "disabled") {
     estado.tela = "desativada";
@@ -3187,7 +3220,7 @@ async function renderAdministracao(alvo) {
         <div class="feriado-linha">
           <span class="info"><strong>${esc(perfil.nome || "Sem nome")}</strong>
             ${perfil.role === "admin" ? `<span class="etiqueta">administrador</span>` : ""}<br>
-            <span class="suave">${esc(perfil.email)} · ${rotuloStatus[perfil.status] || esc(perfil.status)}<br>${esc(textoUltimoBackup(backups[perfil.id]))}</span></span>
+            <span class="suave">${esc(perfil.email)} · ${rotuloStatus[perfil.status] || esc(perfil.status)}<br>${esc(presencaUsuario(perfil).texto)}<br>${esc(textoUltimoBackup(backups[perfil.id]))}</span></span>
           <button class="botao botao-pequeno" type="button" data-ver-agenda="${esc(perfil.id)}">Ver como usuário</button>
           ${perfil.id === padraoUid ? `<span class="etiqueta">calendário padrão</span>` : ""}
           <button class="botao botao-pequeno" type="button" data-calendario-padrao="${esc(perfil.id)}">${perfil.id === padraoUid ? "Tirar padrão" : "Definir padrão"}</button>
@@ -3219,10 +3252,10 @@ async function renderAdministracao(alvo) {
     const perfil = perfis.find((x) => x.email === email);
     if (perfil && perfil.status === "disabled") {
       if (!confirm(`A conta de ${email} está desativada. Reativar e aprovar?`)) throw new Error("Aprovação cancelada.");
-      await fsMod.updateDoc(fsMod.doc(db, "profiles", perfil.id), { status: "approved", atualizadoEm: agora() });
+      await fsMod.updateDoc(fsMod.doc(db, "profiles", perfil.id), { status: "approved" });
     } else if (perfil && perfil.status === "pending") {
       await fsMod.updateDoc(fsMod.doc(db, "profiles", perfil.id),
-        { status: "approved", atualizadoEm: agora() });
+        { status: "approved" });
     } else if (!perfil) {
       await gerarConvite(email);
     }
@@ -3288,7 +3321,7 @@ async function renderAdministracao(alvo) {
         if (confirmar && !confirm(confirmar(pessoa?.email || uid))) return;
         try {
           await fsMod.updateDoc(fsMod.doc(db, "profiles", uid),
-            { status, atualizadoEm: agora() });
+            { status });
           aviso(mensagem);
           recarregar();
         } catch (e) { aviso(mensagemErro(e)); }

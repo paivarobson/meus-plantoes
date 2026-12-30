@@ -7,7 +7,10 @@ rules_version = '2';
 // - admins/{uid}      quem é administrador. Criado só pelo console do
 //                     Firebase (passos no README); o aplicativo nunca
 //                     escreve aqui, nem para outro administrador.
-// - profiles/{uid}    cadastro da pessoa: { email, nome, foto, role, status }.
+// - profiles/{uid}    cadastro: { email, nome, foto, role, status,
+//                     ultimoAcessoEm }. Presença (D116): a própria
+//                     pessoa grava o batimento; só ela e o
+//                     administrador leem o perfil.
 //                     foto é opcional, JPEG comprimido no aparelho;
 //                     sem foto, a tela usa as iniciais do nome.
 //                     role: "admin" | "usuaria".
@@ -110,7 +113,7 @@ service cloud.firestore {
       // promove ao criar o perfil.
       allow create: if dono(uid) && emailConfirmado()
         && request.resource.data.keys().hasOnly(
-             ['email', 'nome', 'role', 'status', 'criadoEm', 'atualizadoEm'])
+             ['email', 'nome', 'role', 'status', 'criadoEm', 'atualizadoEm', 'ultimoAcessoEm'])
         && request.resource.data.email == email().lower()
         && request.resource.data.role == 'usuaria'
         && request.resource.data.status == 'pending'
@@ -128,8 +131,10 @@ service cloud.firestore {
         // A própria pessoa só muda o nome e a própria foto...
         || (dono(uid) && textoValido(request.resource.data.nome, 120)
           && (!('foto' in request.resource.data) || fotoPerfilValida(request.resource.data.foto))
+          && (!('ultimoAcessoEm' in request.resource.data)
+              || textoValido(request.resource.data.ultimoAcessoEm, 40))
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['nome', 'foto', 'atualizadoEm']))
+               .hasOnly(['nome', 'foto', 'atualizadoEm', 'ultimoAcessoEm']))
         // ...ou resgata o convite antigo só por e-mail: pending ->
         // approved, sem mudar papel nem e-mail. Conta desativada não
         // resgata.
